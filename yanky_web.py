@@ -64,9 +64,16 @@ UPDATE_BASE = os.environ.get("YANKY_UPDATE_BASE") or "https://raw.githubusercont
 UPDATE_FILES = ("yanky_web.py", "yanky_ui.html")
 UPDATE_EVERY = 20 * 3600       # automatic check at most this often
 
-VERSION = "1.7.0"
+VERSION = "1.7.1"
 
 CHANGELOG: list[dict] = [
+    {
+        "version": "1.7.1",
+        "date": "2026-12-05",
+        "notes": [
+            "Subtitles and chapters: video downloads can embed the video's own captions (English by default) and chapter markers, or keep a separate .srt. Settings › Downloads has the controls; a note appears once after your first video download",
+        ],
+    },
     {
         "version": "1.7.0",
         "date": "2026-12-05",
@@ -277,6 +284,11 @@ SETTINGS_DEFAULTS: dict = {
     "archive_lookup":        True,        # offer "Find archived copies" on private/deleted YouTube videos
     "archive_ask":           True,        # explain what is sent before the first lookup of a session
     "archive_remember":      True,        # keep lookup results between sessions (yanky_archive.json)
+    "subs_enabled":          True,        # video downloads: save the video's own captions
+    "subs_mode":             "embed",     # "embed" | "file" | "both"
+    "subs_langs":            "en",        # comma-separated language codes
+    "subs_auto":             False,       # also use YouTube's machine captions
+    "chapters_embed":        True,        # add the video's chapter list to the file
 }
 
 # Packages the UI is allowed to ask pip to install / remove.
@@ -1529,6 +1541,27 @@ class Api:
     # JavaScript API: settings
     # ======================================================================
 
+    def _sub_args(self, job: DownloadJob) -> list:
+        """yt-dlp options for the video's own captions and chapters. Video only; audio ignores them.
+        Embed-only drops the caption files afterwards; 'file' and 'both' keep them as .srt next to the video."""
+        if job.audio_only:
+            return []
+        st, a = self._settings, []
+        if st.get("subs_enabled"):
+            mode = st.get("subs_mode", "embed")
+            a += ["--write-subs", "--sub-langs", st.get("subs_langs") or "en", "--sub-format", "srt/best"]
+            if st.get("subs_auto"):
+                a.append("--write-auto-subs")
+            if mode in ("file", "both"):
+                a += ["--convert-subs", "srt"]
+            if mode in ("embed", "both"):
+                a.append("--embed-subs")
+            if mode == "embed":
+                a += ["--compat-options", "no-keep-subs"]
+        if st.get("chapters_embed"):
+            a.append("--embed-chapters")
+        return a
+
     def set_setting(self, key: str, value) -> dict:
         if key not in SETTINGS_DEFAULTS or key in ("cookie_profiles", "pinned_categories", "quick_parts"):
             return {"ok": False, "error": f"Unknown setting: {key}"}
@@ -1547,6 +1580,14 @@ class Api:
             return {"ok": False, "error": "Invalid audio format"}
         if key == "audio_quality" and value not in AUDIO_QUALITIES:
             return {"ok": False, "error": "Invalid audio quality"}
+        if key == "subs_mode" and value not in ("embed", "file", "both"):
+            return {"ok": False, "error": "Invalid choice"}
+        if key == "subs_langs":
+            toks = [c for c in re.split(r"[\s,;]+", value) if c]
+            codes = [c for c in toks if re.fullmatch(r"[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*", c) and c.lower() != "all"]
+            if not codes or len(codes) != len(toks):
+                return {"ok": False, "error": "Use language codes such as en or ms, separated by commas."}
+            value = ",".join(dict.fromkeys(c for c in codes[:8]))
         if key == "playlist_workers":
             try:
                 value = max(1, min(PLAYLIST_WORKERS_MAX, int(value)))
@@ -1631,6 +1672,12 @@ class Api:
                                         "files": data["files"]}, update_checked_at=time.time())
         self._settings_rev += 1      # so the window notices without being asked
         return {"ok": True, "update": self._update_summary()}
+
+    def dismiss_subs_intro(self) -> dict:
+        """The one-time 'subtitles and chapters' note, shown after the first video download."""
+        self._cache_update(subs_intro_seen=True)
+        self._settings_rev += 1
+        return {"ok": True, "settings": self._public_settings()}
 
     def dismiss_update_popup(self) -> dict:
         """The 'new version available' window is shown once per version; the header chip stays."""
@@ -2133,7 +2180,8 @@ class Api:
             elif cb:
                 self._log(f"Cookies: browser ({cb})")
         self._save_queue()
-        return {"ok": True, "id": job.id}
+        intro = (not job.audio_only) and not self._cache.get("subs_intro_seen")
+        return {"ok": True, "id": job.id, "subs_intro": bool(intro)}
 
     def job_action(self, job_id: int, action: str) -> dict:
         with self._lock:
@@ -2367,6 +2415,7 @@ class Api:
         s["nudge"] = self._nudge()
         s["update"] = self._update_summary()
         s["tip_open"] = not self._cache.get("tip_dismissed")
+        s["subs_intro"] = not self._cache.get("subs_intro_seen")
         s["cookie_profiles"] = [
             {"name": p.get("name", ""), "domains": p.get("domains", ""),
              "encrypted": p.get("path", "").endswith(".bin"),
@@ -3495,7 +3544,7 @@ class Api:
             try:
                 cmd = build_command(job, verbose=self._settings["log_ytdlp_verbose"],
                                     ffmpeg_location=self._settings.get("ffmpeg_location", ""),
-                                    extra_args=self._js_runtime()["args"])
+                                    extra_args=self._js_runtime()["args"] + self._sub_args(job))
                 if self._settings["log_show_command"]:
                     shown = [("<cookies file>" if i > 0 and cmd[i - 1] == "--cookies" else c)
                              for i, c in enumerate(cmd[2:], start=2)]
@@ -3780,7 +3829,7 @@ class Api:
         res = {"rc": None, "errors": [], "dests": [], "merge": None, "fmt": None, "started": False}
         cmd = build_command(job, verbose=self._settings["log_ytdlp_verbose"],
                             ffmpeg_location=self._settings.get("ffmpeg_location", ""),
-                            extra_args=self._js_runtime()["args"], item=(idx, pad),
+                            extra_args=self._js_runtime()["args"] + self._sub_args(job), item=(idx, pad),
                             item_url=job.item_urls[idx], cookies_path=cookie_path)
         if it.get("force"):
             cmd.insert(cmd.index("--newline"), "--force-overwrites")

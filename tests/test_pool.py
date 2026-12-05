@@ -256,6 +256,25 @@ def t_audio():
 
 
 def t_review():
+    print("10b. subtitles and chapters")
+    tmp2 = tempfile.mkdtemp(prefix="yk_subs_"); m2 = load_engine(tmp2); api2 = m2.Api()
+    vj = m2.DownloadJob("https://x.test/v", "Best", False, "/o")
+    aj = m2.DownloadJob("https://x.test/v", "Best", True, "/o")
+    a = " ".join(api2._sub_args(vj))
+    check("--embed-subs" in a and "--sub-langs en" in a and "--embed-chapters" in a and "no-keep-subs" in a and "--convert-subs" not in a,
+          f"defaults: embed English + chapters, caption files dropped ({a})")
+    check(api2._sub_args(aj) == [], "audio downloads get neither")
+    api2.set_setting("subs_mode", "file"); a = " ".join(api2._sub_args(vj))
+    check("--convert-subs srt" in a and "--embed-subs" not in a, "file mode: .srt kept, nothing embedded")
+    api2.set_setting("subs_mode", "both"); a = " ".join(api2._sub_args(vj))
+    check("--convert-subs srt" in a and "--embed-subs" in a and "no-keep-subs" not in a, "both: embedded and kept as .srt")
+    api2.set_setting("subs_langs", "en, MS;ja,en"); api2.set_setting("subs_auto", True)
+    a = " ".join(api2._sub_args(vj))
+    check("--sub-langs en,MS,ja" in a and "--write-auto-subs" in a, f"languages are cleaned and de-duplicated ({a})")
+    check(not api2.set_setting("subs_langs", "all, ms")["ok"] and not api2.set_setting("subs_mode", "x")["ok"], "bad language list and bad mode are refused")
+    api2.set_setting("subs_enabled", False); api2.set_setting("chapters_embed", False)
+    check(api2._sub_args(vj) == [], "both off: nothing added")
+    check(api2._public_settings()["subs_intro"] is True and api2.dismiss_subs_intro()["settings"]["subs_intro"] is False, "intro note is shown until dismissed")
     print("11. review first: unticked items are skipped, preview, per-download options")
     plan = {i: ["ok"] for i in range(1, 7)}
     c = Case("review", plan, n=6, workers=2)

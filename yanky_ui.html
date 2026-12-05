@@ -569,6 +569,7 @@ async function addUrls(urls) {
   for (const u of urls) {
     const r = await call("add_url", u);
     if (r && !r.ok) err = r.error;
+    else if (r?.subs_intro) maybeSubsIntro();
   }
   return err;
 }
@@ -789,6 +790,7 @@ async function confirmReview() {
   const res = await call("add_url", r.url, opts);
   if (res && !res.ok) { toast(res.error, true); return; }
   closeReview();
+  if (res?.subs_intro) maybeSubsIntro();
   if ($("url").value.trim() === r.url) $("url").value = "";
   hideClip(r.url);
 }
@@ -1390,6 +1392,7 @@ function appendLogs(entries) {
 function openModal(which) { S.modal = which; S.confirm = null; renderModal(); }
 function closeModal() {
   if (S.modal === "updpop") { call("dismiss_update_popup").then(r => { if (r?.update) { S.settings.update = r.update; renderUpdChip(); } }); }
+  if (S.modal === "subsintro") { call("dismiss_subs_intro").then(r => { if (r?.settings) S.settings = r.settings; }); }
   if (S.modal === "check" || S.modal === "welcome") { call("acknowledge_requirements"); S.firstRun = false; }
   S.modal = null; S.confirm = null; $("modal-root").innerHTML = ""; renderQuick();
 }
@@ -1407,7 +1410,7 @@ function renderModal() {
   const prevScroll = root.querySelector(".content, .req-body")?.scrollTop || 0;
   const focusId = document.activeElement?.id;
 
-  let inner = S.modal === "settings" ? settingsModal() : S.modal === "welcome" ? welcomeModal() : S.modal === "updpop" ? updPopModal() : checkModal();
+  let inner = S.modal === "settings" ? settingsModal() : S.modal === "welcome" ? welcomeModal() : S.modal === "updpop" ? updPopModal() : S.modal === "subsintro" ? subsIntroModal() : checkModal();
   if (S.confirm) {
     inner += `<div class="backdrop" style="z-index:11"><div class="modal confirm" role="alertdialog" aria-label="${esc(S.confirm.title)}">
       <div class="modal-head"><span class="modal-title">${esc(S.confirm.title)}</span></div>
@@ -1465,7 +1468,8 @@ function settingsModal() {
           <label class="check"><input type="checkbox" data-setting="archive_remember" ${s.archive_remember ? "checked" : ""} ${s.archive_lookup ? "" : "disabled"}>Remember results between sessions <span class="muted">(found: 30 days, nothing found: 1 day)</span></label>
           <div class="row small muted" style="gap:10px"><span class="grow">Saved lookups are only video IDs and what the archives reported.</span><button class="btn" data-action="arch-clear">Clear saved lookups</button></div></div>
         ${section("quality_override", controls("quality_override", false))}
-        ${section("audio", controls("audio", false))}`;
+        ${section("audio", controls("audio", false))}
+        <div class="section"><div class="section-head"><span class="section-title">Subtitles and chapters</span></div>${subsControls(s)}</div>`;
       break;
     case "cookies": content = section("cookies", controls("cookies", false)); break;
     case "notifications": content = section("notifications", controls("notifications", false), "Notifications & tray"); break;
@@ -1676,6 +1680,30 @@ function bindDragDrop() {
   });
 }
 
+function subsControls(s) {
+  const off = !s.subs_enabled;
+  return `<label class="check"><input type="checkbox" data-setting="subs_enabled" ${s.subs_enabled ? "checked" : ""}><span>Save subtitles with videos <span class="muted">(uses the captions a video already has; nothing is generated)</span></span></label>
+    <div class="row wrap small muted" style="gap:10px;padding-left:24px">
+      <label class="row" style="gap:6px">As
+        <select class="select" style="height:28px" data-setting="subs_mode" aria-label="How to save subtitles" ${off ? "disabled" : ""}>
+          <option value="embed" ${s.subs_mode === "embed" ? "selected" : ""}>Embedded in the video</option>
+          <option value="file" ${s.subs_mode === "file" ? "selected" : ""}>Separate .srt file</option>
+          <option value="both" ${s.subs_mode === "both" ? "selected" : ""}>Both</option></select></label>
+      <label class="row" style="gap:6px">Languages
+        <input class="input" style="height:28px;width:110px" data-setting="subs_langs" value="${esc(s.subs_langs)}" aria-label="Subtitle languages" ${off ? "disabled" : ""} placeholder="en, ms"></label></div>
+    <label class="check ${off ? "dim" : ""}" style="padding-left:24px"><input type="checkbox" data-setting="subs_auto" ${s.subs_auto ? "checked" : ""} ${off ? "disabled" : ""}><span>Also use auto-generated captions <span class="muted">(often rough, and can get rate-limited)</span></span></label>
+    <label class="check"><input type="checkbox" data-setting="chapters_embed" ${s.chapters_embed ? "checked" : ""}><span>Embed chapter markers <span class="muted">(when the video has them)</span></span></label>
+    <div class="small muted">Video downloads only. A video without a chosen language is skipped quietly, not treated as an error.</div>`;
+}
+function subsIntroModal() {
+  return `<div class="backdrop"><div class="modal wel" role="dialog" aria-label="Subtitles and chapters" style="width:500px">
+    <div class="modal-head" style="flex-direction:column;align-items:flex-start;gap:2px;padding:18px 24px 12px"><span class="modal-title" style="font-size:17px">Subtitles and chapters now come with your videos</span>
+      <span class="small muted">Yanky can embed a video's own captions and chapter list into the file. Both are on to start with. Pick what suits you:</span></div>
+    <div class="wel-body">${subsControls(S.settings)}
+      <div class="small muted">You can change these any time in Settings › Downloads. This is only shown once.</div></div>
+    <div class="modal-foot" style="padding:12px 24px;justify-content:flex-end"><button class="btn big primary" data-close>Done</button></div>
+  </div></div>`;
+}
 function updPopModal() {
   const u = S.settings.update || {};
   return `<div class="backdrop"><div class="modal wel" role="dialog" aria-label="Update available" style="width:480px">
@@ -1686,6 +1714,10 @@ function updPopModal() {
     <div class="modal-foot" style="padding:12px 24px;justify-content:flex-end"><button class="btn big" data-close>${u.can_self_update ? "Later" : "OK"}</button>
       ${u.can_self_update ? `<button class="btn big primary" id="updpop-go">Update now</button>` : ""}</div>
   </div></div>`;
+}
+function maybeSubsIntro() {
+  if (S.settings?.subs_intro === false || S.modal === "subsintro") return;
+  setTimeout(() => { if (!S.modal && !S.review) openModal("subsintro"); }, 600);
 }
 function maybeUpdatePopup() {
   const u = S.settings?.update;
