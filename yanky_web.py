@@ -35,6 +35,7 @@ import sys
 import tempfile
 import threading
 import time
+import urllib.error
 import urllib.request
 import webbrowser
 from typing import Optional
@@ -56,10 +57,24 @@ _APP_DIR: str = (
     else os.path.dirname(os.path.abspath(__file__))
 )
 _FROZEN = bool(getattr(sys, "frozen", False))
+_CODE_DIR: str = os.path.dirname(os.path.abspath(__file__))   # where yanky_web.py / yanky_ui.html live
+# Self-update: GitHub is the server. update.json lists the version, notes and a SHA-256 per file.
+UPDATE_BASE = os.environ.get("YANKY_UPDATE_BASE") or "https://raw.githubusercontent.com/harrison-Fx/Yanky/main/"
+UPDATE_FILES = ("yanky_web.py", "yanky_ui.html")
+UPDATE_EVERY = 20 * 3600       # automatic check at most this often
 
-VERSION = "1.5.0"
+VERSION = "1.6.0"
 
 CHANGELOG: list[dict] = [
+    {
+        "version": "1.6.0",
+        "date": "2026-12-05",
+        "notes": [
+            "Update button: Settings → About checks the project's GitHub page and updates Yanky in place",
+            "An \"Update to vX\" chip appears at the top when a new version exists (looked for once a day, never installed by itself)",
+            "Every download is checked against a published checksum, and the previous version is kept so you can go back",
+        ],
+    },
     {
         "version": "1.5.0",
         "date": "2026-12-05",
@@ -178,6 +193,7 @@ SETTINGS_DEFAULTS: dict = {
     "audio_format":          "mp3",
     "audio_quality":         "auto",
     "quick_parts":           ["mode", "quality", "audio_format", "playlist"],
+    "auto_update_check":     True,        # look for a new Yanky once a day (just a look, never installs)
     "paste_flow":            "now",       # "now": start downloading | "review": show the options first
 }
 
@@ -1144,6 +1160,7 @@ class Api:
         self._req_rev = 0
         self._req_lock = threading.RLock()
         self._checking = False
+        self._update_busy = False
 
         self._log_path      = os.path.join(_APP_DIR, "yanky.log")
         self._queue_path    = os.path.join(_APP_DIR, "yanky_queue.json")
@@ -1281,6 +1298,148 @@ class Api:
         elif key in ("audio_only", "playlist"):
             self._session[key] = bool(value)
         return dict(self._session)
+
+    # ---- self-update -------------------------------------------------------------
+    @staticmethod
+    def _vtuple(v: str) -> tuple:
+        return tuple(int(x) for x in re.findall(r"\d+", str(v))[:4]) or (0,)
+
+    def _http_get(self, url: str, timeout: float = 15) -> bytes:
+        req = urllib.request.Request(url, headers={"User-Agent": f"Yanky/{VERSION}", "Cache-Control": "no-cache"})
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            return r.read(8 * 1024 * 1024)
+
+    def _backup_dir(self) -> str:
+        return os.path.join(_APP_DIR, "update_backup")
+
+    def _backup_version(self) -> str:
+        try:
+            return open(os.path.join(self._backup_dir(), "version.txt"), encoding="utf-8").read().strip()
+        except OSError:
+            return ""
+
+    def _update_summary(self) -> dict:
+        info = self._cache.get("update_info") or {}
+        latest = info.get("version", "")
+        return {
+            "available": bool(latest) and self._vtuple(latest) > self._vtuple(VERSION),
+            "latest": latest, "notes": info.get("notes", []),
+            "checked_at": self._cache.get("update_checked_at"),
+            "can_self_update": not _FROZEN,
+            "backup": self._backup_version(),
+            "busy": self._update_busy,
+        }
+
+    def check_update(self, manual: bool = True) -> dict:
+        """Look at update.json in the repo. A look only: nothing is downloaded or changed."""
+        try:
+            data = json.loads(self._http_get(UPDATE_BASE + "update.json", 12).decode("utf-8"))
+            if not isinstance(data, dict) or not data.get("version") or not isinstance(data.get("files"), dict):
+                raise ValueError("bad feed")
+        except urllib.error.HTTPError as e:
+            msg = ("The update feed isn't published yet, or the repository is private."
+                   if e.code in (403, 404) else f"GitHub answered {e.code}.")
+            return {"ok": False, "error": msg, "update": self._update_summary()}
+        except Exception:
+            return {"ok": False, "error": "Couldn't reach GitHub. Check your connection and try again.",
+                    "update": self._update_summary()}
+        self._cache_update(update_info={"version": str(data["version"]), "notes": list(data.get("notes") or [])[:12],
+                                        "files": data["files"]}, update_checked_at=time.time())
+        return {"ok": True, "update": self._update_summary()}
+
+    def _update_due(self) -> bool:
+        return bool(self._settings.get("auto_update_check")) and \
+            time.time() - (self._cache.get("update_checked_at") or 0) > UPDATE_EVERY
+
+    def _swap_files(self, new_files: dict, label: str) -> None:
+        """Put new_files {name: bytes} into the code folder, keeping what was there in the update_backup folder."""
+        bdir = self._backup_dir()
+        os.makedirs(bdir, exist_ok=True)
+        for name in UPDATE_FILES:
+            shutil.copy2(os.path.join(_CODE_DIR, name), os.path.join(bdir, name + ".bak")) \
+                if os.path.isfile(os.path.join(_CODE_DIR, name)) else None
+        with open(os.path.join(bdir, "version.txt"), "w", encoding="utf-8") as f:
+            f.write(label)
+        for name, blob in new_files.items():
+            dst = os.path.join(_CODE_DIR, name)
+            with open(dst + ".new", "wb") as f:
+                f.write(blob)
+                f.flush()
+                os.fsync(f.fileno())
+            os.replace(dst + ".new", dst)
+
+    def _restart_soon(self) -> None:
+        """Start a fresh Yanky a couple of seconds from now (after this one has let go of its single-instance lock), then quit."""
+        exe = sys.executable
+        if os.name == "nt":
+            w = os.path.join(os.path.dirname(exe), "pythonw.exe")
+            exe = w if os.path.isfile(w) else exe
+        launch = [exe, os.path.join(_CODE_DIR, "yanky_web.py")] + [a for a in sys.argv[1:]]
+        code = "import subprocess,sys,time;time.sleep(2.5);subprocess.Popen(sys.argv[1:])"
+        flags = (0x00000008 | 0x00000200) if os.name == "nt" else 0   # DETACHED_PROCESS | NEW_PROCESS_GROUP
+        subprocess.Popen([exe, "-c", code] + launch, creationflags=flags, close_fds=True, cwd=_CODE_DIR)
+        threading.Timer(0.6, self._quit_app).start()
+
+    def install_update(self) -> dict:
+        """Download, verify, swap the two files in, restart. Nothing is replaced unless every check passes."""
+        if _FROZEN:
+            return {"ok": False, "error": "This copy of Yanky updates through its installer. Download the new installer from the releases page."}
+        if self._update_busy:
+            return {"ok": False, "error": "An update is already running."}
+        self._update_busy = True
+        try:
+            chk = self.check_update()
+            if not chk["ok"]:
+                return chk
+            info = self._cache.get("update_info") or {}
+            if self._vtuple(info["version"]) <= self._vtuple(VERSION):
+                return {"ok": False, "error": "Yanky is already up to date.", "update": self._update_summary()}
+            blobs = {}
+            for name in UPDATE_FILES:
+                want = (info.get("files") or {}).get(name)
+                if not want:
+                    return {"ok": False, "error": f"The update feed has no checksum for {name}."}
+                try:
+                    blob = self._http_get(UPDATE_BASE + name, 60)
+                except Exception:
+                    return {"ok": False, "error": f"Couldn't download {name}. Nothing was changed."}
+                if hashlib.sha256(blob).hexdigest() != want:
+                    return {"ok": False, "error": f"{name} didn't match its checksum, so it was thrown away. Nothing was changed. Try again in a minute."}
+                blobs[name] = blob
+            try:
+                compile(blobs["yanky_web.py"], "yanky_web.py", "exec")
+            except SyntaxError:
+                return {"ok": False, "error": "The downloaded engine doesn't compile. Nothing was changed."}
+            if f'VERSION = "{info["version"]}"'.encode() not in blobs["yanky_web.py"]:
+                return {"ok": False, "error": "The downloaded files don't match the feed's version. Nothing was changed."}
+            try:
+                self._swap_files(blobs, VERSION)
+            except OSError as e:
+                return {"ok": False, "error": f"Yanky couldn't write its own files ({e.strerror or e}). Is it installed somewhere that needs admin rights?"}
+            self._log(f"Updated {VERSION} -> {info['version']}. Restarting.")
+            self._restart_soon()
+            return {"ok": True, "restarting": True, "version": info["version"]}
+        finally:
+            self._update_busy = False
+
+    def restore_previous(self) -> dict:
+        """Put back the files from before the last update."""
+        if _FROZEN:
+            return {"ok": False, "error": "Not available in the installed build."}
+        bdir, old = self._backup_dir(), self._backup_version()
+        files = {n: os.path.join(bdir, n + ".bak") for n in UPDATE_FILES}
+        if not old or not all(os.path.isfile(p) for p in files.values()):
+            return {"ok": False, "error": "There's no previous version saved."}
+        try:
+            for n, p in files.items():
+                shutil.copy2(p, os.path.join(_CODE_DIR, n + ".new"))
+                os.replace(os.path.join(_CODE_DIR, n + ".new"), os.path.join(_CODE_DIR, n))
+        except OSError as e:
+            return {"ok": False, "error": f"Couldn't restore ({e.strerror or e})."}
+        self._cache_update(update_checked_at=0)
+        self._log(f"Restored v{old}. Restarting.")
+        self._restart_soon()
+        return {"ok": True, "restarting": True, "version": old}
 
     def _nudge(self) -> str:
         """A Settings section the user keeps changing but hasn't pinned (asked about once)."""
@@ -1868,6 +2027,7 @@ class Api:
     def _public_settings(self) -> dict:
         s = dict(self._settings)
         s["nudge"] = self._nudge()
+        s["update"] = self._update_summary()
         s["tip_open"] = not self._cache.get("tip_dismissed")
         s["cookie_profiles"] = [
             {"name": p.get("name", ""), "domains": p.get("domains", ""),
@@ -2249,6 +2409,8 @@ class Api:
             import yt_dlp  # noqa: F401  (warm the import so the first "Fetching info" is quicker)
         except Exception:
             pass
+        if self._update_due():
+            self.check_update(manual=False)
         if self._ytdlp_latest_due():
             self._checking = True
             try:

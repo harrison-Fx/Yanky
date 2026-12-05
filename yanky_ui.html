@@ -60,6 +60,7 @@ header{display:flex;align-items:center;gap:12px;padding:10px 18px;border-bottom:
 .logo.big{width:48px;height:48px;background-image:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNTYgMjU2Ij4KICA8cmVjdCB4PSI4IiB5PSI4IiB3aWR0aD0iMjQwIiBoZWlnaHQ9IjI0MCIgcng9IjU2IiBmaWxsPSIjRjBCNDU0Ii8+CiAgPHBhdGggZD0iTTE0NiAxMzQgQyAxNzYgMTQwIDE5NiAxNjIgMjA2IDE5NiBDIDIxMCAyMTAgMjA4IDIyMiAyMDAgMjMwIiBmaWxsPSJub25lIiBzdHJva2U9IiMxQjFDMjAiIHN0cm9rZS13aWR0aD0iMTMiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPgogIDxwYXRoIGQ9Ik0xMjggMTI0IEMgOTAgMTA2IDU2IDgyIDU4IDU2IEMgNjAgMzIgOTQgMjQgMTI4IDI2IEMgMTYyIDI0IDE5NiAzMiAxOTggNTYgQyAyMDAgODIgMTY2IDEwNiAxMjggMTI0IFoiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzFCMUMyMCIgc3Ryb2tlLXdpZHRoPSIyMiIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPgogIDxwYXRoIGNsYXNzPSJ0d2lzdCIgZD0iTTExNS41IDEyNC45IEwxMTEuNCAxMDguNCBNMTAxLjIgMTE3LjIgTDk4LjIgMTAwLjQgTTg3LjEgMTA4LjIgTDg1LjYgOTEuMyBNNzMuOSA5OC4wIEw3NC42IDgxLjAgTTYxLjggODUuNSBMNjYuNCA2OS4xIE01Mi44IDY5LjEgTDYzLjcgNTYuMCBNNTIuNCA0OC45IEw2OC45IDQ0LjggTTYzLjYgMzMuMiBMNzkuOSAzOC4xIE03OS41IDI0LjggTDkzLjggMzQuMCBNOTUuNyAyMC45IEwxMDguNCAzMi4yIE0xMTIuNyAxOS40IEwxMjQuMCAzMi4wIE0xMjguMyAxOS42IEwxMzkuOSAzMS45IE0xNDUuMCAxOS40IEwxNTUuMiAzMy4wIE0xNjEuOCAyMS4xIEwxNzAuMCAzNi4wIE0xNzguNyAyNS42IEwxODMuMSA0Mi4wIE0xOTUuMiAzNS40IEwxOTEuNyA1Mi4xIE0yMDQuNSA1My4yIEwxOTEuNiA2NC4yIE0yMDIuMSA3MS45IEwxODUuNiA3Ni4wIE0xOTIuNyA4Ny4zIEwxNzUuNyA4Ni44IE0xODAuNiA5OS4zIEwxNjMuOSA5Ni4zIE0xNjcuNSAxMDkuMiBMMTUxLjEgMTA0LjcgTTE1My44IDExNy43IEwxMzcuOCAxMTIuMSIgc3Ryb2tlPSIjRjBCNDU0IiBzdHJva2Utd2lkdGg9IjMiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgb3BhY2l0eT0iLjYiLz4KICA8cGF0aCBkPSJNMTEwIDExOCBMMTQ2IDExOCBMMTQwIDE0NiBMMTE2IDE0NiBaIiBmaWxsPSIjMUIxQzIwIiBzdHJva2U9IiMxQjFDMjAiIHN0cm9rZS13aWR0aD0iNiIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPgogIDxwYXRoIGQ9Ik0xMTcgMTUwIEwxMzkgMTUwIEwxNTYgMjA4IEwxMjggMjM2IEwxMDAgMjA4IFoiIGZpbGw9IiMxQjFDMjAiIHN0cm9rZT0iIzFCMUMyMCIgc3Ryb2tlLXdpZHRoPSI0IiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+CiAgPHBhdGggZD0iTTEwOSAxODYgTDE0NyAxNjggTTEwNCAyMDYgTDE1MiAxODQiIHN0cm9rZT0iI0YwQjQ1NCIgc3Ryb2tlLXdpZHRoPSI3IiBzdHJva2UtbGluZWNhcD0icm91bmQiIG9wYWNpdHk9Ii45Ii8+Cjwvc3ZnPg==")}
 .chip{height:32px;padding:0 12px;border-radius:16px;font-size:12px;display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--panel);color:var(--text2)}
 .chip.error{border-color:var(--bad-line);background:var(--bad-bg);color:var(--bad-text)}
+.chip.upd{border-color:#6B5427;background:var(--gold-bg2);color:var(--gold-hi);cursor:pointer}
 .chip.warn{border-color:#6B5427;background:var(--gold-bg2);color:var(--gold-hi)}
 .folder-btn{max-width:320px}
 .folder-btn span{overflow:hidden;text-overflow:ellipsis}
@@ -258,6 +259,7 @@ body.dragging::after{content:"Drop a cookies.txt to import it, or a link to down
     <span class="muted small" id="version"></span>
   </div>
   <div class="grow"></div>
+  <button class="chip warn hidden" id="upd-chip" title="A new version of Yanky is available"></button>
   <button class="chip" id="req-chip" title="Requirements check"><span class="dot" style="background:var(--muted)"></span><span>Checking…</span></button>
   <button class="btn folder-btn" id="folder-btn" title="Change where downloads are saved">
     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 7h6l2 2h10v10H3z"/></svg><span id="folder-label"></span>
@@ -327,7 +329,7 @@ const S = {
   ytdlpStatus: "",
   reqRev: -1, checking: false, firstRun: false,
   settingsRev: -1, signin: null, signinHidden: "", showOther: false, otherSite: "",
-  importPreview: null, imported: {}, lastImport: null, advancedOpen: false, review: null, custom: false, wel: null,
+  importPreview: null, imported: {}, lastImport: null, advancedOpen: false, review: null, custom: false, wel: null, updBusy: "", updMsg: "",
 };
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -475,7 +477,14 @@ function ago(ts) {
 /* ------------------------------------------------------------------ */
 /* Header + static bindings                                            */
 /* ------------------------------------------------------------------ */
+function renderUpdChip() {
+  const u = S.settings.update, c = $("upd-chip");
+  if (!c) return;
+  c.classList.toggle("hidden", !u?.available);
+  if (u?.available) { c.className = "chip upd"; c.textContent = "Update to v" + u.latest; }
+}
 function renderHeader() {
+  renderUpdChip();
   $("folder-label").textContent = S.settings.download_dir;
   $("folder-btn").title = "Saving to " + S.settings.download_dir + " (click to change)";
 }
@@ -492,6 +501,7 @@ function bindStatic() {
   $("add-btn").onclick = addFromInput;
   $("url").addEventListener("keydown", e => { if (e.key === "Enter") addFromInput(); });
   $("url").addEventListener("input", () => $("url-error").classList.add("hidden"));
+  $("upd-chip").onclick = () => { S.section = "about"; openModal("settings"); };
   $("folder-btn").onclick = async () => { const p = await call("browse_folder"); if (p) { S.settings.download_dir = p; renderHeader(); renderModal(); } };
   $("settings-btn").onclick = () => openModal("settings");
   $("req-chip").onclick = () => openModal("check");
@@ -835,6 +845,24 @@ async function onAction(b) {
     const r = await call("install_package", b.dataset.pkg);
     if (r && !r.ok) toast(r.error, true);
     rerender();
+  } else if (a === "upd-check") {
+    S.updBusy = "check"; S.updMsg = ""; renderModal();
+    const r = await call("check_update", true);
+    S.updBusy = ""; if (r?.update) S.settings.update = r.update;
+    S.updMsg = r && !r.ok ? r.error : ""; renderModal(); renderUpdChip();
+  } else if (a === "upd-install") {
+    askConfirm("Update Yanky to v" + S.settings.update.latest + "?", "Yanky downloads the new version, checks it, then restarts. Downloads in progress pause and carry on afterwards.", "Update and restart", async () => {
+      S.updBusy = "install"; S.updMsg = ""; renderModal();
+      const r = await call("install_update");
+      if (r?.ok) { S.updMsg = "Updated. Restarting…"; S.updBusy = "install"; document.body.insertAdjacentHTML("beforeend", `<div class="backdrop" style="z-index:50"><div class="modal confirm"><div class="pad row" style="padding:20px"><span class="spin"></span>Restarting Yanky…</div></div></div>`); return; }
+      S.updBusy = ""; S.updMsg = r?.error || "The update didn't finish."; if (r?.update) S.settings.update = r.update; renderModal();
+    });
+  } else if (a === "upd-restore") {
+    askConfirm("Go back to v" + S.settings.update.backup + "?", "Yanky restores the files it had before the last update and restarts.", "Restore and restart", async () => {
+      const r = await call("restore_previous");
+      if (r?.ok) document.body.insertAdjacentHTML("beforeend", `<div class="backdrop" style="z-index:50"><div class="modal confirm"><div class="pad row" style="padding:20px"><span class="spin"></span>Restarting Yanky…</div></div></div>`);
+      else toast(r?.error || "Couldn't restore.", true);
+    });
   } else if (a === "welcome") {
     S.wel = {step: 1, details: false, busy: false, style: ""}; S.firstRun = false; openModal("welcome");
   } else if (a === "uninstall-winotify") {
@@ -1259,14 +1287,26 @@ function settingsModal() {
     case "logging": content = section("logging", controls("logging", false)); break;
     case "ytdlp": content = section("ytdlp", controls("ytdlp", false), "yt-dlp & updates") +
       `<div class="small muted">yt-dlp breaks when sites change, so updating usually fixes sudden download errors.</div>`; break;
-    case "about":
-      content = `<div class="section"><div class="row"><div class="logo big" aria-hidden="true"></div><div><div style="font-weight:700">Yanky v${esc(S.state.version)}</div><div class="small muted">yt-dlp with a queue and a face</div></div></div>
+    case "about": {
+      const u = s.update || {}, ub = S.updBusy;
+      const status = ub === "check" ? `<span class="spin"></span>Looking…` : S.updMsg
+        ? esc(S.updMsg) : u.available ? `<b style="color:var(--gold-hi)">v${esc(u.latest)} is available</b>`
+        : u.checked_at ? `You're up to date · checked ${esc(ago(u.checked_at))}` : "Not checked yet";
+      const updCard = `<div class="section"><div class="section-head"><span class="section-title">Yanky updates</span></div>
+        <div class="row wrap" style="gap:10px"><span class="grow small muted" style="display:flex;gap:8px;align-items:center">${status}</span>
+          <button class="btn" data-action="upd-check" ${ub ? "disabled" : ""}>Check for updates</button>
+          ${u.available && u.can_self_update ? `<button class="btn primary" data-action="upd-install" ${ub ? "disabled" : ""}>${ub === "install" ? `<span class="spin"></span>Updating…` : "Update now"}</button>` : ""}</div>
+        ${u.available ? `<ul style="margin:6px 0 0;padding-left:18px;color:var(--text2);display:flex;flex-direction:column;gap:4px">${(u.notes || []).map(n => `<li>${esc(n)}</li>`).join("")}</ul>
+          ${u.can_self_update ? `<div class="small muted">Yanky restarts after updating. Downloads in progress pause and carry on afterwards.</div>` : `<div class="small muted">This copy updates through its installer. Download the new one from the project's releases page.</div>`}` : ""}
+        <label class="check"><input type="checkbox" data-setting="auto_update_check" ${s.auto_update_check ? "checked" : ""}>Look for updates once a day <span class="muted">(only looks, never installs by itself)</span></label>
+        ${u.backup && u.can_self_update ? `<div class="small muted">Before the last update this was v${esc(u.backup)}. <a data-action="upd-restore" role="button" tabindex="0" style="cursor:pointer">Go back to it</a></div>` : ""}</div>`;
+      content = updCard + `<div class="section"><div class="row"><div class="logo big" aria-hidden="true"></div><div><div style="font-weight:700">Yanky v${esc(S.state.version)}</div><div class="small muted">yt-dlp with a queue and a face</div></div></div>
           <div class="row wrap small muted"><span class="selectable">Data folder: ${esc(S.state.app_dir)}</span><button class="btn" data-action="open-app-folder">Open</button></div>
           <div class="row wrap small muted"><span class="grow">Put Yanky on your desktop with its icon, instead of starting it from the .bat or .py.</span><button class="btn" data-action="create-shortcut">Create desktop shortcut</button></div>
           <div class="row wrap small muted"><span class="grow">Run the welcome steps again.</span><button class="btn" data-action="welcome">Show welcome again</button></div></div>
         ${S.state.changelog.map(c => `<div class="section"><div class="row"><span class="section-title">v${esc(c.version)}</span><span class="small muted">${esc(c.date)}</span></div>
           <ul style="margin:0;padding-left:18px;color:var(--text2);display:flex;flex-direction:column;gap:4px">${c.notes.map(n => `<li>${esc(n)}</li>`).join("")}</ul></div>`).join("")}`;
-      break;
+      break; }
   }
   if (s.tip_open && S.section !== "about") content = `<div class="tip">${ICON.pin}<span class="grow">Tip: pin the sections you use often. They show up under Quick options on the main screen. Use Customize there to pick more.</span><button class="btn" data-dismiss-tip>Got it</button></div>` + content;
   return `<div class="backdrop"><div class="modal settings" role="dialog" aria-label="Settings">

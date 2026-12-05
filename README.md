@@ -30,6 +30,13 @@ Prefer the terminal? `pip install -r requirements.txt`, then `python yanky_web.p
 .bat that came in a zip from the internet. Choose *Run* / *More info → Run anyway*. To skip it,
 right-click the zip → *Properties* → tick *Unblock* before extracting.
 
+## Updating
+
+Settings → About → **Check for updates**. If there's a newer version, **Update now** downloads it, checks it
+against a published checksum, swaps it in and restarts Yanky. The previous version is kept ("Go back to it").
+Yanky also looks once a day (only looks, never installs by itself); turn that off in the same place.
+Needs the project's GitHub page to be public. The installed (.exe) build updates through its installer instead.
+
 ## Signing in (age-restricted / private / "sign in to confirm you're not a bot")
 
 Settings (gear icon) → **Cookies** → **Sign in to YouTube** (or X, Instagram,

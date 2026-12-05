@@ -324,6 +324,75 @@ def t_onboarding():
     check(api.get_state()["settings"]["tip_open"] and api.dismiss_tip()["ok"] and not api.get_state()["settings"]["tip_open"], "settings tip can be dismissed")
 
 
+def t_update():
+    print("13. self-update: check, verify, swap, restore (local stand-in for GitHub)")
+    import hashlib, http.server, functools
+    c = Case("upd", {1: ["ok"]}, n=1, workers=1)
+    feed = os.path.join(c.tmp, "feed"); os.makedirs(feed)
+    web = open(os.path.join(ROOT, "yanky_web.py"), encoding="utf-8").read()
+    web9 = web.replace('VERSION = "%s"' % c.mod.VERSION, 'VERSION = "9.9.9"', 1)
+    open(os.path.join(feed, "yanky_web.py"), "w", encoding="utf-8").write(web9)
+    open(os.path.join(feed, "yanky_ui.html"), "w").write("<html>new ui</html>")
+    def write_feed(web_hash=None):
+        sums = {n: hashlib.sha256(open(os.path.join(feed, n), "rb").read()).hexdigest() for n in ("yanky_web.py", "yanky_ui.html")}
+        if web_hash: sums["yanky_web.py"] = web_hash
+        json.dump({"version": "9.9.9", "date": "2099-01-01", "notes": ["shiny"], "files": sums}, open(os.path.join(feed, "update.json"), "w"))
+    write_feed()
+    handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=feed)
+    handler.log_message = lambda *a, **k: None
+    srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    base = "http://127.0.0.1:%d/" % srv.server_address[1]
+    mod = c.mod
+    mod.UPDATE_BASE = base
+    open(os.path.join(c.tmp, "yanky_ui.html"), "w").write("<html>old ui</html>")
+    api = c.api
+    restarts = []
+    api._restart_soon = lambda: restarts.append(1)
+    check(not api.get_state()["settings"]["update"]["available"], "nothing available before checking")
+    r = api.check_update()
+    u = r["update"]
+    check(r["ok"] and u["available"] and u["latest"] == "9.9.9" and u["notes"] == ["shiny"], "newer version is noticed")
+    check(open(os.path.join(c.tmp, "yanky_ui.html")).read() == "<html>old ui</html>", "checking changes nothing")
+    # tampered download is refused
+    write_feed(web_hash="0" * 64)
+    r = api.install_update()
+    check(not r["ok"] and "checksum" in r["error"] and not restarts, f"bad checksum refused ({r.get('error','')[:50]})")
+    check(open(os.path.join(c.tmp, "yanky_ui.html")).read() == "<html>old ui</html>", "nothing replaced after a bad checksum")
+    # broken engine is refused even with a matching checksum
+    open(os.path.join(feed, "yanky_web.py"), "w").write("def (:\n"); write_feed()
+    r = api.install_update()
+    check(not r["ok"] and "compile" in r["error"], "an engine that doesn't compile is refused")
+    # good update
+    open(os.path.join(feed, "yanky_web.py"), "w", encoding="utf-8").write(web9); write_feed()
+    old_web = open(os.path.join(c.tmp, "yanky_web.py"), encoding="utf-8").read()
+    r = api.install_update()
+    check(r["ok"] and r["restarting"] and restarts == [1], f"update installs and asks for a restart ({r})")
+    check('VERSION = "9.9.9"' in open(os.path.join(c.tmp, "yanky_web.py"), encoding="utf-8").read(), "engine swapped")
+    check(open(os.path.join(c.tmp, "yanky_ui.html")).read() == "<html>new ui</html>", "UI swapped")
+    check(not [f for f in os.listdir(c.tmp) if f.endswith(".new")], "no temp files left")
+    check(api.get_state()["settings"]["update"]["backup"] == c.mod.VERSION, "previous version kept for 'go back'")
+    r = api.restore_previous()
+    check(r["ok"] and open(os.path.join(c.tmp, "yanky_web.py"), encoding="utf-8").read() == old_web, "restore puts the old engine back")
+    check(open(os.path.join(c.tmp, "yanky_ui.html")).read() == "<html>old ui</html>", "restore puts the old UI back")
+    # feed missing / unreachable
+    mod.UPDATE_BASE = base + "nope/"
+    r = api.check_update()
+    check(not r["ok"] and "private" in r["error"], "missing feed explains itself")
+    mod.UPDATE_BASE = "http://127.0.0.1:9/"
+    check(not api.check_update()["ok"], "unreachable network is reported, not raised")
+    check(api._vtuple("1.10.0") > api._vtuple("1.9.2") and api._vtuple("1.5.0") == api._vtuple("v1.5.0"), "versions compare numerically")
+    api._settings["auto_update_check"] = False
+    check(not api._update_due(), "automatic check respects the setting")
+    srv.shutdown()
+    # the real feed file in the repo must match the real files
+    if os.path.exists(os.path.join(ROOT, "update.json")):
+        sys.path.insert(0, os.path.join(ROOT, "tools"))
+        import make_update
+        check(json.load(open(os.path.join(ROOT, "update.json"), encoding="utf-8")) == make_update.build(),
+              "update.json is current (run tools/make_update.py)")
+
+
 def t_persist():
     print("7. restart: only unfinished items are queued again")
     c = Case("persist", {3: ["perm"]}, n=6)
@@ -356,7 +425,7 @@ def t_scale():
 
 if __name__ == "__main__":
     only = sys.argv[1:]
-    for fn in (t_happy, t_rate, t_net, t_auth, t_cancel_pause, t_items, t_audio, t_review, t_onboarding, t_persist, t_scale):
+    for fn in (t_happy, t_rate, t_net, t_auth, t_cancel_pause, t_items, t_audio, t_review, t_onboarding, t_update, t_persist, t_scale):
         if only and fn.__name__[2:] not in only:
             continue
         try:
