@@ -1,0 +1,8 @@
+# Required
+yt-dlp[default]    # [default] includes yt-dlp-ejs, which YouTube needs
+pywebview          # draws Yanky's window
+
+# Optional
+pystray            # tray icon + close-to-tray
+pillow             # (needed by pystray)
+winotify           # "download finished" notifications

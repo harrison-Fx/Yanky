@@ -1,0 +1,1145 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Yanky</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNTYgMjU2Ij4KICA8cmVjdCB4PSI4IiB5PSI4IiB3aWR0aD0iMjQwIiBoZWlnaHQ9IjI0MCIgcng9IjU2IiBmaWxsPSIjRjBCNDU0Ii8+CiAgPHBhdGggZD0iTTE0NiAxMzQgQyAxNzYgMTQwIDE5NiAxNjIgMjA2IDE5NiBDIDIxMCAyMTAgMjA4IDIyMiAyMDAgMjMwIiBmaWxsPSJub25lIiBzdHJva2U9IiMxQjFDMjAiIHN0cm9rZS13aWR0aD0iMTYiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPgogIDxwYXRoIGQ9Ik0xMjggMTI0IEMgOTAgMTA2IDU2IDgyIDU4IDU2IEMgNjAgMzIgOTQgMjQgMTI4IDI2IEMgMTYyIDI0IDE5NiAzMiAxOTggNTYgQyAyMDAgODIgMTY2IDEwNiAxMjggMTI0IFoiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzFCMUMyMCIgc3Ryb2tlLXdpZHRoPSIyNiIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPgogIDxwYXRoIGQ9Ik0xMTAgMTE4IEwxNDYgMTE4IEwxNDAgMTQ2IEwxMTYgMTQ2IFoiIGZpbGw9IiMxQjFDMjAiIHN0cm9rZT0iIzFCMUMyMCIgc3Ryb2tlLXdpZHRoPSI2IiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+CiAgPHBhdGggZD0iTTExNyAxNTAgTDEzOSAxNTAgTDE1NiAyMDggTDEyOCAyMzYgTDEwMCAyMDggWiIgZmlsbD0iIzFCMUMyMCIgc3Ryb2tlPSIjMUIxQzIwIiBzdHJva2Utd2lkdGg9IjQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz4KPC9zdmc+">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root{
+  --bg:#141519; --panel:#1C1E23; --card:#22252B; --sunken:#101114; --line:#2A2D34; --line2:#3A3E47;
+  --text:#E8E9EC; --text2:#C9CCD2; --muted:#9EA3AC; --faint:#7E848E;
+  --gold:#F0B454; --gold-hi:#FFD08A; --gold-bg:#3A2E1A; --gold-bg2:#2E2717;
+  --bad:#F08A5D; --bad-text:#F2B08A; --bad-bg:#2A1E18; --bad-line:#5A3B2A;
+  --good:#7FD1A0;
+  --font: "Segoe UI Variable Text","Segoe UI",Inter,system-ui,sans-serif;
+  --mono: "Cascadia Mono","Cascadia Code",Consolas,"JetBrains Mono",monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font:13px/1.4 var(--font)}
+body{display:flex;flex-direction:column;overflow:hidden;user-select:none}
+input,select,textarea,.log,.selectable{user-select:text}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+button:disabled{cursor:default;opacity:.45}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+a{color:var(--gold)} a:hover{color:var(--gold-hi)}
+svg{flex:none}
+
+/* --- building blocks --- */
+.btn{height:30px;padding:0 12px;border-radius:6px;border:1px solid var(--line2);background:transparent;color:var(--text2);font-size:12px;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.btn:hover:not(:disabled){background:#2A2D34;color:var(--text)}
+.btn.primary{border:0;background:var(--gold);color:#141519;font-weight:600}
+.btn.primary:hover:not(:disabled){background:var(--gold-hi);color:#141519}
+.btn.bad{border-color:var(--bad-line);color:var(--bad-text)}
+.btn.bad:hover:not(:disabled){background:#3A271F;color:var(--bad-text)}
+.btn.big{height:36px;padding:0 16px;font-size:13px}
+.icon-btn{width:30px;height:30px;padding:0;justify-content:center}
+.input,.select{height:34px;padding:0 10px;border-radius:6px;border:1px solid var(--line2);background:var(--bg);color:var(--text);font-size:13px;min-width:0}
+.select{padding-right:4px}
+.select:disabled{color:var(--faint);border-color:#2E3138}
+.input::placeholder{color:var(--faint)}
+.check{display:inline-flex;align-items:center;gap:8px;color:var(--text2);cursor:pointer}
+.check input{accent-color:var(--gold);width:16px;height:16px;margin:0;cursor:pointer}
+.check.dim{opacity:.5}
+.eyebrow{font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.muted{color:var(--muted)} .small{font-size:12px}
+.row{display:flex;align-items:center;gap:8px}
+.wrap{flex-wrap:wrap}
+.grow{flex:1;min-width:0}
+.ellipsis{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pill{height:30px;padding:0 12px;border-radius:15px;border:1px solid var(--line2);background:transparent;color:var(--text2);font-size:12px}
+.pill.on{border-color:var(--gold);background:var(--gold-bg);color:var(--gold-hi);font-weight:600}
+.pill:disabled{opacity:.4}
+.tag{font-size:11px;padding:2px 8px;border-radius:10px;background:#2E3138;color:var(--text2);white-space:nowrap}
+.dot{width:8px;height:8px;border-radius:4px;display:inline-block;flex:none}
+
+/* --- top bar --- */
+header{display:flex;align-items:center;gap:12px;padding:10px 18px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.logo{width:28px;height:28px;flex:none;background:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNTYgMjU2Ij4KICA8cmVjdCB4PSI4IiB5PSI4IiB3aWR0aD0iMjQwIiBoZWlnaHQ9IjI0MCIgcng9IjU2IiBmaWxsPSIjRjBCNDU0Ii8+CiAgPHBhdGggZD0iTTE0NiAxMzQgQyAxNzYgMTQwIDE5NiAxNjIgMjA2IDE5NiBDIDIxMCAyMTAgMjA4IDIyMiAyMDAgMjMwIiBmaWxsPSJub25lIiBzdHJva2U9IiMxQjFDMjAiIHN0cm9rZS13aWR0aD0iMTYiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPgogIDxwYXRoIGQ9Ik0xMjggMTI0IEMgOTAgMTA2IDU2IDgyIDU4IDU2IEMgNjAgMzIgOTQgMjQgMTI4IDI2IEMgMTYyIDI0IDE5NiAzMiAxOTggNTYgQyAyMDAgODIgMTY2IDEwNiAxMjggMTI0IFoiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzFCMUMyMCIgc3Ryb2tlLXdpZHRoPSIyNiIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPgogIDxwYXRoIGQ9Ik0xMTAgMTE4IEwxNDYgMTE4IEwxNDAgMTQ2IEwxMTYgMTQ2IFoiIGZpbGw9IiMxQjFDMjAiIHN0cm9rZT0iIzFCMUMyMCIgc3Ryb2tlLXdpZHRoPSI2IiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+CiAgPHBhdGggZD0iTTExNyAxNTAgTDEzOSAxNTAgTDE1NiAyMDggTDEyOCAyMzYgTDEwMCAyMDggWiIgZmlsbD0iIzFCMUMyMCIgc3Ryb2tlPSIjMUIxQzIwIiBzdHJva2Utd2lkdGg9IjQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz4KPC9zdmc+") center/contain no-repeat}
+.logo.big{width:48px;height:48px;background-image:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNTYgMjU2Ij4KICA8cmVjdCB4PSI4IiB5PSI4IiB3aWR0aD0iMjQwIiBoZWlnaHQ9IjI0MCIgcng9IjU2IiBmaWxsPSIjRjBCNDU0Ii8+CiAgPHBhdGggZD0iTTE0NiAxMzQgQyAxNzYgMTQwIDE5NiAxNjIgMjA2IDE5NiBDIDIxMCAyMTAgMjA4IDIyMiAyMDAgMjMwIiBmaWxsPSJub25lIiBzdHJva2U9IiMxQjFDMjAiIHN0cm9rZS13aWR0aD0iMTMiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPgogIDxwYXRoIGQ9Ik0xMjggMTI0IEMgOTAgMTA2IDU2IDgyIDU4IDU2IEMgNjAgMzIgOTQgMjQgMTI4IDI2IEMgMTYyIDI0IDE5NiAzMiAxOTggNTYgQyAyMDAgODIgMTY2IDEwNiAxMjggMTI0IFoiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzFCMUMyMCIgc3Ryb2tlLXdpZHRoPSIyMiIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPgogIDxwYXRoIGNsYXNzPSJ0d2lzdCIgZD0iTTExNS41IDEyNC45IEwxMTEuNCAxMDguNCBNMTAxLjIgMTE3LjIgTDk4LjIgMTAwLjQgTTg3LjEgMTA4LjIgTDg1LjYgOTEuMyBNNzMuOSA5OC4wIEw3NC42IDgxLjAgTTYxLjggODUuNSBMNjYuNCA2OS4xIE01Mi44IDY5LjEgTDYzLjcgNTYuMCBNNTIuNCA0OC45IEw2OC45IDQ0LjggTTYzLjYgMzMuMiBMNzkuOSAzOC4xIE03OS41IDI0LjggTDkzLjggMzQuMCBNOTUuNyAyMC45IEwxMDguNCAzMi4yIE0xMTIuNyAxOS40IEwxMjQuMCAzMi4wIE0xMjguMyAxOS42IEwxMzkuOSAzMS45IE0xNDUuMCAxOS40IEwxNTUuMiAzMy4wIE0xNjEuOCAyMS4xIEwxNzAuMCAzNi4wIE0xNzguNyAyNS42IEwxODMuMSA0Mi4wIE0xOTUuMiAzNS40IEwxOTEuNyA1Mi4xIE0yMDQuNSA1My4yIEwxOTEuNiA2NC4yIE0yMDIuMSA3MS45IEwxODUuNiA3Ni4wIE0xOTIuNyA4Ny4zIEwxNzUuNyA4Ni44IE0xODAuNiA5OS4zIEwxNjMuOSA5Ni4zIE0xNjcuNSAxMDkuMiBMMTUxLjEgMTA0LjcgTTE1My44IDExNy43IEwxMzcuOCAxMTIuMSIgc3Ryb2tlPSIjRjBCNDU0IiBzdHJva2Utd2lkdGg9IjMiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgb3BhY2l0eT0iLjYiLz4KICA8cGF0aCBkPSJNMTEwIDExOCBMMTQ2IDExOCBMMTQwIDE0NiBMMTE2IDE0NiBaIiBmaWxsPSIjMUIxQzIwIiBzdHJva2U9IiMxQjFDMjAiIHN0cm9rZS13aWR0aD0iNiIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPgogIDxwYXRoIGQ9Ik0xMTcgMTUwIEwxMzkgMTUwIEwxNTYgMjA4IEwxMjggMjM2IEwxMDAgMjA4IFoiIGZpbGw9IiMxQjFDMjAiIHN0cm9rZT0iIzFCMUMyMCIgc3Ryb2tlLXdpZHRoPSI0IiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+CiAgPHBhdGggZD0iTTEwOSAxODYgTDE0NyAxNjggTTEwNCAyMDYgTDE1MiAxODQiIHN0cm9rZT0iI0YwQjQ1NCIgc3Ryb2tlLXdpZHRoPSI3IiBzdHJva2UtbGluZWNhcD0icm91bmQiIG9wYWNpdHk9Ii45Ii8+Cjwvc3ZnPg==")}
+.chip{height:32px;padding:0 12px;border-radius:16px;font-size:12px;display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--panel);color:var(--text2)}
+.chip.error{border-color:var(--bad-line);background:var(--bad-bg);color:var(--bad-text)}
+.chip.warn{border-color:#6B5427;background:var(--gold-bg2);color:var(--gold-hi)}
+.folder-btn{max-width:320px}
+.folder-btn span{overflow:hidden;text-overflow:ellipsis}
+
+/* --- main area --- */
+main{flex:1;min-height:0;display:flex;gap:14px;padding:14px 18px 18px}
+.left{flex:0 0 400px;min-width:0;display:flex;flex-direction:column;gap:12px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px}
+.pad{padding:14px}
+.stack{display:flex;flex-direction:column;gap:10px}
+.clip{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:6px;background:var(--card);font-size:12px;color:var(--text2)}
+.clip a{font-weight:600;text-decoration:none;cursor:pointer}
+.form-error{color:var(--bad-text);font-size:12px}
+#quick{flex:0 1 auto;min-height:120px;overflow:auto}
+.quick-sub{border-top:1px dashed #2E3138;padding-top:10px;display:flex;flex-direction:column;gap:8px}
+.quick-sub-title{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--muted)}
+.seg{display:inline-flex;border:1px solid var(--line2);border-radius:6px;overflow:hidden}
+.seg button{height:28px;padding:0 10px;border:0;background:transparent;color:var(--text2);font-size:12px}
+.seg button+button{border-left:1px solid var(--line2)}
+.seg button.on{background:var(--gold-bg);color:var(--gold-hi);font-weight:600}
+
+.log-panel{flex:1 1 150px;min-height:150px;background:var(--sunken);border:1px solid var(--line);border-radius:10px;display:flex;flex-direction:column}
+.log-head{display:flex;align-items:center;justify-content:space-between;padding:8px 12px;border-bottom:1px solid #22252B}
+.log{flex:1;overflow:auto;padding:8px 12px;font:11.5px/1.65 var(--mono);color:#B4B8C0}
+.log div{white-space:pre-wrap;word-break:break-word}
+.log .ts{color:var(--faint)}
+.log .k-error{color:var(--bad-text)} .log .k-done{color:var(--good)} .log .k-progress{color:#8E949E}
+.log .hist{opacity:.6}
+.log .fresh{animation:flash 1s ease-out}
+@keyframes flash{from{background:#3A2E1A}to{background:transparent}}
+
+.queue{flex:1;min-width:0;display:flex;flex-direction:column}
+.queue-head{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.queue-list{flex:1;overflow:auto;padding:12px;display:flex;flex-direction:column;gap:8px}
+.empty{margin:auto;text-align:center;color:var(--muted);padding:40px 20px;max-width:320px}
+.job{padding:11px 13px;border-radius:8px;background:var(--card);border:1px solid var(--line);display:flex;flex-direction:column;gap:8px}
+.job.active{border-color:var(--line2)}
+.job.error{background:var(--bad-bg);border-color:var(--bad-line)}
+.job-title{font-weight:600}
+.job-meta{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--muted)}
+.job-meta .lead{color:var(--gold-hi)}
+.job.error .job-meta{color:var(--bad-text)}
+.bar{height:6px;border-radius:3px;background:#2E3138;overflow:hidden}
+.bar>div{height:100%;border-radius:3px;background:var(--gold);transition:width .25s}
+.bar.idle>div{background:#6B7280}
+.bar.indet>div{width:30%!important;animation:indet 1.2s ease-in-out infinite}
+@keyframes indet{from{transform:translateX(-100%)}to{transform:translateX(340%)}}
+
+/* --- playlist tracker --- */
+.pl{border-top:1px dashed var(--line2);padding-top:6px}
+.pl>summary{cursor:pointer;font-size:12px;color:var(--muted);list-style:none;display:flex;gap:10px;align-items:center}
+.pl>summary::-webkit-details-marker{display:none}
+.pl>summary::before{content:"▸";font-size:10px;transition:transform .15s}
+.pl[open]>summary::before{transform:rotate(90deg)}
+.pl-list{margin-top:6px;max-height:176px;overflow:auto;display:flex;flex-direction:column;gap:1px;font-size:12px}
+.pl-row{display:flex;gap:8px;align-items:center;padding:2px 6px;border-radius:4px;color:var(--faint)}
+.pl-row .n{font-family:var(--mono);font-size:11px;width:28px;text-align:right;flex:none}
+.pl-row .t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pl-row .st{flex:none;font-size:11px}
+.pl-row.done{color:var(--text2)} .pl-row.done .st{color:var(--good)}
+.pl-row.active{background:var(--gold-bg2);color:var(--gold-hi)} .pl-row.active .st{color:var(--gold)}
+.pl-row.failed{background:var(--bad-bg);color:var(--bad-text)} .pl-row.failed .st{color:var(--bad)}
+
+/* --- modals --- */
+.backdrop{position:fixed;inset:0;background:rgba(5,6,8,.72);display:flex;align-items:center;justify-content:center;padding:24px;z-index:10}
+.modal{background:var(--panel);border:1px solid var(--line2);border-radius:12px;display:flex;flex-direction:column;overflow:hidden;max-height:100%;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+.modal-head{display:flex;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid var(--line)}
+.modal-title{font-weight:700;font-size:15px;flex:1}
+.modal-foot{display:flex;align-items:center;gap:10px;padding:12px 18px;border-top:1px solid var(--line)}
+.settings{width:880px;height:640px}
+.settings-body{flex:1;display:flex;min-height:0}
+.nav{width:200px;padding:12px 10px;border-right:1px solid var(--line);display:flex;flex-direction:column;gap:2px}
+.nav button{height:34px;padding:0 12px;border-radius:6px;border:0;background:transparent;color:var(--text2);text-align:left;display:flex;align-items:center;gap:8px}
+.nav button:hover{background:#25282E}
+.nav button.on{background:var(--gold-bg2);color:var(--gold-hi);font-weight:600}
+.content{flex:1;min-width:0;padding:18px 22px;display:flex;flex-direction:column;gap:14px;overflow:auto}
+.section{border:1px solid var(--line);border-radius:8px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.section-head{display:flex;align-items:center;gap:10px}
+.section-title{font-weight:600;flex:1}
+.pin{height:28px;padding:0 10px;border-radius:14px;border:1px solid var(--line2);background:transparent;color:var(--muted);font-size:11px;display:inline-flex;align-items:center;gap:6px}
+.pin.on{border-color:var(--gold);background:var(--gold-bg);color:var(--gold-hi);font-weight:600}
+.profile{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:6px;background:var(--card)}
+.field{display:grid;grid-template-columns:110px 1fr;gap:8px 10px;align-items:center}
+details.guide{border:1px solid var(--line);border-radius:8px;padding:10px 14px}
+details.guide summary{cursor:pointer;font-weight:600}
+details.guide ol{margin:10px 0 4px;padding-left:20px;color:var(--text2);display:flex;flex-direction:column;gap:8px}
+
+.check-modal{width:740px}
+.req-body{padding:8px 22px 14px;overflow:auto}
+.req-row{display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid #25282E}
+.req-row.error{background:var(--bad-bg);border:0;border-radius:6px;padding:8px 10px;margin:4px -10px}
+.req-row.warn{background:var(--gold-bg2);border:0;border-radius:6px;padding:8px 10px;margin:4px -10px}
+.req-name{width:150px;font-weight:600;flex:none}
+.req-detail{flex:1;min-width:0;font-size:12px;color:var(--muted);word-break:break-word}
+.req-row.error .req-detail{color:var(--bad-text)}
+.req-row.warn .req-detail{color:var(--gold-hi)}
+.task-out{margin:4px 0 8px 28px;padding:8px 10px;border-radius:6px;background:var(--sunken);font:11px/1.5 var(--mono);color:var(--muted);white-space:pre-wrap;max-height:120px;overflow:auto}
+.spin{width:14px;height:14px;border-radius:7px;border:2px solid var(--line2);border-top-color:var(--gold);animation:spin .8s linear infinite;flex:none}
+@keyframes spin{to{transform:rotate(360deg)}}
+.confirm{width:420px}
+.req-row.dimmed{opacity:.6}
+.signin-bar{display:flex;align-items:center;gap:12px;margin:12px 18px 0;padding:10px 14px;border-radius:8px;background:var(--gold-bg2);border:1px solid #6B5427;color:var(--text)}
+.signin-bar.done{background:#17271E;border-color:#2F5A40}
+.signin-card{border:1px solid var(--line2);border-radius:8px;padding:14px;display:flex;flex-direction:column;gap:10px;background:var(--card)}
+.badge{display:inline-flex;align-items:center;gap:5px;font-size:11px;padding:2px 8px;border-radius:10px;background:#2E3138;color:var(--text2);white-space:nowrap}
+.badge.good{background:#17271E;color:var(--good)}
+.badge.bad{background:var(--bad-bg);color:var(--bad-text)}
+.badge.warn{background:var(--gold-bg2);color:var(--gold-hi)}
+.dropzone{border:1px dashed var(--line2);border-radius:8px;padding:16px;text-align:center;color:var(--text2)}
+body.dragging::after{content:"Drop a cookies.txt to import it, or a link to download it";position:fixed;inset:10px;z-index:40;border:2px dashed var(--gold);border-radius:12px;background:rgba(20,21,25,.88);color:var(--gold-hi);font-size:16px;font-weight:600;display:flex;align-items:center;justify-content:center;pointer-events:none}
+.welcome-steps{display:flex;flex-wrap:wrap;gap:8px;padding:12px 0 6px}
+.step{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 12px;border-radius:15px;background:var(--card);border:1px solid var(--line);font-size:12px;color:var(--text2)}
+.step.bad{background:var(--bad-bg);border-color:var(--bad-line);color:var(--bad-text)}
+#splash{position:fixed;inset:0;z-index:30;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;transition:opacity .25s}
+#splash.out{opacity:0;pointer-events:none}
+#splash .logo{width:72px;height:72px}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#2A2D34;border:1px solid var(--line2);color:var(--text);padding:10px 16px;border-radius:8px;z-index:20;max-width:560px;box-shadow:0 8px 30px rgba(0,0,0,.4)}
+.toast.bad{background:var(--bad-bg);border-color:var(--bad-line);color:var(--bad-text)}
+.hidden{display:none!important}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-thumb{background:#33363E;border-radius:5px;border:2px solid transparent;background-clip:padding-box}
+::-webkit-scrollbar-track{background:transparent}
+@media (max-width:980px){.left{flex-basis:340px}}
+</style>
+</head>
+<body>
+<div id="splash" role="status" aria-live="polite">
+  <div class="logo big" aria-hidden="true"></div>
+  <div class="row"><span class="spin"></span><span class="muted" id="splash-msg">Starting Yanky…</span></div>
+</div>
+
+<header>
+  <div class="row" style="gap:10px">
+    <div class="logo" aria-hidden="true"></div>
+    <span style="font-weight:700;font-size:15px">Yanky</span>
+    <span class="muted small" id="version"></span>
+  </div>
+  <div class="grow"></div>
+  <button class="chip" id="req-chip" title="Requirements check"><span class="dot" style="background:var(--muted)"></span><span>Checking…</span></button>
+  <button class="btn folder-btn" id="folder-btn" title="Change where downloads are saved">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 7h6l2 2h10v10H3z"/></svg><span id="folder-label"></span>
+  </button>
+  <button class="btn icon-btn" id="settings-btn" aria-label="Settings" title="Settings" style="width:36px;height:32px">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+  </button>
+</header>
+
+<div id="signin-bar" class="signin-bar hidden" role="status" aria-live="polite"></div>
+<main>
+  <section class="left">
+    <div class="panel pad stack">
+      <label for="url" class="eyebrow">Paste a link</label>
+      <div class="row">
+        <input id="url" class="input grow" style="height:40px" placeholder="https://…" autocomplete="off" spellcheck="false">
+        <button id="add-btn" class="btn primary big" style="height:40px;padding:0 18px">Add</button>
+      </div>
+      <div id="url-error" class="form-error hidden"></div>
+      <div id="clip" class="clip hidden">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--gold)" stroke-width="2" aria-hidden="true"><rect x="8" y="3" width="8" height="4" rx="1"/><path d="M16 5h2a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h2"/></svg>
+        <span class="grow ellipsis" id="clip-text"></span>
+        <a id="clip-add" role="button" tabindex="0">Add it</a>
+        <button class="btn icon-btn" id="clip-dismiss" aria-label="Dismiss" style="width:24px;height:24px;border:0"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      </div>
+    </div>
+
+    <div class="panel pad stack" id="quick"></div>
+
+    <div class="log-panel">
+      <div class="log-head">
+        <span class="eyebrow">Log · newest first</span>
+        <button class="btn" id="clear-log" style="height:26px;font-size:11px">Clear</button>
+      </div>
+      <div class="log" id="log" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <section class="panel queue">
+    <div class="queue-head">
+      <span style="font-weight:600;font-size:14px">Queue</span>
+      <span class="muted small" id="queue-count"></span>
+      <div class="grow"></div>
+      <button class="btn" id="pause-all">Pause all</button>
+      <button class="btn" id="clear-finished">Clear finished</button>
+    </div>
+    <div class="queue-list" id="queue"></div>
+  </section>
+</main>
+
+<div id="modal-root"></div>
+<div id="toast" class="toast hidden" role="status"></div>
+
+<script>
+"use strict";
+/* ------------------------------------------------------------------ */
+/* State                                                               */
+/* ------------------------------------------------------------------ */
+let api = null;
+const S = {
+  state: null, settings: null, session: null,
+  jobs: [], logSeq: 0, tasks: {}, req: null,
+  modal: null, section: "downloads", confirm: null,
+  clipDismissed: new Set(), profileError: "",
+  ytdlpStatus: "",
+  reqRev: -1, checking: false, firstRun: false,
+  settingsRev: -1, signin: null, signinHidden: "", showOther: false, otherSite: "",
+  importPreview: null, imported: {}, lastImport: null, advancedOpen: false,
+};
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+const ICON = {
+  pin: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 17v5M9 3h6l-1 7 4 3H6l4-3z"/></svg>',
+  x: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+  pause: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg>',
+  play: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M7 5l12 7-12 7z"/></svg>',
+  copy: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h8"/></svg>',
+  ok: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--good)" stroke-width="2.4" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>',
+  bad: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--bad)" stroke-width="2.4" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+  warn: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--gold)" stroke-width="2.2" aria-hidden="true"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17v.5"/></svg>',
+  off: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="8"/></svg>',
+  err: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--bad)" stroke-width="2.4" aria-hidden="true"><path d="M12 8v5M12 16.5v.5"/><circle cx="12" cy="12" r="9"/></svg>',
+  clock: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+};
+
+const CATEGORY_LABELS = {
+  download: "Download", quality_override: "Quality override", audio: "Audio", cookies: "Cookies",
+  ytdlp: "yt-dlp", notifications: "Notifications", logging: "Logging",
+};
+
+function toast(msg, bad = false) {
+  const t = $("toast");
+  t.textContent = msg;
+  t.className = "toast" + (bad ? " bad" : "");
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => t.classList.add("hidden"), bad ? 5000 : 2600);
+}
+
+async function call(name, ...args) {
+  try {
+    return await api[name](...args);
+  } catch (e) {
+    console.error(name, e);
+    toast(`Something went wrong (${name}): ${e.message || e}`, true);
+    return null;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Startup                                                             */
+/* ------------------------------------------------------------------ */
+window.addEventListener("pywebviewready", init);
+if (window.pywebview && window.pywebview.api && typeof window.pywebview.api.bootstrap === "function") init();
+// If the bridge never shows up (e.g. the page was opened in a normal browser), say so instead of spinning forever
+setTimeout(() => { if (!api) $("splash-msg").textContent = "Waiting for Yanky's engine… open Yanky with yanky_web.py, not the HTML file directly."; }, 6000);
+
+async function init() {
+  if (api) return;
+  api = window.pywebview.api;
+  // One round trip: state, saved requirement results, current queue and log
+  const b = await call("bootstrap");
+  if (!b) { $("splash-msg").textContent = "Yanky's engine didn't answer. Restart it with --console to see why."; return; }
+  const st = b.state;
+  S.state = st; S.settings = st.settings; S.session = st.session; S.firstRun = b.first_run;
+  bindDragDrop();
+  $("version").textContent = "v" + st.version;
+  applyPoll(b.poll);
+  renderHeader(); renderQuick(); renderQueue();
+  bindStatic();
+  hideSplash();
+  if (b.open_check) openModal("check");
+  pollLoop();
+}
+
+function hideSplash() {
+  const sp = $("splash");
+  sp.classList.add("out");
+  setTimeout(() => sp.remove(), 250);
+}
+
+function applyPoll(r) {
+  S.jobs = r.jobs;
+  const prevSignin = S.signin;
+  S.signin = r.signin;
+  onSigninUpdate(prevSignin, r.signin);
+  if (r.settings) {
+    const first = S.settingsRev === -1;
+    S.settings = r.settings; S.settingsRev = r.settings_rev;
+    if (!first) { renderQuick(); renderHeader(); if (S.modal === "settings") renderModal(); }
+  }
+  appendLogs(r.logs);
+  S.checking = r.checking;
+  if (r.req) {
+    S.req = r.req; S.reqRev = r.req_rev;
+    renderChip();
+    if (S.modal === "check") renderModal();
+  }
+}
+
+async function pollLoop() {
+  const r = await call("poll", S.logSeq, S.reqRev, S.settingsRev);
+  if (r) {
+    const wasChecking = S.checking;
+    applyPoll(r);
+    const finished = Object.keys(r.tasks).filter(k => S.tasks[k]?.running && !r.tasks[k].running);
+    S.tasks = r.tasks;
+    renderQueue();
+    if (wasChecking !== S.checking) renderChip();
+    if (finished.length) {
+      const st = await call("get_state");
+      if (st) { S.state = st; renderQuick(); }
+      for (const k of finished) toast(r.tasks[k].ok ? `${r.tasks[k].label}: done` : `${r.tasks[k].label}: failed (see details)`, !r.tasks[k].ok);
+    }
+    // keep spinners / pip output live while an install runs
+    if (finished.length || Object.values(S.tasks).some(t => t.running)) rerender();
+    else if (S.modal === "check" && wasChecking !== S.checking) renderModal();
+  }
+  setTimeout(pollLoop, 300);
+}
+
+async function recheck() {
+  S.checking = true; renderChip(); if (S.modal === "check") renderModal();
+  const r = await call("check_requirements", true);
+  S.checking = false;
+  if (r) { S.req = r; renderChip(); }
+  if (S.modal === "check") renderModal();
+}
+
+function ago(ts) {
+  if (!ts) return "never";
+  const s = Math.max(0, Date.now() / 1000 - ts);
+  if (s < 60) return "just now";
+  if (s < 3600) return Math.round(s / 60) + " min ago";
+  if (s < 86400) return Math.round(s / 3600) + " h ago";
+  return Math.round(s / 86400) + " d ago";
+}
+
+/* ------------------------------------------------------------------ */
+/* Header + static bindings                                            */
+/* ------------------------------------------------------------------ */
+function renderHeader() {
+  $("folder-label").textContent = S.settings.download_dir;
+  $("folder-btn").title = "Saving to " + S.settings.download_dir + " (click to change)";
+}
+
+function renderChip() {
+  const r = S.req, chip = $("req-chip");
+  if (!r) return;
+  chip.className = "chip " + (r.overall === "ok" ? "" : r.overall);
+  const color = r.overall === "ok" ? "var(--good)" : r.overall === "warn" ? "var(--gold)" : "var(--bad)";
+  chip.innerHTML = `${S.checking ? `<span class="spin" style="width:10px;height:10px;border-width:2px"></span>` : `<span class="dot" style="background:${color}"></span>`}<span>${esc(r.summary)}${r.overall === "ok" ? "" : " · Check requirements"}</span>`;
+}
+
+function bindStatic() {
+  $("add-btn").onclick = addFromInput;
+  $("url").addEventListener("keydown", e => { if (e.key === "Enter") addFromInput(); });
+  $("url").addEventListener("input", () => $("url-error").classList.add("hidden"));
+  $("folder-btn").onclick = async () => { const p = await call("browse_folder"); if (p) { S.settings.download_dir = p; renderHeader(); renderModal(); } };
+  $("settings-btn").onclick = () => openModal("settings");
+  $("req-chip").onclick = () => openModal("check");
+  $("clear-log").onclick = async () => { await call("clear_log"); $("log").innerHTML = ""; };
+  $("pause-all").onclick = async () => {
+    const anyActive = S.jobs.some(j => ["downloading", "queued", "resolving"].includes(j.state));
+    await call(anyActive ? "pause_all" : "resume_all");
+  };
+  $("clear-finished").onclick = () => call("clear_finished");
+  $("clip-add").onclick = () => { const u = $("clip").dataset.url; hideClip(u); addUrls([u]); };
+  $("clip-add").onkeydown = e => { if (e.key === "Enter") $("clip-add").click(); };
+  $("clip-dismiss").onclick = () => hideClip($("clip").dataset.url);
+  $("queue").addEventListener("click", onQueueClick);
+  $("queue").addEventListener("toggle", ev => {
+    const d = ev.target; if (!d.matches || !d.matches("details.pl")) return;
+    const id = +d.dataset.pl; d.open ? plOpen.add(id) : plOpen.delete(id);
+  }, true);
+  window.addEventListener("focus", checkClipboard);
+  document.addEventListener("keydown", e => {
+    if (e.key === "Escape" && S.modal) { if (S.confirm) { S.confirm = null; renderModal(); } else closeModal(); }
+  });
+  checkClipboard();
+}
+
+/* ------------------------------------------------------------------ */
+/* Adding links                                                        */
+/* ------------------------------------------------------------------ */
+async function addUrls(urls) {
+  let err = "";
+  for (const u of urls) {
+    const r = await call("add_url", u);
+    if (r && !r.ok) err = r.error;
+  }
+  return err;
+}
+
+async function addFromInput() {
+  const raw = $("url").value.trim();
+  const urls = raw.split(/\s+/).filter(Boolean);
+  if (!urls.length) { showUrlError("Paste a link first."); return; }
+  const err = await addUrls(urls);
+  if (err) showUrlError(err);
+  else { if ($("url").value.trim() === raw) $("url").value = ""; hideClip(urls[0]); }
+}
+
+function showUrlError(msg) { const e = $("url-error"); e.textContent = msg; e.classList.remove("hidden"); }
+
+async function checkClipboard() {
+  if (!api || S.modal || $("url").value.trim()) return;
+  const u = await call("clipboard_url");
+  if (!u || S.clipDismissed.has(u)) return;
+  $("clip").dataset.url = u;
+  $("clip-text").textContent = "From clipboard: " + u.replace(/^https?:\/\/(www\.)?/, "");
+  $("clip").classList.remove("hidden");
+}
+function hideClip(u) { if (u) S.clipDismissed.add(u); $("clip").classList.add("hidden"); }
+
+/* ------------------------------------------------------------------ */
+/* Quick options (pinned categories)                                   */
+/* ------------------------------------------------------------------ */
+function overrideMode() { return S.settings.always_max ? "max" : S.settings.always_preferred ? "preferred" : "off"; }
+
+function controls(key, compact) {
+  const s = S.settings, ss = S.session, st = S.state;
+  const mode = overrideMode();
+  switch (key) {
+    case "download": {
+      const locked = mode !== "off" || ss.audio_only;
+      const note = ss.audio_only ? "Audio only is on" : mode === "max" ? "Override: always max" : mode === "preferred" ? `Override: always ${s.preferred_quality}` : "";
+      return `<div class="row wrap" role="group" aria-label="Quality" style="gap:6px">
+          ${st.qualities.map(q => `<button class="pill ${ss.quality === q ? "on" : ""}" data-session-quality="${q}" ${locked ? "disabled" : ""}>${q}</button>`).join("")}
+        </div>
+        ${note ? `<div class="small muted">${esc(note)}: per-item quality is ignored.</div>` : ""}
+        <div class="row wrap" style="gap:16px">
+          <label class="check"><input type="checkbox" data-session="audio_only" ${ss.audio_only ? "checked" : ""}>Audio only (MP3)</label>
+          <label class="check"><input type="checkbox" data-session="playlist" ${ss.playlist ? "checked" : ""}>Include playlist</label>
+        </div>`;
+    }
+    case "quality_override":
+      return `<div class="row wrap">
+          <div class="seg" role="group" aria-label="Quality override">
+            <button data-override="off" class="${mode === "off" ? "on" : ""}">Off</button>
+            <button data-override="max" class="${mode === "max" ? "on" : ""}">Always max</button>
+            <button data-override="preferred" class="${mode === "preferred" ? "on" : ""}">Always preferred</button>
+          </div>
+          <select class="select" style="height:30px" data-setting="preferred_quality" aria-label="Preferred quality" ${mode === "preferred" ? "" : "disabled"}>
+            ${st.qualities.slice(1).map(q => `<option ${s.preferred_quality === q ? "selected" : ""}>${q}</option>`).join("")}
+          </select>
+        </div>
+        ${compact ? "" : `<div class="small muted">Off uses whatever quality you pick when adding a link.</div>`}`;
+    case "audio":
+      return `<label class="check"><input type="checkbox" data-setting="embed_thumbnail" ${s.embed_thumbnail ? "checked" : ""}>Embed thumbnail in audio downloads</label>`;
+    case "cookies":
+      if (compact) {
+        return `<div class="stack" style="gap:6px">${profileRows(true)}</div>
+          <div class="row wrap">${(st.signin_sites || []).map(x => `<button class="btn" data-action="signin" data-target="${esc(x.key)}">Sign in to ${esc(x.label)}</button>`).join("")}
+            <button class="btn" data-goto="cookies">More…</button></div>`;
+      }
+      return cookiesFull();
+    case "ytdlp": {
+      const item = S.req?.items.find(i => i.id === "yt-dlp");
+      const t = S.tasks["yt-dlp"];
+      return `<div class="row wrap">
+          <span class="small ${item && item.level !== "ok" ? "" : "muted"}" style="${item?.level === "warn" ? "color:var(--gold-hi)" : item?.level === "error" ? "color:var(--bad-text)" : ""}">${esc(S.ytdlpStatus || (item ? item.detail : ""))}</span>
+          <div class="grow"></div>
+          ${t?.running ? `<span class="spin"></span><span class="small muted">Updating…</span>` :
+            `<button class="btn" data-action="check-update">Check for updates</button>
+             ${item?.level !== "ok" && S.req?.can_pip ? `<button class="btn primary" data-action="install" data-pkg="yt-dlp">${item?.level === "error" ? "Install" : "Update"}</button>` : ""}`}
+        </div>`;
+    }
+    case "notifications": {
+      const t = S.tasks["winotify"];
+      const tray = S.state.tray;
+      const toastPart = st.winotify
+        ? `<label class="check"><input type="checkbox" data-setting="notifications_enabled" ${s.notifications_enabled ? "checked" : ""}>Toast when a download finishes</label>`
+        : `<div class="row wrap small"><span class="muted">Toasts need winotify, which isn't installed.</span>
+             ${t?.running ? `<span class="spin"></span>` : (S.req?.can_pip ? `<button class="btn" data-action="install" data-pkg="winotify">Install winotify</button>` : "")}</div>`;
+      if (compact) return toastPart;
+      return `${toastPart}
+        <label class="check ${tray ? "" : "dim"}"><input type="checkbox" data-setting="minimize_to_tray" ${s.minimize_to_tray ? "checked" : ""} ${tray ? "" : "disabled"}>Close button hides Yanky to the tray</label>
+        ${tray ? "" : `<div class="small muted">The tray needs pystray + Pillow (see Requirements), then a restart.</div>`}
+        ${st.winotify && !t?.running && S.req?.can_pip ? `<div><button class="btn" data-action="uninstall-winotify">Uninstall winotify</button></div>` : ""}`;
+    }
+    case "logging":
+      return [["log_ytdlp_verbose", "yt-dlp verbose output (-v)"], ["log_show_command", "Show the command before each download"],
+              ["log_show_cookies", "Show which cookies were used"], ["log_show_states", "Show state changes"]]
+        .map(([k, l]) => `<label class="check"><input type="checkbox" data-setting="${k}" ${s[k] ? "checked" : ""}>${l}</label>`).join("");
+  }
+  return "";
+}
+
+function renderQuick() {
+  const pins = S.settings.pinned_categories;
+  let html = `<div class="row" style="justify-content:space-between">
+      <span class="eyebrow">Quick options</span>
+      <a class="small" data-goto="downloads" role="button" tabindex="0" style="cursor:pointer;text-decoration:none">Pin more in Settings</a>
+    </div>`;
+  if (!pins.length) html += `<div class="small muted">Nothing pinned. Pin sections from Settings to keep them here.</div>`;
+  pins.forEach((k, i) => {
+    if (i === 0 && k === "download") { html += controls(k, true); return; }
+    html += `<div class="quick-sub"><div class="quick-sub-title">${ICON.pin}${esc(CATEGORY_LABELS[k])}</div>${controls(k, true)}</div>`;
+  });
+  $("quick").innerHTML = html;
+  bindControls($("quick"));
+}
+
+/* Shared handlers for any rendered control block */
+function bindControls(root) {
+  root.querySelectorAll("[data-session-quality]").forEach(b => b.onclick = async () => {
+    S.session = await call("set_session", "quality", b.dataset.sessionQuality) || S.session; rerender();
+  });
+  root.querySelectorAll("input[data-session]").forEach(i => i.onchange = async () => {
+    S.session = await call("set_session", i.dataset.session, i.checked) || S.session; rerender();
+  });
+  root.querySelectorAll("[data-setting]").forEach(el => el.onchange = async () => {
+    const v = el.type === "checkbox" ? el.checked : el.value;
+    const r = await call("set_setting", el.dataset.setting, v);
+    if (r?.ok) { S.settings = r.settings; rerender(); } else if (r) toast(r.error, true);
+  });
+  root.querySelectorAll("[data-override]").forEach(b => b.onclick = async () => {
+    const r = await call("set_quality_override", b.dataset.override);
+    if (r?.ok) { S.settings = r.settings; rerender(); }
+  });
+  root.querySelectorAll("[data-goto]").forEach(b => {
+    b.onclick = () => { S.section = b.dataset.goto; openModal("settings"); };
+    b.onkeydown = e => { if (e.key === "Enter") b.click(); };
+  });
+  root.querySelectorAll("[data-action]").forEach(b => b.onclick = () => onAction(b));
+}
+
+function rerender() { renderQuick(); renderHeader(); if (S.modal) renderModal(); }
+
+async function onAction(b) {
+  const a = b.dataset.action;
+  if (a === "check-update") {
+    S.ytdlpStatus = "Checking…"; rerender();
+    const r = await call("check_ytdlp_update");
+    S.ytdlpStatus = !r ? "" : !r.ok ? `Check failed: ${r.error}` : r.update_available ? `${r.installed} · ${r.latest} is available` : `${r.installed} · up to date`;
+    rerender();
+  } else if (a === "install") {
+    const r = await call("install_package", b.dataset.pkg);
+    if (r && !r.ok) toast(r.error, true);
+    rerender();
+  } else if (a === "uninstall-winotify") {
+    askConfirm("Uninstall winotify?", "Toast notifications stop working until it's installed again.", "Uninstall",
+      async () => { await call("uninstall_package", "winotify"); });
+  } else if (a === "req") {
+    const id = b.dataset.req;
+    if (id === "open_cookies") { S.section = "cookies"; openModal("settings"); return; }
+    const r = await call("run_action", id);
+    if (r && !r.ok && !r.cancelled) toast(r.error, true);
+    if (id === "locate_ffmpeg" && r?.ok) toast("ffmpeg location saved");
+  } else if (a === "signin") {
+    const r = await call("sign_in", b.dataset.target, 0);
+    if (r && !r.ok) toast(r.error, true);
+  } else if (a === "signin-other-toggle") {
+    readProfileForm(); S.showOther = !S.showOther; renderModal(); $("pf-other")?.focus();
+  } else if (a === "signin-other") {
+    readProfileForm();
+    if (!S.otherSite.trim()) { toast("Type the site's address first.", true); return; }
+    const r = await call("sign_in", S.otherSite.trim(), 0);
+    if (r && !r.ok) toast(r.error, true);
+  } else if (a === "refresh-profile") {
+    const r = await call("refresh_profile", +b.dataset.index);
+    if (r && !r.ok) toast(r.error, true);
+  } else if (a === "browse-import") {
+    const p = await call("browse_cookie_file");
+    if (!p) return;
+    const r = await call("inspect_cookie_file", p);
+    if (r && !r.ok) { toast(r.error, true); return; }
+    if (r) { S.importPreview = r; S.profileError = ""; renderModal(); }
+  } else if (a === "import-cancel") {
+    S.importPreview = null; S.profileError = ""; renderModal();
+  } else if (a === "import-add") {
+    readProfileForm();
+    const pv = S.importPreview;
+    const r = pv.path ? await call("add_cookie_profile", pv.name, pv.domains_text, pv.path)
+                      : await call("add_cookie_profile_text", pv.name, pv.domains_text, pv.text);
+    if (!r) return;
+    if (!r.ok) { S.profileError = r.error; renderModal(); return; }
+    S.settings = r.settings; S.importPreview = null; S.profileError = "";
+    if (r.can_delete) S.lastImport = {path: pv.path, name: r.name};
+    toast(`${r.replaced ? "Updated" : "Added"} ${r.name}`);
+    await refreshPlaintextList(); rerender();
+  } else if (a === "import-plain") {
+    const path = b.dataset.path;
+    const r = await call("import_plaintext_file", path);
+    if (!r) return;
+    if (!r.ok) { toast(r.error, true); return; }
+    S.settings = r.settings; S.imported[path] = r.name;
+    toast(r.warning ? `Imported as ${r.name}. ${r.warning}` : `Imported as ${r.name}`, !!r.warning);
+    rerender();
+  } else if (a === "delete-txt") {
+    const path = b.dataset.path, fname = path.split(/[\\/]/).pop();
+    askConfirm(`Delete ${fname}?`, "It's the unencrypted copy. Yanky keeps its own encrypted one, so downloads keep working.", "Delete", async () => {
+      const r = await call("delete_cookie_txt", path);
+      if (r && !r.ok) { toast(r.error, true); return; }
+      delete S.imported[path]; if (S.lastImport?.path === path) S.lastImport = null;
+      toast(`Deleted ${fname}`);
+      await refreshPlaintextList(); rerender();
+    });
+  } else if (a === "dismiss-last") {
+    S.lastImport = null; renderModal();
+  } else if (a === "remove-profile") {
+    const i = +b.dataset.index, p = S.settings.cookie_profiles[i];
+    askConfirm(`Remove "${p.name}"?`, "Downloads from " + p.domains + " will stop using it. Its encrypted copy is deleted too.", "Remove", async () => {
+      const r = await call("remove_cookie_profile", i); if (r?.ok) { S.settings = r.settings; rerender(); }
+    });
+  } else if (a === "clear-profiles") {
+    askConfirm("Remove all saved sign-ins?", `All ${S.settings.cookie_profiles.length} of them and their encrypted copies will be deleted.`, "Remove all", async () => {
+      const r = await call("clear_cookie_profiles"); if (r?.ok) { S.settings = r.settings; rerender(); }
+    });
+  } else if (a === "browse-fallback") {
+    const p = await call("browse_cookie_file");
+    if (p) { const r = await call("set_setting", "cookies_path", p); if (r?.ok) { S.settings = r.settings; rerender(); } }
+  } else if (a === "clear-fallback") {
+    const r = await call("set_setting", "cookies_path", ""); if (r?.ok) { S.settings = r.settings; rerender(); }
+  } else if (a === "browse-folder") {
+    const p = await call("browse_folder"); if (p) { S.settings.download_dir = p; rerender(); }
+  } else if (a === "create-shortcut") {
+    const r = await call("create_shortcut");
+    if (r) toast(r.ok ? "Shortcut added to your desktop" : r.error, !r.ok);
+  } else if (a === "open-app-folder") {
+    call("open_app_folder");
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Queue                                                               */
+/* ------------------------------------------------------------------ */
+const cardCache = new Map();
+
+const plOpen = new Set();
+const PL_LABEL = {done: "saved", active: "downloading", failed: "failed", pending: "waiting"};
+function plCounts(j) {
+  const c = {done: 0, failed: 0, active: 0, pending: 0};
+  for (const it of j.items || []) c[it[1]]++;
+  return c;
+}
+function plList(j) {
+  if (!j.playlist || !(j.items || []).length) return "";
+  const c = plCounts(j), total = j.items.length;
+  const bits = [`${c.done}/${total} saved`, c.failed ? `<span style="color:var(--bad-text)">${c.failed} failed</span>` : ""].filter(Boolean).join(" · ");
+  const rows = j.items.map(([i, st, t]) => `<div class="pl-row ${st}"><span class="n">${i}</span><span class="t" title="${esc(t || "")}">${esc(t || "Item " + i)}</span><span class="st">${PL_LABEL[st] || st}</span></div>`).join("");
+  return `<details class="pl" data-pl="${j.id}" ${plOpen.has(j.id) ? "open" : ""}><summary>Items · ${bits}</summary><div class="pl-list">${rows}</div></details>`;
+}
+
+function jobCard(j) {
+  const title = esc(j.title || j.url);
+  const tag = `<span class="tag">${esc(j.playlist ? "Playlist · " + j.tag : j.tag)}</span>`;
+  const btn = (action, label, cls = "") => `<button class="btn ${cls}" data-job="${j.id}" data-act="${action}">${label}</button>`;
+  const ibtn = (action, icon, label) => `<button class="btn icon-btn" data-job="${j.id}" data-act="${action}" aria-label="${label}" title="${label}">${icon}</button>`;
+  const item = j.playlist_total ? `Item ${j.playlist_current}/${j.playlist_total}` : "";
+
+  if (j.state === "downloading" || j.state === "resolving") {
+    const plBar = j.playlist && (j.items || []).length > 0 && j.state === "downloading";
+    const indet = j.state === "resolving" || (j.percent === 0 && !j.size);
+    const lead = j.state === "resolving" ? "Fetching info…" : j.status === "Processing" ? "Processing…" : `${j.status} ${j.percent ? j.percent.toFixed(1) + "%" : ""}`;
+    return `<article class="job active">
+      <div class="row"><span class="job-title grow ellipsis" title="${title}">${title}</span>${tag}
+        ${j.state === "downloading" ? ibtn("pause", ICON.pause, "Pause") : ""}${ibtn("cancel", ICON.x, "Cancel")}</div>
+      <div class="bar ${(indet && !plBar) || j.status === "Processing" && !plBar ? "indet" : ""}"><div style="width:${plBar ? j.overall : j.percent}%"></div></div>
+      <div class="job-meta"><span class="lead">${esc(lead)}</span>${item ? `<span>${item}</span>` : ""}${plBar ? `<span>${j.overall.toFixed(0)}% of playlist</span>` : ""}${j.size ? `<span>of ${esc(j.size)}</span>` : ""}${j.speed ? `<span>${esc(j.speed)}</span>` : ""}${j.eta ? `<span>ETA ${esc(j.eta)}</span>` : ""}</div>
+      ${plList(j)}
+    </article>`;
+  }
+  if (j.state === "queued") {
+    return `<article class="job"><div class="row" style="color:var(--muted)">${ICON.clock}<span class="grow ellipsis" style="color:var(--text2)" title="${title}">${title}</span>${tag}<span class="small">Queued</span>${ibtn("cancel", ICON.x, "Cancel")}</div></article>`;
+  }
+  if (j.state === "paused") {
+    return `<article class="job">
+      <div class="row"><span class="job-title grow ellipsis" title="${title}">${title}</span>${tag}${btn("resume", ICON.play + "Resume")}${ibtn("cancel", ICON.x, "Cancel")}</div>
+      ${j.playlist && j.overall ? `<div class="bar idle"><div style="width:${j.overall}%"></div></div>` : j.percent ? `<div class="bar idle"><div style="width:${j.percent}%"></div></div>` : ""}
+      <div class="job-meta"><span>Paused${j.playlist && j.overall ? " at " + j.overall.toFixed(0) + "% of playlist" : j.percent ? " at " + j.percent.toFixed(0) + "%" : ""}</span>${item ? `<span>${item}</span>` : ""}${j.size ? `<span>${esc(j.size)}</span>` : ""}</div>
+      ${plList(j)}
+    </article>`;
+  }
+  if (j.state === "done") {
+    const meta = j.already_downloaded ? "Already downloaded" : ["Done", j.tag, j.final_size].filter(Boolean).join(" · ");
+    return `<article class="job"><div class="row">${ICON.ok}
+      <div class="grow" style="min-width:0"><div class="job-title ellipsis" title="${title}">${title}</div><div class="small muted">${esc(meta)}</div></div>
+      ${ibtn("copy_url", ICON.copy, "Copy link")}${btn("open", j.has_file ? "Show in folder" : "Open folder")}${ibtn("remove", ICON.x, "Remove from list")}</div>${plList(j)}</article>`;
+  }
+  if (j.state === "error") {
+    return `<article class="job error"><div class="row">${ICON.err}
+      <div class="grow" style="min-width:0"><div class="job-title ellipsis" title="${title}">${title}</div>
+        <div class="small" style="color:var(--bad-text)">${esc(j.hint_text || j.status || "Error")}</div></div>
+      ${["Solver missing", "ffmpeg missing"].includes(j.status) ? btn("check", "Fix it…", "bad") : ""}
+      ${j.hint_cookies ? (j.signin_target?.target
+          ? `<button class="btn bad" data-job="${j.id}" data-act="signin" data-target="${esc(j.signin_target.target)}">Sign in to ${esc(j.signin_target.label)}</button>`
+          : btn("cookies", "Cookies…", "bad")) : ""}${btn("retry", "Retry", "bad")}${ibtn("copy_url", ICON.copy, "Copy link")}${ibtn("remove", ICON.x, "Remove from list")}</div>${plList(j)}</article>`;
+  }
+  // cancelled
+  return `<article class="job"><div class="row" style="color:var(--muted)">${ICON.off}<span class="grow ellipsis" title="${title}">${title}</span><span class="small">Cancelled</span>${btn("retry", "Retry")}${ibtn("remove", ICON.x, "Remove from list")}</div></article>`;
+}
+
+function renderQueue() {
+  const q = $("queue");
+  const active = S.jobs.filter(j => ["downloading", "resolving"].includes(j.state)).length;
+  const waiting = S.jobs.filter(j => j.state === "queued").length;
+  const paused = S.jobs.filter(j => j.state === "paused").length;
+  $("queue-count").textContent = S.jobs.length
+    ? [`${S.jobs.length} item${S.jobs.length === 1 ? "" : "s"}`, active && `${active} active`, waiting && `${waiting} waiting`, paused && `${paused} paused`].filter(Boolean).join(" · ")
+    : "";
+  const anyRunning = S.jobs.some(j => ["downloading", "queued", "resolving"].includes(j.state));
+  $("pause-all").textContent = anyRunning || !paused ? "Pause all" : "Resume all";
+  $("pause-all").disabled = !anyRunning && !paused;
+  $("clear-finished").disabled = !S.jobs.some(j => ["done", "cancelled"].includes(j.state));
+
+  if (!S.jobs.length) {
+    if (!q.querySelector(".empty")) { q.innerHTML = `<div class="empty"><div style="font-weight:600;color:var(--text2);margin-bottom:4px">Nothing in the queue</div>Paste a link on the left and press Add. Downloads run one at a time, newest at the top.</div>`; cardCache.clear(); }
+    return;
+  }
+  q.querySelector(".empty")?.remove();
+  const ids = S.jobs.map(j => String(j.id));
+  // remove cards for jobs that are gone
+  for (const el of [...q.children]) if (!ids.includes(el.dataset.id)) { el.remove(); cardCache.delete(el.dataset.id); }
+  // insert/update in order
+  let prev = null;
+  for (const j of S.jobs) {
+    const id = String(j.id), html = jobCard(j);
+    let el = q.querySelector(`:scope > [data-id="${id}"]`);
+    if (!el) { el = document.createElement("div"); el.dataset.id = id; }
+    if (cardCache.get(id) !== html) {
+      // keep the element if only the bar width changed, to avoid hover flicker
+      const keep = el.querySelector(".pl-list")?.scrollTop || 0;
+      el.innerHTML = html; cardCache.set(id, html);
+      const nl = el.querySelector(".pl-list");
+      if (nl && keep) nl.scrollTop = keep;
+    }
+    const want = prev ? prev.nextSibling : q.firstChild;
+    if (el !== want) q.insertBefore(el, want);
+    prev = el;
+  }
+}
+
+async function onQueueClick(e) {
+  const b = e.target.closest("[data-act]");
+  if (!b) return;
+  const id = +b.dataset.job, act = b.dataset.act;
+  if (act === "cookies") { S.section = "cookies"; openModal("settings"); return; }
+  if (act === "check") { openModal("check"); return; }
+  if (act === "signin") { const r = await call("sign_in", b.dataset.target, id); if (r && !r.ok) toast(r.error, true); return; }
+  const r = await call("job_action", id, act);
+  if (act === "copy_url" && r?.ok) toast("Link copied");
+  else if (r && !r.ok && r.error) toast(r.error, true);
+}
+
+/* ------------------------------------------------------------------ */
+/* Log                                                                 */
+/* ------------------------------------------------------------------ */
+function appendLogs(entries) {
+  if (!entries.length) return;
+  const log = $("log");
+  const frag = document.createDocumentFragment();
+  for (const e of entries) {
+    S.logSeq = Math.max(S.logSeq, e.seq);
+    const d = document.createElement("div");
+    d.className = (e.history ? "hist " : "") + (e.kind === "progress" || e.history ? "" : "fresh");
+    d.innerHTML = `${e.ts ? `<span class="ts">${esc(e.ts)}</span> ` : ""}<span class="k-${e.kind}">${esc(e.text)}</span>`;
+    frag.prepend(d);
+  }
+  log.prepend(frag);
+  while (log.children.length > 500) log.lastChild.remove();
+}
+
+/* ------------------------------------------------------------------ */
+/* Modals                                                              */
+/* ------------------------------------------------------------------ */
+function openModal(which) { S.modal = which; S.confirm = null; renderModal(); }
+function closeModal() {
+  if (S.modal === "check") { call("acknowledge_requirements"); S.firstRun = false; }
+  S.modal = null; S.confirm = null; $("modal-root").innerHTML = ""; renderQuick();
+}
+
+function askConfirm(title, body, okLabel, onOk) {
+  S.confirm = {title, body, okLabel, onOk};
+  renderModal();
+}
+
+function renderModal() {
+  const root = $("modal-root");
+  if (!S.modal) { root.innerHTML = ""; return; }
+  // keep typed text + scroll when re-rendering
+  readProfileForm();
+  const prevScroll = root.querySelector(".content, .req-body")?.scrollTop || 0;
+  const focusId = document.activeElement?.id;
+
+  let inner = S.modal === "settings" ? settingsModal() : checkModal();
+  if (S.confirm) {
+    inner += `<div class="backdrop" style="z-index:11"><div class="modal confirm" role="alertdialog" aria-label="${esc(S.confirm.title)}">
+      <div class="modal-head"><span class="modal-title">${esc(S.confirm.title)}</span></div>
+      <div class="pad" style="padding:16px 18px;color:var(--text2)">${esc(S.confirm.body)}</div>
+      <div class="modal-foot" style="justify-content:flex-end"><button class="btn big" id="cf-cancel">Cancel</button><button class="btn big primary" id="cf-ok">${esc(S.confirm.okLabel)}</button></div>
+    </div></div>`;
+  }
+  root.innerHTML = inner;
+  const sc = root.querySelector(".content, .req-body"); if (sc) sc.scrollTop = prevScroll;
+  if (focusId && $(focusId)) $(focusId).focus();
+
+  root.querySelectorAll("[data-close]").forEach(b => b.addEventListener("click", closeModal));
+  root.querySelector(".backdrop")?.addEventListener("mousedown", e => { if (e.target === e.currentTarget && !S.confirm) closeModal(); });
+  root.querySelectorAll("[data-section]").forEach(b => b.onclick = () => {
+    if (b.dataset.section === "requirements") { openModal("check"); return; }
+    S.section = b.dataset.section; renderModal();
+  });
+  root.querySelectorAll("[data-pin]").forEach(b => b.onclick = async () => {
+    const r = await call("toggle_pin", b.dataset.pin); if (r?.ok) { S.settings = r.settings; rerender(); }
+  });
+  root.querySelector("#recheck")?.addEventListener("click", recheck);
+  root.querySelectorAll("[data-dismiss]").forEach(b => b.onclick = () => call("dismiss_requirement", b.dataset.dismiss, b.dataset.on === "1"));
+  if (S.confirm) {
+    $("cf-cancel").onclick = () => { S.confirm = null; renderModal(); };
+    $("cf-ok").onclick = async () => { const c = S.confirm; S.confirm = null; await c.onOk(); renderModal(); };
+    $("cf-ok").focus();
+  }
+  bindControls(root);
+}
+
+function section(key, body, title) {
+  const pinned = S.settings.pinned_categories.includes(key);
+  return `<section class="section"><div class="section-head"><span class="section-title">${esc(title || CATEGORY_LABELS[key])}</span>
+      <button class="pin ${pinned ? "on" : ""}" data-pin="${key}" aria-pressed="${pinned}">${ICON.pin}${pinned ? "Pinned" : "Pin to Quick options"}</button></div>${body}</section>`;
+}
+
+function settingsModal() {
+  const s = S.settings;
+  const reqDot = S.req && S.req.overall !== "ok" ? `<span class="dot" style="background:${S.req.overall === "error" ? "var(--bad)" : "var(--gold)"}"></span>` : "";
+  const navItem = (k, label, extra = "") => `<button data-section="${k}" class="${S.section === k ? "on" : ""}">${label}${extra}</button>`;
+  let content = "";
+  switch (S.section) {
+    case "downloads":
+      content = `<div class="stack" style="gap:6px"><label for="outdir" class="eyebrow">Save to</label>
+          <div class="row"><input id="outdir" class="input grow" readonly value="${esc(s.download_dir)}"><button class="btn big" data-action="browse-folder">Browse…</button></div></div>
+        ${section("download", controls("download", false))}
+        ${section("quality_override", controls("quality_override", false))}
+        ${section("audio", controls("audio", false))}`;
+      break;
+    case "cookies": content = section("cookies", controls("cookies", false)); break;
+    case "notifications": content = section("notifications", controls("notifications", false), "Notifications & tray"); break;
+    case "logging": content = section("logging", controls("logging", false)); break;
+    case "ytdlp": content = section("ytdlp", controls("ytdlp", false), "yt-dlp & updates") +
+      `<div class="small muted">yt-dlp breaks when sites change, so updating usually fixes sudden download errors.</div>`; break;
+    case "about":
+      content = `<div class="section"><div class="row"><div class="logo big" aria-hidden="true"></div><div><div style="font-weight:700">Yanky v${esc(S.state.version)}</div><div class="small muted">yt-dlp with a queue and a face</div></div></div>
+          <div class="row wrap small muted"><span class="selectable">Data folder: ${esc(S.state.app_dir)}</span><button class="btn" data-action="open-app-folder">Open</button></div>
+          <div class="row wrap small muted"><span class="grow">Put Yanky on your desktop with its icon, instead of starting it from the .bat or .py.</span><button class="btn" data-action="create-shortcut">Create desktop shortcut</button></div></div>
+        ${S.state.changelog.map(c => `<div class="section"><div class="row"><span class="section-title">v${esc(c.version)}</span><span class="small muted">${esc(c.date)}</span></div>
+          <ul style="margin:0;padding-left:18px;color:var(--text2);display:flex;flex-direction:column;gap:4px">${c.notes.map(n => `<li>${esc(n)}</li>`).join("")}</ul></div>`).join("")}`;
+      break;
+  }
+  return `<div class="backdrop"><div class="modal settings" role="dialog" aria-label="Settings">
+    <div class="modal-head"><span class="modal-title">Settings</span><button class="btn icon-btn" data-close aria-label="Close" style="width:32px;height:32px">${ICON.x}</button></div>
+    <div class="settings-body">
+      <nav class="nav" aria-label="Settings sections">
+        ${navItem("downloads", "Downloads")}${navItem("cookies", "Cookies")}${navItem("notifications", "Notifications &amp; tray")}
+        ${navItem("logging", "Logging")}${navItem("ytdlp", "yt-dlp &amp; updates")}${navItem("requirements", "Requirements", reqDot)}
+        <div class="grow"></div>${navItem("about", "About &amp; changelog")}
+      </nav>
+      <div class="content">${content}</div>
+    </div>
+    <div class="modal-foot small muted"><span class="grow">Changes save to yanky_settings.json as you make them.</span><button class="btn big primary" data-close>Done</button></div>
+  </div></div>`;
+}
+
+function readProfileForm() {
+  if ($("pf-name") && S.importPreview) { S.importPreview.name = $("pf-name").value; S.importPreview.domains_text = $("pf-domains").value; }
+  if ($("pf-other")) S.otherSite = $("pf-other").value;
+  if ($("cookie-advanced")) S.advancedOpen = $("cookie-advanced").open;
+}
+
+function profileStatus(p) {
+  const now = Date.now() / 1000;
+  if (!p.exists) return ["bad", "File missing"];
+  if (p.refreshing) return ["", "Refreshing…"];
+  if (p.auth === false) return ["bad", "Signed out"];
+  if (p.expires_at && p.expires_at < now) return ["bad", "Expired"];
+  if (p.expires_at && p.expires_at - now < 7 * 86400) return ["warn", `Expires in ${Math.max(1, Math.ceil((p.expires_at - now) / 86400))} d`];
+  if (p.auth === true) return ["good", "Signed in"];
+  return ["", "Saved"];
+}
+
+function profileRows(compact) {
+  const s = S.settings;
+  if (!s.cookie_profiles.length) return `<div class="small muted">${compact ? "No sign-ins yet." : "Nothing saved yet. Sign in above, or import a cookies.txt below."}</div>`;
+  return s.cookie_profiles.map((p, i) => {
+    const [cls, label] = profileStatus(p);
+    const needsSignin = p.auth === false || label === "Expired";
+    const target = p.site || (p.domains.split(",")[0] || "").trim();
+    const actions = compact ? "" : `
+      ${p.source === "signin" && !needsSignin ? `<button class="btn" data-action="refresh-profile" data-index="${i}" ${p.refreshing ? "disabled" : ""} title="Re-read the cookies from Yanky's saved session">Refresh</button>` : ""}
+      ${needsSignin && target ? `<button class="btn primary" data-action="signin" data-target="${esc(target)}">Sign in again</button>` : ""}
+      <button class="btn icon-btn" data-action="remove-profile" data-index="${i}" aria-label="Remove ${esc(p.name)}">${ICON.x}</button>`;
+    return `<div class="profile">
+      <div class="grow" style="min-width:0"><div class="row" style="gap:8px"><span style="font-weight:600" class="ellipsis">${esc(p.name)}</span><span class="badge ${cls}">${p.refreshing ? `<span class="spin" style="width:10px;height:10px;border-width:2px"></span>` : ""}${esc(label)}</span></div>
+        ${compact ? "" : `<div class="small muted ellipsis">${esc(p.domains)} · ${p.source === "signin" ? "signed in with Yanky" : "imported"}${p.captured_at ? " " + ago(p.captured_at) : ""}</div>`}</div>
+      ${actions}</div>`;
+  }).join("");
+}
+
+function cookiesFull() {
+  const s = S.settings, plain = S.state.plaintext_cookies || [], pv = S.importPreview;
+  const sites = S.state.signin_sites || [];
+  const busy = S.signin && ["open", "saving"].includes(S.signin.status);
+  let html = `<div class="signin-card">
+      <div style="font-weight:600">Sign in</div>
+      <div class="small muted">Log in once in a Yanky window. Yanky saves the cookies and encrypts them for you. No extension, no exporting, and your browser can stay open.</div>
+      <div class="row wrap">
+        ${sites.map(x => `<button class="btn big" data-action="signin" data-target="${esc(x.key)}" ${busy ? "disabled" : ""}>Sign in to ${esc(x.label)}</button>`).join("")}
+        <button class="btn big" data-action="signin-other-toggle" ${busy ? "disabled" : ""} aria-expanded="${S.showOther}">Other site…</button>
+      </div>
+      ${S.showOther ? `<div class="row"><input id="pf-other" class="input grow" placeholder="Site address, e.g. vimeo.com" value="${esc(S.otherSite)}" aria-label="Site to sign in to"><button class="btn big primary" data-action="signin-other" ${busy ? "disabled" : ""}>Open sign-in</button></div>
+        <div class="small muted">For other sites, log in, then press "I'm signed in" in the bar at the top of Yanky.</div>` : ""}
+    </div>
+
+    <div class="row"><span style="font-weight:600" class="grow">Saved sign-ins</span>${s.cookie_profiles.length > 1 ? `<button class="btn" data-action="clear-profiles">Remove all</button>` : ""}</div>
+    <div class="small muted" style="margin-top:-4px">Used by themselves when a link's site matches (youtu.be counts as YouTube, twitter.com as X). If a download says you're signed out, Yanky refreshes a Yanky sign-in and retries once.</div>
+    <div class="stack" style="gap:6px">${profileRows(false)}</div>`;
+
+  // --- import
+  html += `<div class="row" style="margin-top:6px"><span style="font-weight:600">Import a cookies.txt</span><span class="small muted">if you already have one</span></div>`;
+  if (pv) {
+    html += `<div class="section" style="gap:8px">
+      <div class="small" style="color:var(--text2)">${esc(pv.file || "Dropped file")}: ${pv.count} cookie${pv.count === 1 ? "" : "s"} for ${esc(pv.domains.slice(0, 3).join(", "))}${pv.domains.length > 3 ? "…" : ""}</div>
+      ${pv.warning ? `<div class="small" style="color:var(--gold-hi)">${esc(pv.warning)}</div>` : pv.auth ? `<div class="small" style="color:var(--good)">Looks signed in.</div>` : ""}
+      <div class="field">
+        <label for="pf-name" class="small muted">Name</label><input id="pf-name" class="input" value="${esc(pv.name)}">
+        <label for="pf-domains" class="small muted">Used for</label><input id="pf-domains" class="input" value="${esc(pv.domains_text)}">
+      </div>
+      ${S.profileError ? `<div class="form-error">${esc(S.profileError)}</div>` : ""}
+      <div class="row" style="justify-content:flex-end"><button class="btn big" data-action="import-cancel">Cancel</button><button class="btn big primary" data-action="import-add">Encrypt and add</button></div>
+    </div>`;
+  } else {
+    html += `<div class="dropzone">Drop a cookies.txt anywhere on Yanky, or <button class="btn" data-action="browse-import">choose a file…</button>
+      <div class="small muted" style="margin-top:4px">The name and sites are filled in from the file.</div></div>`;
+  }
+  if (S.lastImport) {
+    html += `<div class="section" style="background:var(--gold-bg2);border-color:#6B5427;gap:6px;flex-direction:row;align-items:center">
+      <span class="grow small" style="color:var(--gold-hi)">Added ${esc(S.lastImport.name)}. The original ${esc(S.lastImport.path.split(/[\\/]/).pop())} still holds your login in plain text.</span>
+      <button class="btn" data-action="delete-txt" data-path="${esc(S.lastImport.path)}">Delete it</button><button class="btn icon-btn" data-action="dismiss-last" aria-label="Keep it">${ICON.x}</button></div>`;
+  }
+  if (plain.length) {
+    html += `<div class="section" style="background:var(--gold-bg2);border-color:#6B5427;gap:6px">
+      <div class="small" style="color:var(--gold-hi)">Unencrypted cookie files next to Yanky. Import each one, then delete it:</div>
+      ${plain.map(p => {
+        const done = S.imported[p];
+        return `<div class="row small"><span class="grow ellipsis selectable" style="color:var(--text2)">${esc(p.split(/[\\/]/).pop())}</span>
+          ${done ? `<span style="color:var(--good)">Imported as ${esc(done)}</span><button class="btn" data-action="delete-txt" data-path="${esc(p)}">Delete .txt</button>`
+                 : `<button class="btn" data-action="import-plain" data-path="${esc(p)}">Import</button>`}</div>`;
+      }).join("")}</div>`;
+  }
+
+  // --- advanced
+  html += `<details class="guide" ${S.advancedOpen ? "open" : ""} id="cookie-advanced"><summary>Advanced: fallback browser or file</summary>
+      <div class="stack" style="margin-top:10px">
+        <div class="small muted">Only used when no saved sign-in matches the link.</div>
+        <div class="row wrap"><label class="row small muted">Browser
+          <select class="select" style="height:30px" data-setting="cookies_browser">${S.state.browsers.map(b => `<option ${s.cookies_browser === b ? "selected" : ""}>${b}</option>`).join("")}</select></label>
+          <span class="small muted">Chrome/Edge 127+ usually fail here, and the browser must be closed.</span></div>
+        <div class="row"><input class="input grow" readonly placeholder="No fallback file" value="${esc(s.cookies_path)}" aria-label="Fallback cookies file"><button class="btn big" data-action="browse-fallback">Browse…</button>${s.cookies_path ? `<button class="btn big" data-action="clear-fallback">Clear</button>` : ""}</div>
+        <div class="small muted">Getting a cookies.txt by hand: install "Get cookies.txt LOCALLY" or "Cookie-Editor" (export as Netscape, not JSON), log in to the site, export while on it, then import it above.</div>
+      </div></details>`;
+  return html;
+}
+
+function renderSignin() {
+  const bar = $("signin-bar"), st = S.signin;
+  if (!st || S.signinHidden === st.id + ":" + st.status || st.status === "cancelled") { bar.classList.add("hidden"); return; }
+  bar.classList.remove("hidden");
+  let html;
+  if (st.status === "open") {
+    html = `<span class="spin"></span><div class="grow"><div><b>Sign in to ${esc(st.label)}</b> in the window that just opened.
+        ${st.site ? "Yanky saves it by itself once you're in." : `Log in, then press "I'm signed in".`}</div>
+        ${st.message ? `<div class="small" style="color:var(--gold-hi)">${esc(st.message)}</div>` : ""}</div>
+      <button class="btn" id="si-done">I'm signed in</button><button class="btn" id="si-cancel">Cancel</button>`;
+  } else if (st.status === "saving") {
+    html = `<span class="spin"></span><span class="grow">Saving your ${esc(st.label)} sign-in…</span>`;
+  } else {
+    html = `${ICON.ok}<span class="grow">${esc(st.message)}</span><button class="btn icon-btn" id="si-hide" aria-label="Dismiss">${ICON.x}</button>`;
+  }
+  bar.className = "signin-bar" + (st.status === "saved" ? " done" : "");
+  bar.innerHTML = html;
+  $("si-done")?.addEventListener("click", async () => { const r = await call("sign_in_done"); if (r && !r.ok && r.error) toast(r.error, true); });
+  $("si-cancel")?.addEventListener("click", () => call("sign_in_cancel"));
+  $("si-hide")?.addEventListener("click", () => { S.signinHidden = st.id + ":" + st.status; renderSignin(); });
+}
+
+function onSigninUpdate(prev, st) {
+  if (!st) return;
+  const changed = !prev || prev.id !== st.id || prev.status !== st.status || prev.message !== st.message;
+  if (!changed) return;
+  if (st.status === "saved" && prev?.status !== "saved") {
+    toast(st.message);
+    setTimeout(() => { if (S.signin?.id === st.id && S.signin.status === "saved") { S.signinHidden = st.id + ":saved"; renderSignin(); } }, 6000);
+  }
+  if (st.status === "cancelled" && prev?.status === "open" && prev?.id === st.id) toast(st.message || "Sign-in cancelled");
+  renderSignin();
+  if (S.modal === "settings") renderModal();
+}
+
+async function refreshPlaintextList() {
+  const st = await call("get_state");
+  if (st) S.state = st;
+}
+
+async function previewDroppedFile(file) {
+  if (file.size > 5 * 1024 * 1024) { toast("That file is too big to be a cookies.txt.", true); return; }
+  const text = await file.text();
+  const r = await call("inspect_cookie_text", text);
+  if (!r) return;
+  if (!r.ok) { toast(r.error, true); return; }
+  S.importPreview = {...r, text, file: file.name};
+  S.profileError = "";
+  S.section = "cookies";
+  openModal("settings");
+}
+
+function bindDragDrop() {
+  const hasFiles = e => [...(e.dataTransfer?.types || [])].some(t => t === "Files" || t === "text/uri-list" || t === "text/plain");
+  document.addEventListener("dragover", e => { if (hasFiles(e)) { e.preventDefault(); document.body.classList.add("dragging"); } });
+  document.addEventListener("dragleave", e => { if (!e.relatedTarget) document.body.classList.remove("dragging"); });
+  document.addEventListener("drop", async e => {
+    e.preventDefault();
+    document.body.classList.remove("dragging");
+    const f = e.dataTransfer.files?.[0];
+    if (f) { previewDroppedFile(f); return; }
+    // a link dragged from a browser goes straight into the queue
+    const text = (e.dataTransfer.getData("text/uri-list") || e.dataTransfer.getData("text/plain") || "").trim().split(/\s+/)[0];
+    if (/^https?:\/\//.test(text)) { const err = await addUrls([text]); if (err) toast(err, true); else toast("Added to the queue"); }
+  });
+}
+
+function checkModal() {
+  const r = S.req;
+  if (!r) return `<div class="backdrop"><div class="modal check-modal"><div class="pad row"><span class="spin"></span>Checking…</div></div></div>`;
+  const groups = [["required", "Required"], ["optional", "Optional"], ["files", "Yanky's files"]];
+  const taskKey = (it) => it.id === "ejs" ? (S.tasks.deno && (S.tasks.deno.running || !S.tasks["yt-dlp"]?.running) ? "deno" : "yt-dlp")
+    : ({ "yt-dlp": "yt-dlp", ffmpeg: "ffmpeg", tray: "tray", winotify: "winotify" })[it.id];
+  const welcome = S.firstRun;
+  let body = "";
+  if (welcome) {
+    const required = r.items.filter(i => i.group === "required");
+    const ready = required.filter(i => i.level !== "error").length;
+    body += `<div class="welcome-steps">${required.map(i => `<span class="step ${i.level === "error" ? "bad" : "good"}">${i.level === "error" ? ICON.bad : ICON.ok}${esc(i.name)}</span>`).join("")}</div>
+      <div class="small muted" style="margin:2px 0 6px">${ready === required.length ? "Everything required is ready." : `${required.length - ready} of ${required.length} required pieces still missing. Fix them below, or carry on and fix them later.`}</div>`;
+  }
+  for (const [g, label] of groups) {
+    const items = r.items.filter(i => i.group === g);
+    if (!items.length) continue;
+    body += `<div class="eyebrow" style="padding:12px 0 4px">${label}</div>`;
+    for (const it of items) {
+      const t = S.tasks[taskKey(it)];
+      if (it.dismissed) {
+        body += `<div class="req-row dimmed">${ICON.off}<span class="req-name">${esc(it.name)}</span><span class="req-detail">Hidden: ${esc(it.detail)}</span>
+          <button class="btn" data-dismiss="${esc(it.id)}" data-on="0">Show again</button></div>`;
+        continue;
+      }
+      const icon = {ok: ICON.ok, error: ICON.bad, warn: ICON.warn, off: ICON.off}[it.level];
+      let actions;
+      if (t?.running) actions = `<span class="spin"></span><span class="small muted">${t.key === "ffmpeg" || t.key === "deno" ? "Installing… (can take a minute)" : "Working…"}</span>`;
+      else actions = it.actions.map(a => `<button class="btn ${a.primary ? "primary" : it.level === "error" ? "bad" : ""}" data-action="req" data-req="${esc(a.id)}">${esc(a.label)}</button>`).join("")
+        + (it.dismissable ? `<button class="btn" data-dismiss="${esc(it.id)}" data-on="1" title="Hide this until it changes">Ignore</button>` : "");
+      body += `<div class="req-row ${it.level === "error" || it.level === "warn" ? it.level : ""}">${icon}<span class="req-name">${esc(it.name)}</span><span class="req-detail selectable">${esc(it.detail)}</span>${actions}</div>`;
+      if (t && (t.running || t.ok === false)) body += `<div class="task-out selectable">${esc(t.tail.join("\n") || "Starting pip…")}</div>`;
+      if (it.id === "ffmpeg" && it.level !== "ok" && !r.winget) body += `<div class="small muted" style="margin:2px 0 6px 28px">Quickest fix on Windows 10/11: run <span class="selectable" style="font-family:var(--mono);color:var(--text2)">winget install Gyan.FFmpeg</span> in a terminal, then Check again. Or use Locate… to point Yanky at an ffmpeg.exe you already have.</div>`;
+    }
+  }
+  const foot = r.overall === "error" ? "You can still open Yanky: jobs that need what's missing will fail with a hint."
+    : r.overall === "warn" ? "Everything required is there. Some things could be better." : "Everything Yanky needs is in place.";
+  const saved = `ffmpeg verified ${ago(r.ffmpeg_verified_at)} · yt-dlp version checked ${ago(r.latest_checked_at)}`;
+  const title = welcome ? "Welcome to Yanky" : "What Yanky needs";
+  const sub = welcome
+    ? "A quick look at what Yanky needs. The full check only runs now: after this, Yanky remembers the results and only rechecks what changed."
+    : "Quick checks run every launch. Slow ones are remembered: ffmpeg until its file changes, the newest yt-dlp version once a day.";
+  const primary = welcome ? (r.overall === "error" ? "Continue anyway" : "Start using Yanky") : (r.overall === "ok" ? "Done" : "Open Yanky");
+  return `<div class="backdrop"><div class="modal check-modal" role="dialog" aria-label="${title}">
+    <div class="modal-head" style="flex-direction:column;align-items:flex-start;gap:2px;padding:16px 22px 12px">
+      <span class="modal-title" style="font-size:16px">${title}</span>
+      <span class="small muted">${sub}</span></div>
+    <div class="req-body">${body}</div>
+    <div class="modal-foot" style="padding:12px 22px;align-items:flex-end"><div class="grow small muted"><div>${foot}</div><div style="color:var(--faint);margin-top:2px">${S.checking ? "Checking…" : "Saved results: " + saved}${r.hidden ? ` · ${r.hidden} hidden` : ""}</div></div>
+      <button class="btn big" id="recheck" ${S.checking ? "disabled" : ""}>${S.checking ? `<span class="spin"></span>Checking…` : "Check again"}</button><button class="btn big primary" data-close>${primary}</button></div>
+  </div></div>`;
+}
+</script>
+</body>
+</html>
