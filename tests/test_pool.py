@@ -298,6 +298,32 @@ def t_review():
     check(api.set_setting("paste_flow", "review")["ok"] and not api.set_setting("paste_flow", "bad")["ok"], "paste_flow validates")
 
 
+def t_onboarding():
+    print("12. welcome presets, pin nudge, tip")
+    c = Case("onb", {1: ["ok"]}, n=1, workers=1)
+    api = c.api
+    check(api.apply_style("review") == {"ok": False}, "unknown style refused")
+    st = api.apply_style("control")["settings"]
+    check(st["paste_flow"] == "review" and st["quick_parts"] == ["mode", "quality", "audio_format", "playlist"] and "download" in st["pinned_categories"], "'I want control' preset")
+    st = api.apply_style("simple")["settings"]
+    check(st["paste_flow"] == "now" and st["quick_parts"] == ["mode", "quality"], "'Just download things' preset")
+    check(api.get_state()["settings"]["nudge"] == "", "no nudge at first")
+    for v in ("m4a", "opus", "mp3"):
+        api.set_setting("audio_format", v)
+    check(api.get_state()["settings"]["nudge"] == "audio", "nudge after three changes to an unpinned section")
+    api.answer_nudge("audio", True)
+    st = api.get_state()["settings"]
+    check(st["nudge"] == "" and "audio" in st["pinned_categories"], "'Pin it' pins the section and clears the nudge")
+    for v in ("m4a", "opus", "mp3"):
+        api.set_setting("embed_thumbnail", v == "opus")
+    check(api.get_state()["settings"]["nudge"] == "", "pinned sections never nudge")
+    api.toggle_pin("audio")
+    for v in ("m4a", "opus", "mp3"):
+        api.set_setting("audio_format", v)
+    check(api.get_state()["settings"]["nudge"] == "", "asked once only, even after unpinning")
+    check(api.get_state()["settings"]["tip_open"] and api.dismiss_tip()["ok"] and not api.get_state()["settings"]["tip_open"], "settings tip can be dismissed")
+
+
 def t_persist():
     print("7. restart: only unfinished items are queued again")
     c = Case("persist", {3: ["perm"]}, n=6)
@@ -330,7 +356,7 @@ def t_scale():
 
 if __name__ == "__main__":
     only = sys.argv[1:]
-    for fn in (t_happy, t_rate, t_net, t_auth, t_cancel_pause, t_items, t_audio, t_review, t_persist, t_scale):
+    for fn in (t_happy, t_rate, t_net, t_auth, t_cancel_pause, t_items, t_audio, t_review, t_onboarding, t_persist, t_scale):
         if only and fn.__name__[2:] not in only:
             continue
         try:

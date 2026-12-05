@@ -68,6 +68,10 @@ CHANGELOG: list[dict] = [
             "A flaky connection pauses and resumes the playlist instead of failing items",
             "Every download retries stalled connections and fragments; the queue file can't be left half-written",
             "Your PC no longer goes to sleep in the middle of a download",
+            "Playlist items open in an overlay: progress ring per item, skip / pause / retry / download next / re-download",
+            "Audio: Video | Audio switch, MP3 / M4A / Opus / original, bitrates, embedded tags",
+            "Review first (Settings → Downloads): see quality and playlist items before anything downloads",
+            "Three-step welcome (Settings → About to run it again), a Customize menu for Quick options, and a one-time offer to pin settings you keep changing",
         ],
     },
     {
@@ -125,6 +129,18 @@ AUDIO_QUALITIES = ["auto", "128", "192", "256", "320"]
 AUDIO_AUTO_KBPS = 192     # "Auto": enough to keep everything a YouTube source has (about 128-160k)
 # Parts of the Download block that can be shown on the main screen
 QUICK_PARTS = ["mode", "quality", "audio_format", "playlist"]
+# Which Settings section a setting belongs to (for the one-time "pin this?" nudge)
+SETTING_SECTION = {
+    "always_max": "quality_override", "always_preferred": "quality_override", "preferred_quality": "quality_override",
+    "audio_format": "audio", "audio_quality": "audio", "embed_thumbnail": "audio",
+    "cookies_browser": "cookies", "log_show_cookies": "logging",
+}
+NUDGE_AFTER = 3
+# "Just download things" / "I want control" on the second welcome screen
+STYLE_PRESETS = {
+    "simple":  {"paste_flow": "now",    "quick_parts": ["mode", "quality"]},
+    "control": {"paste_flow": "review", "quick_parts": list(QUICK_PARTS)},
+}
 BROWSER_OPTIONS = ["None", "Chrome", "Firefox", "Edge", "Brave", "Opera", "Vivaldi"]
 CATEGORY_KEYS = ["download", "quality_override", "audio", "cookies", "ytdlp",
                  "notifications", "logging"]
@@ -1237,7 +1253,13 @@ class Api:
                 value = max(1, min(PLAYLIST_WORKERS_MAX, int(value)))
             except (TypeError, ValueError):
                 return {"ok": False, "error": "Invalid number"}
+        changed = self._settings.get(key) != value
         self._settings[key] = value
+        sec = SETTING_SECTION.get(key)
+        if changed and sec and sec not in self._settings.get("pinned_categories", []):
+            counts = dict(self._cache.get("nudge_counts") or {})
+            counts[sec] = counts.get(sec, 0) + 1
+            self._cache_update(nudge_counts=counts)
         # Always-max and always-preferred are mutually exclusive
         if key == "always_max" and value:
             self._settings["always_preferred"] = False
@@ -1259,6 +1281,39 @@ class Api:
         elif key in ("audio_only", "playlist"):
             self._session[key] = bool(value)
         return dict(self._session)
+
+    def _nudge(self) -> str:
+        """A Settings section the user keeps changing but hasn't pinned (asked about once)."""
+        done = set(self._cache.get("nudged") or [])
+        for sec, n in (self._cache.get("nudge_counts") or {}).items():
+            if n >= NUDGE_AFTER and sec not in done and sec not in self._settings.get("pinned_categories", []):
+                return sec
+        return ""
+
+    def answer_nudge(self, section: str, pin: bool) -> dict:
+        done = list(self._cache.get("nudged") or [])
+        if section not in done:
+            done.append(section)
+        self._cache_update(nudged=done)
+        if pin and section in CATEGORY_KEYS and section not in self._settings["pinned_categories"]:
+            self.toggle_pin(section)
+        return {"ok": True, "state": self.get_state()}
+
+    def dismiss_tip(self) -> dict:
+        self._cache_update(tip_dismissed=True)
+        return {"ok": True}
+
+    def apply_style(self, style: str) -> dict:
+        """Welcome screen 2: pick a starting point. Everything stays changeable in Settings."""
+        preset = STYLE_PRESETS.get(style)
+        if not preset:
+            return {"ok": False}
+        self._settings["paste_flow"] = preset["paste_flow"]
+        self._settings["quick_parts"] = list(preset["quick_parts"])
+        pins = [k for k in self._settings.get("pinned_categories", []) if k != "download"]
+        self._settings["pinned_categories"] = ["download"] + pins
+        self._save_settings()
+        return {"ok": True, "settings": self._public_settings()}
 
     def toggle_quick_part(self, key: str) -> dict:
         """Show / hide one part of the Download block on the main screen (Customize popover)."""
@@ -1812,6 +1867,8 @@ class Api:
 
     def _public_settings(self) -> dict:
         s = dict(self._settings)
+        s["nudge"] = self._nudge()
+        s["tip_open"] = not self._cache.get("tip_dismissed")
         s["cookie_profiles"] = [
             {"name": p.get("name", ""), "domains": p.get("domains", ""),
              "encrypted": p.get("path", "").endswith(".bin"),

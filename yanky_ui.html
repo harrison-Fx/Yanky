@@ -148,6 +148,22 @@ main{flex:1;min-height:0;display:flex;gap:14px;padding:14px 18px 18px}
 .menu button:hover{background:#2E3138;color:var(--text)}
 .ov-empty{margin:40px auto;color:var(--muted);text-align:center}
 
+/* --- welcome, customize, nudge --- */
+.wel{width:560px;max-width:100%}
+.wel-body{padding:20px 24px;display:flex;flex-direction:column;gap:14px;overflow:auto;min-height:0}
+.dots{display:flex;gap:6px;align-items:center}
+.dots i{width:7px;height:7px;border-radius:50%;background:#3A3F49}
+.dots i.on{background:var(--gold);width:20px;border-radius:4px}
+.card-pick{display:flex;flex-direction:column;gap:6px;padding:14px;border-radius:10px;border:1px solid var(--line);background:var(--card);cursor:pointer;text-align:left;color:var(--text);font:inherit}
+.card-pick:hover{border-color:#4A4F5A}
+.card-pick.on{border-color:var(--gold);background:#231F17}
+.card-pick b{font-size:14px}.card-pick span{color:var(--muted);font-size:12px;line-height:1.5}
+#quick{position:relative;z-index:3}
+.pop{position:fixed;z-index:30;width:280px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;box-shadow:0 10px 30px #0008;display:flex;flex-direction:column;gap:8px}
+.pop .check{font-size:13px}
+.nudge{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:9px 12px;border-radius:8px;background:#231F17;border:1px solid #4A3D1F;font-size:12px;color:var(--text2)}
+.tip{display:flex;gap:10px;align-items:center;padding:9px 12px;border-radius:8px;background:var(--sunken);border:1px solid var(--line);font-size:12px;color:var(--text2);margin-bottom:12px}
+
 /* --- review first --- */
 .rv{width:600px;max-width:100%;max-height:100%}
 .rv.wide{width:660px}
@@ -311,7 +327,7 @@ const S = {
   ytdlpStatus: "",
   reqRev: -1, checking: false, firstRun: false,
   settingsRev: -1, signin: null, signinHidden: "", showOther: false, otherSite: "",
-  importPreview: null, imported: {}, lastImport: null, advancedOpen: false, review: null,
+  importPreview: null, imported: {}, lastImport: null, advancedOpen: false, review: null, custom: false, wel: null,
 };
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -387,7 +403,8 @@ async function init() {
   renderHeader(); renderQuick(); renderQueue();
   bindStatic();
   hideSplash();
-  if (b.open_check) openModal("check");
+  if (b.first_run) { S.wel = {step: 1, details: false, busy: false, style: ""}; openModal("welcome"); }
+  else if (b.open_check) openModal("check");
   pollLoop();
 }
 
@@ -736,8 +753,11 @@ function renderQuick() {
   const pins = S.settings.pinned_categories;
   let html = `<div class="row" style="justify-content:space-between">
       <span class="eyebrow">Quick options</span>
-      <a class="small" data-goto="downloads" role="button" tabindex="0" style="cursor:pointer;text-decoration:none">Pin more in Settings</a>
+      <div style="position:relative"><a class="small" data-custom="toggle" role="button" tabindex="0" aria-expanded="${!!S.custom}" style="cursor:pointer;text-decoration:none">Customize</a>${S.custom ? customizePop() : ""}</div>
     </div>`;
+  const nd = S.settings.nudge;
+  if (nd) html += `<div class="nudge"><span class="grow">You've changed ${esc(CATEGORY_LABELS[nd].toLowerCase())} settings a few times. Keep them here?</span>
+      <button class="btn" data-nudge="pin" data-sec="${nd}">Pin it</button><button class="btn" data-nudge="no" data-sec="${nd}">No thanks</button></div>`;
   if (!pins.length) html += `<div class="small muted">Nothing pinned. Pin sections from Settings to keep them here.</div>`;
   pins.forEach((k, i) => {
     if (i === 0 && k === "download") { html += controls(k, true); return; }
@@ -745,6 +765,26 @@ function renderQuick() {
   });
   $("quick").innerHTML = html;
   bindControls($("quick"));
+  const q = $("quick");
+  q.querySelectorAll("[data-custom]").forEach(b => b.onclick = () => { S.custom = !S.custom; renderQuick(); });
+  const pop = q.querySelector(".pop"), anchor = q.querySelector("[data-custom]");
+  if (pop && anchor) { const r = anchor.getBoundingClientRect(); pop.style.top = (r.bottom + 6) + "px"; pop.style.left = Math.max(8, r.right - 280) + "px"; }
+  q.querySelectorAll("[data-part]").forEach(b => b.onchange = async () => { const r = await call("toggle_quick_part", b.dataset.part); if (r?.ok) { S.settings = r.settings; rerender(); } });
+  q.querySelectorAll("[data-cpin]").forEach(b => b.onchange = async () => { const r = await call("toggle_pin", b.dataset.cpin); if (r?.ok) { S.settings = r.settings; rerender(); } });
+  q.querySelectorAll("[data-nudge]").forEach(b => b.onclick = async () => {
+    const r = await call("answer_nudge", b.dataset.sec, b.dataset.nudge === "pin");
+    if (r?.ok) { S.state = r.state; S.settings = r.state.settings; rerender(); }
+  });
+}
+document.addEventListener("mousedown", e => { if (S.custom && !e.target.closest(".pop,[data-custom]")) { S.custom = false; renderQuick(); } });
+function customizePop() {
+  const s = S.settings, parts = [["mode", "Video | Audio switch"], ["quality", "Quality"], ["audio_format", "Audio format and bitrate"], ["playlist", "Include playlist"]];
+  const secs = ["quality_override", "audio", "cookies", "ytdlp", "notifications", "logging"];
+  return `<div class="pop" role="dialog" aria-label="Customize quick options"><div class="eyebrow">Download options</div>
+    ${parts.map(([k, l]) => `<label class="check"><input type="checkbox" data-part="${k}" ${s.quick_parts.includes(k) ? "checked" : ""}>${l}</label>`).join("")}
+    <div class="eyebrow" style="margin-top:4px">Pin a Settings section</div>
+    ${secs.map(k => `<label class="check"><input type="checkbox" data-cpin="${k}" ${s.pinned_categories.includes(k) ? "checked" : ""}>${esc(CATEGORY_LABELS[k])}</label>`).join("")}
+    <a class="small" data-goto="downloads" role="button" tabindex="0" style="cursor:pointer">More in Settings</a></div>`;
 }
 
 /* Shared handlers for any rendered control block */
@@ -795,6 +835,8 @@ async function onAction(b) {
     const r = await call("install_package", b.dataset.pkg);
     if (r && !r.ok) toast(r.error, true);
     rerender();
+  } else if (a === "welcome") {
+    S.wel = {step: 1, details: false, busy: false, style: ""}; S.firstRun = false; openModal("welcome");
   } else if (a === "uninstall-winotify") {
     askConfirm("Uninstall winotify?", "Toast notifications stop working until it's installed again.", "Uninstall",
       async () => { await call("uninstall_package", "winotify"); });
@@ -1142,7 +1184,7 @@ function appendLogs(entries) {
 /* ------------------------------------------------------------------ */
 function openModal(which) { S.modal = which; S.confirm = null; renderModal(); }
 function closeModal() {
-  if (S.modal === "check") { call("acknowledge_requirements"); S.firstRun = false; }
+  if (S.modal === "check" || S.modal === "welcome") { call("acknowledge_requirements"); S.firstRun = false; }
   S.modal = null; S.confirm = null; $("modal-root").innerHTML = ""; renderQuick();
 }
 
@@ -1159,7 +1201,7 @@ function renderModal() {
   const prevScroll = root.querySelector(".content, .req-body")?.scrollTop || 0;
   const focusId = document.activeElement?.id;
 
-  let inner = S.modal === "settings" ? settingsModal() : checkModal();
+  let inner = S.modal === "settings" ? settingsModal() : S.modal === "welcome" ? welcomeModal() : checkModal();
   if (S.confirm) {
     inner += `<div class="backdrop" style="z-index:11"><div class="modal confirm" role="alertdialog" aria-label="${esc(S.confirm.title)}">
       <div class="modal-head"><span class="modal-title">${esc(S.confirm.title)}</span></div>
@@ -1181,6 +1223,9 @@ function renderModal() {
     const r = await call("toggle_pin", b.dataset.pin); if (r?.ok) { S.settings = r.settings; rerender(); }
   });
   root.querySelector("#recheck")?.addEventListener("click", recheck);
+  root.querySelectorAll("[data-wel]").forEach(b => b.onclick = () => welcomeDo(b.dataset.wel, b.dataset));
+  root.querySelector("[data-dismiss-tip]")?.addEventListener("click", async () => { await call("dismiss_tip"); S.settings.tip_open = false; renderModal(); });
+  const wu = root.querySelector("#wel-url"); if (wu) wu.oninput = () => { S.wel.url = wu.value; };
   root.querySelectorAll("[data-dismiss]").forEach(b => b.onclick = () => call("dismiss_requirement", b.dataset.dismiss, b.dataset.on === "1"));
   if (S.confirm) {
     $("cf-cancel").onclick = () => { S.confirm = null; renderModal(); };
@@ -1217,11 +1262,13 @@ function settingsModal() {
     case "about":
       content = `<div class="section"><div class="row"><div class="logo big" aria-hidden="true"></div><div><div style="font-weight:700">Yanky v${esc(S.state.version)}</div><div class="small muted">yt-dlp with a queue and a face</div></div></div>
           <div class="row wrap small muted"><span class="selectable">Data folder: ${esc(S.state.app_dir)}</span><button class="btn" data-action="open-app-folder">Open</button></div>
-          <div class="row wrap small muted"><span class="grow">Put Yanky on your desktop with its icon, instead of starting it from the .bat or .py.</span><button class="btn" data-action="create-shortcut">Create desktop shortcut</button></div></div>
+          <div class="row wrap small muted"><span class="grow">Put Yanky on your desktop with its icon, instead of starting it from the .bat or .py.</span><button class="btn" data-action="create-shortcut">Create desktop shortcut</button></div>
+          <div class="row wrap small muted"><span class="grow">Run the welcome steps again.</span><button class="btn" data-action="welcome">Show welcome again</button></div></div>
         ${S.state.changelog.map(c => `<div class="section"><div class="row"><span class="section-title">v${esc(c.version)}</span><span class="small muted">${esc(c.date)}</span></div>
           <ul style="margin:0;padding-left:18px;color:var(--text2);display:flex;flex-direction:column;gap:4px">${c.notes.map(n => `<li>${esc(n)}</li>`).join("")}</ul></div>`).join("")}`;
       break;
   }
+  if (s.tip_open && S.section !== "about") content = `<div class="tip">${ICON.pin}<span class="grow">Tip: pin the sections you use often. They show up under Quick options on the main screen. Use Customize there to pick more.</span><button class="btn" data-dismiss-tip>Got it</button></div>` + content;
   return `<div class="backdrop"><div class="modal settings" role="dialog" aria-label="Settings">
     <div class="modal-head"><span class="modal-title">Settings</span><button class="btn icon-btn" data-close aria-label="Close" style="width:32px;height:32px">${ICON.x}</button></div>
     <div class="settings-body">
@@ -1401,6 +1448,60 @@ function bindDragDrop() {
     const text = (e.dataTransfer.getData("text/uri-list") || e.dataTransfer.getData("text/plain") || "").trim().split(/\s+/)[0];
     if (/^https?:\/\//.test(text)) { const err = await addUrls([text]); if (err) toast(err, true); else if (!reviewFlow()) toast("Added to the queue"); }
   });
+}
+
+function welcomeModal() {
+  const W = S.wel || (S.wel = {step: 1, details: false, busy: false, style: ""});
+  const r = S.req, req = r ? r.items.filter(i => i.group === "required") : [];
+  const missing = req.filter(i => i.level === "error");
+  const dots = `<div class="dots" aria-label="Step ${W.step} of 3">${[1, 2, 3].map(n => `<i class="${n === W.step ? "on" : ""}"></i>`).join("")}</div>`;
+  let title, sub, body, primary;
+  if (W.step === 1) {
+    title = "Welcome to Yanky"; sub = "First, a quick look at what Yanky needs to download things.";
+    body = !r ? `<div class="row"><span class="spin"></span>Checking…</div>` : `<div class="welcome-steps" style="padding:0">${req.map(i => `<span class="step ${i.level === "error" ? "bad" : "good"}">${i.level === "error" ? ICON.bad : ICON.ok}${esc(i.name)}</span>`).join("")}</div>
+      <div class="small muted">${missing.length ? `${missing.length} of ${req.length} required pieces missing. Yanky can fetch them for you.` : "Everything required is ready."}</div>
+      ${missing.length ? `<div class="row"><button class="btn big primary" data-wel="setup" ${W.busy ? "disabled" : ""}>${W.busy ? `<span class="spin"></span>Setting up…` : "Set up everything"}</button></div>` : ""}
+      <a role="button" tabindex="0" data-wel="details" class="small" style="cursor:pointer">${W.details ? "Hide details" : "Show details"}</a>
+      ${W.details && r ? r.items.filter(i => !i.dismissed).map(i => `<div class="req-row ${i.level === "error" || i.level === "warn" ? i.level : ""}">${{ok: ICON.ok, error: ICON.bad, warn: ICON.warn, off: ICON.off}[i.level]}<span class="req-name">${esc(i.name)}</span><span class="req-detail selectable">${esc(i.detail)}</span></div>`).join("") : ""}`;
+    primary = missing.length ? "Continue anyway" : "Next";
+  } else if (W.step === 2) {
+    title = "How do you like to work?"; sub = "A starting point only. Everything is changeable later in Settings.";
+    body = `<div class="row" style="gap:12px;align-items:stretch">
+      <button class="card-pick grow ${W.style === "simple" ? "on" : ""}" data-wel="style" data-style="simple"><b>Just download things</b><span>Paste a link and it starts right away. Quality and Video | Audio stay on the main screen.</span></button>
+      <button class="card-pick grow ${W.style === "control" ? "on" : ""}" data-wel="style" data-style="control"><b>I want control</b><span>Paste a link, review quality, format and playlist items first. All quick options stay on the main screen.</span></button></div>`;
+    primary = "Next";
+  } else {
+    title = "Where should downloads go?"; sub = "Pick a folder, and paste a first link if you have one.";
+    body = `<div class="row"><input class="input grow" readonly value="${esc(S.settings.download_dir)}"><button class="btn big" data-action="browse-folder">Browse…</button></div>
+      <input id="wel-url" class="input" placeholder="Paste a link to start (optional)" value="${esc(W.url || "")}" autocomplete="off" spellcheck="false">`;
+    primary = W.url?.trim() ? "Start downloading" : "Start using Yanky";
+  }
+  return `<div class="backdrop"><div class="modal wel" role="dialog" aria-label="Welcome">
+    <div class="modal-head" style="flex-direction:column;align-items:flex-start;gap:2px;padding:18px 24px 12px"><span class="modal-title" style="font-size:17px">${title}</span><span class="small muted">${sub}</span></div>
+    <div class="wel-body">${body}</div>
+    <div class="modal-foot" style="padding:12px 24px">${dots}<a role="button" tabindex="0" data-wel="skip" class="small muted" style="cursor:pointer;margin-left:14px;text-decoration:underline">Skip setup</a><div class="grow"></div>
+      ${W.step > 1 ? `<button class="btn big" data-wel="back">Back</button>` : ""}<button class="btn big primary" data-wel="next">${primary}</button></div>
+  </div></div>`;
+}
+async function welcomeDo(act, d) {
+  const W = S.wel;
+  if (act === "details") { W.details = !W.details; renderModal(); }
+  else if (act === "back") { W.step--; renderModal(); }
+  else if (act === "skip") closeModal();
+  else if (act === "style") {
+    W.style = d.style; const r = await call("apply_style", d.style); if (r?.ok) S.settings = r.settings; renderModal();
+  } else if (act === "next") {
+    if (W.step < 3) { W.step++; renderModal(); return; }
+    const u = (W.url || "").trim(); closeModal();
+    if (/^https?:\/\//.test(u)) { const err = await addUrls([u]); if (err) toast(err, true); }
+  } else if (act === "setup") {
+    W.busy = true; renderModal();
+    for (const it of (S.req?.items || []).filter(i => i.group === "required" && i.level === "error")) {
+      const a = it.actions.find(x => x.primary && !["open_cookies", "locate_ffmpeg"].includes(x.id)) || it.actions.find(x => !["open_cookies", "locate_ffmpeg"].includes(x.id));
+      if (a) { const r = await call("run_action", a.id); if (r && !r.ok && !r.cancelled) toast(r.error, true); }
+    }
+    await recheck(); W.busy = false; renderModal();
+  }
 }
 
 function checkModal() {
