@@ -64,9 +64,18 @@ UPDATE_BASE = os.environ.get("YANKY_UPDATE_BASE") or "https://raw.githubusercont
 UPDATE_FILES = ("yanky_web.py", "yanky_ui.html")
 UPDATE_EVERY = 20 * 3600       # automatic check at most this often
 
-VERSION = "1.6.4"
+VERSION = "1.6.5"
 
 CHANGELOG: list[dict] = [
+    {
+        "version": "1.6.5",
+        "date": "2026-12-05",
+        "notes": [
+            "Find archived copies: for a private or deleted YouTube video, a button asks the free Find YouTube Video service (by TheTechRobo) whether archive sites hold a copy. It only looks when you press it, sends only the video ID, and never downloads from an archive",
+            "Playlists get one \u201cFind archived copies\u201d button for all their gone items, checked one at a time. Results always carry a caution: a hijacked channel or a different upload can look like the original",
+            "Settings \u2192 Downloads: switch it off, skip the explanation screen, remember results between sessions, or clear them",
+        ],
+    },
     {
         "version": "1.6.4",
         "date": "2026-12-05",
@@ -228,6 +237,9 @@ SETTINGS_DEFAULTS: dict = {
     "playlist_folders":      True,        # each playlist goes in its own folder, named after the playlist
     "auto_update_check":     True,        # look for a new Yanky once a day (just a look, never installs)
     "paste_flow":            "now",       # "now": start downloading | "review": show the options first
+    "archive_lookup":        True,        # offer "Find archived copies" on private/deleted YouTube videos
+    "archive_ask":           True,        # explain what is sent before the first lookup of a session
+    "archive_remember":      True,        # keep lookup results between sessions (yanky_archive.json)
 }
 
 # Packages the UI is allowed to ask pip to install / remove.
@@ -582,6 +594,88 @@ def classify_error(text: str) -> str:
         if rx.search(text or ""):
             return kind
     return "temp"
+
+
+# ---- archive lookup (Find YouTube Video, by TheTechRobo) ---------------------------------------
+# Only a video ID is ever sent, and only after the user presses a button. Nothing is downloaded
+# from an archive. The service is free and publishes no rate limits, so lookups are spaced out.
+ARCHIVE_API       = "https://findyoutubevideo.thetechrobo.ca/api/v5/"
+ARCHIVE_GAP       = 1.5                 # seconds between two requests to the service
+ARCHIVE_TIMEOUT   = 20
+ARCHIVE_FOUND_TTL = 30 * 24 * 3600      # a found result is trusted this long
+ARCHIVE_NONE_TTL  = 24 * 3600           # "nothing found" goes stale fast: archives keep growing
+ARCHIVE_MAX_KEPT  = 500
+
+_YT_ID_RE = re.compile(r"^[A-Za-z0-9_-]{11}$")
+_YT_URL_RE = re.compile(
+    r"^https?://(?:www\.|m\.|music\.)?(?:youtube\.com/(?:watch\?(?:[^#]*&)?v=|shorts/|embed/|live/|v/)|youtu\.be/)"
+    r"([A-Za-z0-9_-]{11})(?![A-Za-z0-9_-])", re.I)
+_GONE_RULES = [
+    ("private",    re.compile(r"Private video|Video is private|This video is private", re.I)),
+    ("terminated", re.compile(r"account .*terminated|channel .*terminated|account associated .* is closed", re.I)),
+    ("removed",    re.compile(r"has been removed|removed by the uploader|been deleted|video (is )?no longer available|"
+                              r"Video unavailable|This video is unavailable|This video isn't available any more", re.I)),
+]
+# Looks like "gone" but is something else (a restriction, not a disappearance): never offer a lookup for these.
+_NOT_GONE_RE = re.compile(r"blocked it|copyright|not available in your country|geo|age.?restricted|confirm your age|"
+                          r"Sign in to confirm|not a bot|members.only|Join this channel|HTTP Error 429|"
+                          r"live event will begin|Premieres in", re.I)
+
+
+def youtube_id(url: str) -> str:
+    """The 11-character video ID of a YouTube link, or '' (also for IDs that aren't YouTube's)."""
+    m = _YT_URL_RE.match((url or "").strip())
+    return m.group(1) if m else ""
+
+
+def gone_kind(text: str) -> str:
+    """private | removed | terminated when a yt-dlp error says the video no longer exists, else ''."""
+    t = text or ""
+    if not t or _NOT_GONE_RE.search(t):
+        return ""
+    for kind, rx in _GONE_RULES:
+        if rx.search(t):
+            return kind
+    return ""
+
+
+def _archive_summarise(vid: str, data: dict) -> dict:
+    """Boil the service's answer down to what the sheet shows. Unknown or missing fields count as absent."""
+    if not isinstance(data, dict):
+        raise ValueError("The lookup service sent something unexpected.")
+    if str(data.get("status", "")).startswith("bad"):
+        raise ValueError("That isn't a valid video ID.")
+    keys = data.get("keys")
+    if not isinstance(keys, list):
+        raise ValueError("The lookup service sent something unexpected.")
+    services, nothing, errors = [], 0, 0
+    for k in keys:
+        if not isinstance(k, dict):
+            continue
+        links = []
+        for a in (k.get("available") or []):
+            if not isinstance(a, dict):
+                continue
+            u = str(a.get("url") or "")
+            if not re.match(r"^https?://", u, re.I):
+                continue
+            links.append({"url": u[:600], "title": str(a.get("title") or "")[:140], "note": str(a.get("note") or "")[:200]})
+        found = bool(k.get("archived")) or bool(links)
+        if k.get("error") and not found:
+            errors += 1
+            continue
+        if not found:
+            nothing += 1
+            continue
+        tags = ["Info only" if k.get("metaonly") else "Video copy"]
+        if k.get("comments"):
+            tags.append("Comments")
+        services.append({"name": str(k.get("name") or "Unknown")[:60], "tags": tags,
+                         "note": str(k.get("note") or "")[:240], "links": links[:6],
+                         "updated": str(k.get("lastupdated") or "")[:40]})
+    copies = sum(1 for sv in services if "Video copy" in sv["tags"])
+    return {"id": vid, "services": services, "nothing": nothing, "errors": errors, "copies": copies,
+            "state": "copy" if copies else "info" if services else "none"}
 
 
 _SPEED_BPS_RE = re.compile(r"([\d.]+)\s*([KMGT]?)i?B/s", re.I)
@@ -1069,6 +1163,7 @@ class DownloadJob:
         self.eta                = ""
         self.hint_label         = ""
         self.hint_text          = ""
+        self.err_text           = ""     # yt-dlp's last ERROR line of a single video (for the archive lookup)
         self.hint_cookies       = False
         self._auto_refreshed    = False
         self.process            = None
@@ -1193,6 +1288,8 @@ class DownloadJob:
             "signin_target": self._signin_target(),
             "already_downloaded": self.already_downloaded,
             "has_file": bool(self.final_path and os.path.exists(self.final_path)),
+            "gone": gone_kind(self.err_text) if self.state == "error" and not self.playlist
+                    and youtube_id(self.url) else "",
         }
 
 
@@ -1233,6 +1330,14 @@ class Api:
         self._cookies_dir   = os.path.join(_APP_DIR, "cookies")
         self._cache_path    = os.path.join(_APP_DIR, "yanky_cache.json")
         self._cache_lock    = threading.Lock()
+        self._archive_path  = os.path.join(_APP_DIR, "yanky_archive.json")
+        self._archive_lock  = threading.Lock()       # the cache dict
+        self._archive_net   = threading.Lock()       # one request at a time, spaced out
+        self._archive_last  = 0.0
+        self._archive_ok    = False                  # consent screen answered in this session
+        self._archive_urls: set[str] = set()         # links the sheet may open or copy
+        self._archive_bulk: dict = {}
+        self._archive_cache: dict = self._archive_load()
         self._cache: dict   = self._load_cache()
 
         self._log_seq = 0
@@ -1799,7 +1904,8 @@ class Api:
             info = self._probe_info(url, not self._session["playlist"], cp, self._session["playlist"])
         except Exception as e:
             msg = str(e).replace("ERROR: ", "").strip()
-            return {"ok": False, "error": f"Couldn't look that link up: {msg[:200]}"}
+            gone = gone_kind(msg) if youtube_id(url) and self._archive_enabled() else ""
+            return {"ok": False, "error": f"Couldn't look that link up: {msg[:200]}", "gone": gone}
         finally:
             if temp:
                 try:
@@ -3071,7 +3177,7 @@ class Api:
         job.already_downloaded = False
         job.playlist_current = 0   # items + archive are kept: a retry only fetches what is missing
         job.reset_items_for_retry()
-        job.hint_label = job.hint_text = ""
+        job.hint_label = job.hint_text = job.err_text = ""
         job.hint_cookies = False
         # Re-resolve cookies so profile changes take effect between attempts
         job.cookies_browser, job.cookies_path = self._resolve_cookies(job.url)
@@ -3209,7 +3315,7 @@ class Api:
             return
 
         job.state, job.status = "downloading", "Starting"
-        job.hint_label = job.hint_text = ""
+        job.hint_label = job.hint_text = job.err_text = ""
         job.hint_cookies = False
         if log_states:
             self._job_log(job, "→ downloading")
@@ -3872,10 +3978,257 @@ class Api:
             job = self._jobs.get(int(job_id))
         if not job:
             return {"ok": False}
-        rows = [[i, it["s"], it.get("t"), round(it.get("p") or 0.0, 1), it.get("q", ""),
-                 it.get("e", ""), it.get("n", 0), bool(it.get("f"))] for i, it in sorted(job.items.items())]
+        on = self._archive_enabled()
+        rows = []
+        for i, it in sorted(job.items.items()):
+            kind, vid = self._item_gone(job, i) if on and it["s"] == "failed" else ("", "")
+            rows.append([i, it["s"], it.get("t"), round(it.get("p") or 0.0, 1), it.get("q", ""),
+                         it.get("e", ""), it.get("n", 0), bool(it.get("f")),
+                         kind, self._archive_chip(vid) if vid else None])
+        bulk = self._archive_bulk
         return {"ok": True, "items": rows, "counts": job.item_counts(), "total": job.playlist_total,
-                "state": job.state, "note": job.pool_note}
+                "state": job.state, "note": job.pool_note,
+                "gone": sum(1 for r in rows if r[8]),
+                "bulk": ({k: bulk.get(k) for k in ("total", "done", "cur", "running", "note")}
+                         if bulk.get("job") == job.id else None)}
+
+    # ======================================================================
+    # JavaScript API: archive lookup (private / deleted YouTube videos)
+    #
+    # Looks a video ID up on findyoutubevideo.thetechrobo.ca, which asks archive sites whether
+    # they hold a copy. Only the ID is sent, only on a button press; nothing is ever downloaded
+    # from an archive. Results say what the service reported, never that a copy is "the original":
+    # a video can vanish because its channel was hijacked, and a copy can be a different upload.
+    # ======================================================================
+
+    def _archive_load(self) -> dict:
+        try:
+            with open(self._archive_path, encoding="utf-8") as f:
+                data = json.load(f)
+            items = data.get("items") if isinstance(data, dict) and data.get("v") == 1 else None
+            if isinstance(items, dict):
+                return {k: v for k, v in items.items()
+                        if _YT_ID_RE.match(k) and isinstance(v, dict) and isinstance(v.get("r"), dict)
+                        and isinstance(v.get("t"), (int, float))}
+        except Exception:
+            pass
+        return {}
+
+    def _archive_fresh(self, entry: dict) -> bool:
+        ttl = ARCHIVE_NONE_TTL if entry["r"].get("state") == "none" else ARCHIVE_FOUND_TTL
+        return time.time() - entry["t"] < ttl
+
+    def _archive_save(self) -> None:
+        if not self._settings.get("archive_remember", True):
+            return
+        with self._archive_lock:
+            live = {k: v for k, v in self._archive_cache.items() if self._archive_fresh(v)}
+            if len(live) > ARCHIVE_MAX_KEPT:
+                live = dict(sorted(live.items(), key=lambda kv: kv[1]["t"], reverse=True)[:ARCHIVE_MAX_KEPT])
+            self._archive_cache = live
+            try:
+                _atomic_write_json(self._archive_path, {"v": 1, "items": live})
+            except Exception:
+                pass
+
+    def _archive_enabled(self) -> bool:
+        return bool(self._settings.get("archive_lookup", True))
+
+    def _archive_lookup(self, vid: str, force: bool = False, save: bool = True) -> dict:
+        """Cached answer, or one polite request to the service. {"ok", "r", "t", "cached"} or {"ok": False, "error"}."""
+        with self._archive_lock:
+            hit = self._archive_cache.get(vid)
+        if hit and not force and self._archive_fresh(hit):
+            return {"ok": True, "r": hit["r"], "t": hit["t"], "cached": True}
+        base = os.environ.get("YANKY_ARCHIVE_BASE") or ARCHIVE_API
+        with self._archive_net:                      # one at a time, with a gap, shared by single and bulk lookups
+            wait = ARCHIVE_GAP - (time.time() - self._archive_last)
+            if wait > 0:
+                time.sleep(wait)
+            try:
+                raw = self._http_get(base + vid, ARCHIVE_TIMEOUT)
+            except urllib.error.HTTPError as e:
+                msg = ("The lookup service is busy right now. Try again in a minute." if e.code in (429, 503)
+                       else f"The lookup service answered with an error ({e.code}).")
+                return {"ok": False, "error": msg}
+            except Exception:
+                return {"ok": False, "error": "Couldn't reach the lookup service. It may be down, or your connection dropped."}
+            finally:
+                self._archive_last = time.time()
+        try:
+            res = _archive_summarise(vid, json.loads(raw.decode("utf-8", "replace")))
+        except ValueError as e:
+            return {"ok": False, "error": str(e)}
+        except Exception:
+            return {"ok": False, "error": "The lookup service sent something Yanky couldn't read."}
+        now = time.time()
+        with self._archive_lock:
+            self._archive_cache[vid] = {"t": now, "r": res}
+            for sv in res["services"]:
+                for ln in sv["links"]:
+                    self._archive_urls.add(ln["url"])
+        if save:
+            self._archive_save()
+        return {"ok": True, "r": res, "t": now, "cached": False}
+
+    def _archive_gate(self) -> Optional[dict]:
+        if not self._archive_enabled():
+            return {"ok": False, "error": "Archive lookup is turned off in Settings."}
+        if self._settings.get("archive_ask", True) and not self._archive_ok:
+            return {"ok": False, "need_consent": True}
+        return None
+
+    def _item_gone(self, job: "DownloadJob", idx: int) -> tuple[str, str]:
+        """(kind, video id) when this failed playlist item is a gone YouTube video, else ('', '')."""
+        it = job.items.get(idx)
+        vid = youtube_id(job.item_urls.get(idx, ""))
+        if not it or it["s"] != "failed" or not vid:
+            return "", ""
+        kind = gone_kind(it.get("e", ""))
+        if not kind:
+            t = (it.get("t") or "").strip().lower()
+            kind = "private" if t == "[private video]" else "removed" if t == "[deleted video]" else ""
+        return (kind, vid) if kind else ("", "")
+
+    def archive_consent(self, never_ask: bool = False) -> dict:
+        """The first-use screen was confirmed. Optionally: stop asking from now on."""
+        self._archive_ok = True
+        if never_ask and self._settings.get("archive_ask", True):
+            self._settings["archive_ask"] = False
+            self._save_settings()
+        return {"ok": True, "settings": self._public_settings()}
+
+    def _archive_reply(self, got: dict, label: str, kind: str) -> dict:
+        if not got.get("ok"):
+            return got
+        return {"ok": True, "result": got["r"], "checked_at": got["t"], "cached": got["cached"],
+                "label": label, "kind": kind}
+
+    def find_archived_item(self, job_id: int, idx: int, force: bool = False) -> dict:
+        """Archive lookup for one failed playlist item."""
+        with self._lock:
+            job = self._jobs.get(int(job_id))
+        idx = int(idx)
+        if not job:
+            return {"ok": False, "error": "No such playlist"}
+        kind, vid = self._item_gone(job, idx)
+        if not vid:
+            return {"ok": False, "error": "That item isn't a private or deleted YouTube video."}
+        gate = self._archive_gate()
+        if gate:
+            return gate
+        return self._archive_reply(self._archive_lookup(vid, bool(force)),
+                                   f"Item {idx} in \u201c{job.title or 'this playlist'}\u201d", kind)
+
+    def find_archived_job(self, job_id: int, force: bool = False) -> dict:
+        """Archive lookup for a single link that failed as private or removed."""
+        with self._lock:
+            job = self._jobs.get(int(job_id))
+        if not job or job.playlist:
+            return {"ok": False, "error": "No such download"}
+        kind = gone_kind(job.err_text) if job.state == "error" else ""
+        vid = youtube_id(job.url)
+        if not kind or not vid:
+            return {"ok": False, "error": "That link isn't a private or deleted YouTube video."}
+        gate = self._archive_gate()
+        if gate:
+            return gate
+        return self._archive_reply(self._archive_lookup(vid, bool(force)), "This link", kind)
+
+    def find_archived_url(self, url: str, force: bool = False) -> dict:
+        """Archive lookup for a link the review sheet couldn't open because the video is gone."""
+        vid = youtube_id(url)
+        if not vid:
+            return {"ok": False, "error": "That isn't a YouTube video link."}
+        gate = self._archive_gate()
+        if gate:
+            return gate
+        return self._archive_reply(self._archive_lookup(vid, bool(force)), "This link", "")
+
+    def archive_open(self, url: str) -> dict:
+        """Open one of the links from a result in the browser (only links the service gave)."""
+        if url not in self._archive_urls:
+            return {"ok": False, "error": "That link didn't come from a lookup."}
+        try:
+            webbrowser.open(url)
+            return {"ok": True}
+        except Exception as e:
+            return {"ok": False, "error": str(e)}
+
+    def archive_copy(self, url: str) -> dict:
+        if url not in self._archive_urls:
+            return {"ok": False, "error": "That link didn't come from a lookup."}
+        return {"ok": _write_clipboard_text(url)}
+
+    def archive_site(self) -> dict:
+        try:
+            webbrowser.open("https://findyoutubevideo.thetechrobo.ca/")
+            return {"ok": True}
+        except Exception:
+            return {"ok": False}
+
+    def archive_clear(self) -> dict:
+        with self._archive_lock:
+            self._archive_cache = {}
+        try:
+            os.remove(self._archive_path)
+        except OSError:
+            pass
+        return {"ok": True}
+
+    def archive_bulk_start(self, job_id: int) -> dict:
+        """Look up every gone item of one playlist, one at a time. Stop any time; results stay."""
+        with self._lock:
+            job = self._jobs.get(int(job_id))
+        if not job:
+            return {"ok": False, "error": "No such playlist"}
+        if self._archive_bulk.get("running"):
+            return {"ok": False, "error": "A check is already running."}
+        gate = self._archive_gate()
+        if gate:
+            return gate
+        todo = [(i, v) for i in sorted(job.items) for k, v in [self._item_gone(job, i)] if v]
+        if not todo:
+            return {"ok": False, "error": "There are no private or deleted items to look up."}
+        st = {"job": job.id, "total": len(todo), "done": 0, "cur": 0, "running": True, "stop": False, "note": ""}
+        self._archive_bulk = st
+
+        def run() -> None:
+            bad = 0
+            try:
+                for idx, vid in todo:
+                    if st["stop"] or self._quitting:
+                        break
+                    st["cur"] = idx
+                    got = self._archive_lookup(vid, False, save=False)
+                    st["done"] += 1
+                    if got.get("ok"):
+                        bad = 0
+                    else:
+                        bad += 1
+                        if bad >= 3:
+                            st["note"] = got.get("error", "The lookup service isn't answering.")
+                            break
+            finally:
+                st["cur"] = 0
+                st["running"] = False
+                self._archive_save()
+
+        threading.Thread(target=run, daemon=True).start()
+        return {"ok": True, "total": len(todo)}
+
+    def archive_bulk_stop(self) -> dict:
+        self._archive_bulk["stop"] = True
+        return {"ok": True}
+
+    def _archive_chip(self, vid: str):
+        """[state, copies, services] for a video that already has a saved answer, else None."""
+        with self._archive_lock:
+            hit = self._archive_cache.get(vid)
+        if not hit or not self._archive_fresh(hit):
+            return None
+        r = hit["r"]
+        return [r["state"], r["copies"], len(r["services"])]
 
     def _read_output(self, job: DownloadJob, process: subprocess.Popen) -> None:
         last_logged = self._last_progress_log.get(job.id, -10)
@@ -3912,6 +4265,8 @@ class Api:
                 continue
 
             self._job_log(job, line.strip())
+            if line.startswith("ERROR") and not job.playlist:
+                job.err_text = line.strip()[:300]
             if job.playlist and job._cur_item:
                 if line.startswith("ERROR"):
                     job._cur_error = True

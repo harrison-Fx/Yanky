@@ -1,17 +1,18 @@
 {
-  "version": "1.6.4",
+  "version": "1.6.5",
   "date": "2026-12-05",
   "notes": [
-    "Each playlist downloads into its own folder, named after the playlist (Settings → Downloads to turn it off). Items keep their numbers.",
-    "Review first shows the folder a playlist will be saved to"
+    "Find archived copies: for a private or deleted YouTube video, a button asks the free Find YouTube Video service (by TheTechRobo) whether archive sites hold a copy. It only looks when you press it, sends only the video ID, and never downloads from an archive",
+    "Playlists get one “Find archived copies” button for all their gone items, checked one at a time. Results always carry a caution: a hijacked channel or a different upload can look like the original",
+    "Settings → Downloads: switch it off, skip the explanation screen, remember results between sessions, or clear them"
   ],
   "files": {
-    "yanky_web.py": "10e0fa55fdd2c441a468196e1d56780bdceeac829aaa5936c0e1e58c91ee5996",
-    "yanky_ui.html": "1312c4b7389c5c0ce6d6e7b0df4e137435d90b0f87bc4795dac0ca7439887a3e"
+    "yanky_web.py": "627a2f4711d88ff53820a2907242e856e432d76e9f9705418ad96b8a66eeb20c",
+    "yanky_ui.html": "ef3dfa6ae8a36731618d98fd9d933a36fa031a60accff677078b20b9b90ce8d5"
   },
   "bundle": {
-    "yanky_web.py": "10e0fa55fdd2c441a468196e1d56780bdceeac829aaa5936c0e1e58c91ee5996",
-    "yanky_ui.html": "1312c4b7389c5c0ce6d6e7b0df4e137435d90b0f87bc4795dac0ca7439887a3e",
+    "yanky_web.py": "627a2f4711d88ff53820a2907242e856e432d76e9f9705418ad96b8a66eeb20c",
+    "yanky_ui.html": "ef3dfa6ae8a36731618d98fd9d933a36fa031a60accff677078b20b9b90ce8d5",
     "yanky.ico": "092221d0de3d4abefcb5fb15b5758f9527e702d0ba12feed18053181e9b114ee",
     "yanky.png": "ea74920f8fc0c49160afc10aff995cdf8ec87b1447d59672d16317e3f859ad5b",
     "README.md": "a25c32622c731f359c1eceba371569f905285a4da28da848b4079b7919a2490f",

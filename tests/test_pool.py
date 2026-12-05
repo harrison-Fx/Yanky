@@ -548,9 +548,170 @@ def t_scale():
     check((time.time() - t0) / 50 < 0.01, f"to_dict stays cheap with 400 items ({(time.time() - t0) / 50 * 1000:.1f} ms)")
 
 
+def t_archive():
+    print("17. archive lookup: gone detection, consent, cache, bulk (local stand-in for the service)")
+    import http.server
+    c = Case("arch", {1: ["ok"]}, n=1, workers=1)
+    mod, api = c.mod, c.api
+    # --- helpers
+    check(mod.youtube_id("https://www.youtube.com/watch?v=dQw4w9WgXcQ&list=PL1") == "dQw4w9WgXcQ", "ID from a watch link")
+    check(mod.youtube_id("https://youtu.be/dQw4w9WgXcQ?t=5") == "dQw4w9WgXcQ" and mod.youtube_id("https://www.youtube.com/shorts/dQw4w9WgXcQ") == "dQw4w9WgXcQ", "ID from youtu.be and shorts")
+    check(mod.youtube_id("https://example.test/watch?v=dQw4w9WgXcQ") == "" and mod.youtube_id("https://www.youtube.com/watch?v=short") == "", "other sites and bad IDs give nothing")
+    g = mod.gone_kind
+    check(g("ERROR: [youtube] abc: Private video. Sign in if you've been granted access to this video") == "private", "private video is gone")
+    check(g("ERROR: [youtube] abc: Video unavailable. This video has been removed by the uploader") == "removed", "removed by the uploader is gone")
+    check(g("ERROR: [youtube] abc: This video is no longer available because the YouTube account associated with this video has been terminated.") in ("terminated", "removed"), "terminated account is gone")
+    check(g("Video unavailable. This video contains content from X, who has blocked it in your country") == "", "a block is not a disappearance")
+    check(g("Sign in to confirm you're not a bot") == "" and g("HTTP Error 429: Too Many Requests") == "" and g("Sign in to confirm your age. This video may be inappropriate") == "", "bot check, rate limit and age gate offer no lookup")
+    # --- the stand-in service
+    answers, hits = {}, []
+    class H(http.server.BaseHTTPRequestHandler):
+        def do_GET(self):
+            vid = self.path.rsplit("/", 1)[-1]
+            hits.append((vid, self.headers.get("User-Agent", ""), time.time()))
+            code, body = answers.get(vid, (200, {"id": vid, "status": "ok", "keys": []}))
+            data = body if isinstance(body, bytes) else json.dumps(body).encode()
+            self.send_response(code); self.send_header("Content-Length", str(len(data))); self.end_headers(); self.wfile.write(data)
+        def log_message(self, *a): pass
+    srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), H)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    os.environ["YANKY_ARCHIVE_BASE"] = "http://127.0.0.1:%d/api/v5/" % srv.server_address[1]
+    mod.ARCHIVE_GAP = 0.3
+    A, B, C2, D = "aaaaaaaaaaa", "bbbbbbbbbbb", "ccccccccccc", "ddddddddddd"
+    svc = lambda name, **k: dict({"name": name, "archived": False, "available": [], "error": None, "lastupdated": "2026-01-02", "metaonly": False, "comments": False, "note": ""}, **k)
+    answers[A] = (200, {"id": A, "status": "ok", "keys": [
+        svc("Internet Archive", archived=True, available=[{"url": "https://web.archive.org/web/2020/https://youtu.be/" + A, "contains": ["video"], "title": "Saved", "note": ""}]),
+        svc("Ghostarchive", archived=True, comments=True, available=[{"url": "https://ghostarchive.org/varchive/" + A, "title": "", "note": ""}, {"url": "javascript:alert(1)", "title": "x", "note": ""}]),
+        svc("Other", archived=False), svc("Broken", error="timeout")]})
+    answers[B] = (200, {"id": B, "status": "ok", "keys": [svc("Internet Archive", archived=True, metaonly=True, available=[{"url": "https://web.archive.org/x", "title": "", "note": ""}]), svc("Other")]})
+    answers[C2] = (200, {"id": C2, "status": "ok", "keys": [svc("Internet Archive"), svc("Other")]})
+    answers[D] = (500, b"oops")
+    # --- jobs with failed gone items
+    job = c.job
+    job.title = "Synthwave"
+    ids = {1: A, 2: B, 3: C2, 4: D, 5: "eeeeeeeeeee"}
+    errs = {1: "ERROR: [youtube] a: Private video. Sign in if you've been granted access", 2: "ERROR: [youtube] b: Video unavailable. This video has been removed by the uploader",
+            3: "ERROR: [youtube] c: Private video", 4: "ERROR: [youtube] d: Private video", 5: "ERROR: [youtube] e: Sign in to confirm you're not a bot"}
+    job.items = {i: {"s": "failed", "t": "Title %d" % i, "e": errs[i]} for i in ids}
+    job.items[6] = {"s": "done", "t": "ok one"}
+    job.item_urls = {i: "https://www.youtube.com/watch?v=" + v for i, v in ids.items()}
+    job.item_urls[6] = "https://example.test/v/6"
+    job.playlist_total = 6
+    rows = {r[0]: r for r in api.get_job_items(job.id)["items"]}
+    check([rows[i][8] for i in range(1, 7)] == ["private", "removed", "private", "private", "", ""], "only gone failures are flagged")
+    check(api.get_job_items(job.id)["gone"] == 4, "the overlay counts four gone items")
+    # --- consent gate
+    r = api.find_archived_item(job.id, 1)
+    check(r.get("need_consent") and not hits, "first lookup asks for consent and sends nothing")
+    check(api.find_archived_item(job.id, 5)["ok"] is False and not api.find_archived_item(job.id, 5).get("need_consent"), "a bot-check failure is refused as not gone")
+    api.archive_consent(False)
+    check(api._settings["archive_ask"] is True, "consent without the tickbox keeps asking next session")
+    r = api.find_archived_item(job.id, 1)
+    res = r["result"]
+    check(r["ok"] and res["state"] == "copy" and res["copies"] == 2 and len(res["services"]) == 2, "found: two services hold a video copy")
+    check(hits[0][1].startswith("Yanky/"), "User-Agent says it is Yanky")
+    check(res["nothing"] == 1 and res["errors"] == 1, "one empty service, one that errored")
+    check(res["services"][1]["tags"] == ["Video copy", "Comments"] and len(res["services"][1]["links"]) == 1, "tags from the service; non-web links dropped")
+    check("Item 1" in r["label"] and r["kind"] == "private" and not r["cached"], "label and kind come back")
+    n = len(hits)
+    r2 = api.find_archived_item(job.id, 1)
+    check(r2["cached"] and len(hits) == n, "second look comes from the saved answer")
+    api.find_archived_item(job.id, 1, True)
+    check(len(hits) == n + 1, "Check again asks the service again")
+    r = api.find_archived_item(job.id, 2)
+    check(r["result"]["state"] == "info" and r["result"]["services"][0]["tags"] == ["Info only"], "metadata only reads as Info only")
+    check(api.find_archived_item(job.id, 3)["result"]["state"] == "none", "nothing found is a result, not an error")
+    r = api.find_archived_item(job.id, 4)
+    check(not r["ok"] and "error (500)" in r["error"], "a failing service gives a plain error")
+    check(api._archive_cache.get(D) is None, "errors are not remembered")
+    rows = {r[0]: r for r in api.get_job_items(job.id)["items"]}
+    check(rows[1][9][0] == "copy" and rows[2][9][0] == "info" and rows[3][9][0] == "none" and rows[4][9] is None, "rows carry the saved answers")
+    # --- spacing
+    times = [h[2] for h in hits[-3:]]
+    check(all(b - a >= 0.25 for a, b in zip(times, times[1:])), "requests are spaced out")
+    # --- links only from results
+    opened = []
+    mod.webbrowser.open = lambda u: opened.append(u)
+    check(not api.archive_open("https://evil.test/")["ok"] and not opened, "links not from a result are refused")
+    check(api.archive_open(res["services"][0]["links"][0]["url"])["ok"] and len(opened) == 1, "a link from a result opens")
+    # --- persistence
+    time.sleep(0.1)
+    saved = json.load(open(api._archive_path))
+    check(A in saved["items"] and D not in saved["items"], "results are saved to disk")
+    api2 = mod.Api()
+    check(api2._archive_cache.get(A) and api2._archive_chip(A)[0] == "copy", "a new session reads them back")
+    api2._archive_cache[A]["t"] -= mod.ARCHIVE_FOUND_TTL + 10
+    check(api2._archive_chip(A) is None, "old results expire")
+    api.archive_clear()
+    check(not os.path.exists(api._archive_path) and not api._archive_cache, "Clear removes the file and the memory")
+    api._settings["archive_remember"] = False
+    api.find_archived_item(job.id, 1)
+    check(not os.path.exists(api._archive_path), "with Remember off nothing is written")
+    api._settings["archive_remember"] = True
+    open(api._archive_path, "w").write("{broken")
+    check(mod.Api()._archive_cache == {}, "a damaged saved file is ignored")
+    # --- junk answers
+    for bad in (b"not json", {"keys": "nope"}, {"status": "bad.id"}, []):
+        answers[C2] = (200, bad); api._archive_cache.clear()
+        r = api.find_archived_item(job.id, 3)
+        check(not r["ok"] and r["error"], "junk answer %r gives an error, not a crash" % (bad if isinstance(bad, (dict, list)) else bad[:6]))
+    # --- bulk
+    answers[C2] = (200, {"id": C2, "status": "ok", "keys": [svc("Other")]})
+    api._archive_cache.clear(); hits.clear()
+    r = api.archive_bulk_start(job.id)
+    check(r["ok"] and r["total"] == 4, "bulk starts on the four gone items")
+    check(not api.archive_bulk_start(job.id)["ok"], "a second bulk run is refused while one runs")
+    t0 = time.time()
+    while api._archive_bulk.get("running") and time.time() - t0 < 20: time.sleep(0.05)
+    b = api.get_job_items(job.id)["bulk"]
+    check(b and not b["running"] and b["done"] == 4, "bulk finished all four")
+    check(len(hits) == 4 and [h[0] for h in hits] == [A, B, C2, D], "one request per item, in order")
+    check(os.path.exists(api._archive_path), "bulk saves once at the end")
+    api._archive_cache.clear(); hits.clear()
+    api.archive_bulk_start(job.id); time.sleep(0.4); api.archive_bulk_stop()
+    t0 = time.time()
+    while api._archive_bulk.get("running") and time.time() - t0 < 20: time.sleep(0.05)
+    check(len(hits) < 4, "Stop ends the run early (%d of 4 asked)" % len(hits))
+    # three failures in a row stop it
+    for v in ids.values(): answers[v] = (500, b"x")
+    api._archive_cache.clear(); hits.clear()
+    api.archive_bulk_start(job.id)
+    t0 = time.time()
+    while api._archive_bulk.get("running") and time.time() - t0 < 20: time.sleep(0.05)
+    check(len(hits) == 3 and api._archive_bulk["note"], "three failures in a row stop it with a reason")
+    # --- settings off
+    api._settings["archive_lookup"] = False
+    check(all(r[8] == "" for r in api.get_job_items(job.id)["items"]), "turned off: no item is offered a lookup")
+    check("turned off" in api.find_archived_item(job.id, 1)["error"], "turned off: lookups are refused")
+    api._settings["archive_lookup"] = True
+    # --- single jobs and the review sheet
+    sj = mod.DownloadJob("https://www.youtube.com/watch?v=" + A, "Best", False, c.out)
+    sj.state, sj.err_text = "error", errs[1]
+    api._jobs[sj.id] = sj
+    check(sj.to_dict()["gone"] == "private", "a failed single link is flagged")
+    answers[A] = (200, {"id": A, "status": "ok", "keys": [svc("Other")]})
+    api._archive_cache.clear()
+    r = api.find_archived_job(sj.id)
+    check(r["ok"] and r["label"] == "This link" and r["result"]["state"] == "none", "single link lookup works")
+    sj.err_text = "Sign in to confirm you're not a bot"
+    check(sj.to_dict()["gone"] == "" and not api.find_archived_job(sj.id)["ok"], "a bot check on a single link offers no lookup")
+    api._probe_info = lambda *a, **k: (_ for _ in ()).throw(Exception("ERROR: [youtube] aaaaaaaaaaa: Private video. Sign in if you've been granted access"))
+    pr = api.preview_url("https://www.youtube.com/watch?v=" + A)
+    check(not pr["ok"] and pr["gone"] == "private", "Review first marks a private link")
+    check(api.find_archived_url("https://www.youtube.com/watch?v=" + A)["ok"] and not api.find_archived_url("https://example.test/x")["ok"], "lookup by link works for YouTube only")
+    # --- consent tickbox
+    api._archive_ok = False
+    api.archive_consent(True)
+    check(api._settings["archive_ask"] is False, "the tickbox switches asking off for good")
+    api._archive_ok = False
+    check(api.find_archived_url("https://www.youtube.com/watch?v=" + A)["ok"], "with asking off the lookup goes straight through")
+    srv.shutdown()
+    os.environ.pop("YANKY_ARCHIVE_BASE", None)
+
+
 if __name__ == "__main__":
     only = sys.argv[1:]
-    for fn in (t_happy, t_rate, t_net, t_auth, t_cancel_pause, t_items, t_audio, t_review, t_onboarding, t_update, t_log, t_corrupt, t_folders, t_persist, t_scale):
+    for fn in (t_happy, t_rate, t_net, t_auth, t_cancel_pause, t_items, t_audio, t_review, t_onboarding, t_update, t_log, t_corrupt, t_folders, t_archive, t_persist, t_scale):
         if only and fn.__name__[2:] not in only:
             continue
         try:

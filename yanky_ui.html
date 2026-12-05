@@ -189,6 +189,25 @@ main{flex:1;min-height:0;display:flex;gap:14px;padding:14px 18px 18px}
 .opt b{display:block;font-size:13px}
 .opt span{color:var(--muted);font-size:12px;line-height:1.45}
 
+/* --- archive lookup --- */
+.find{height:26px;padding:0 10px;border-radius:6px;border:1px solid #6B5427;background:var(--gold-bg);color:var(--gold-hi);font-size:12px;font-weight:600;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.find:hover:not(:disabled){background:#4A3A20}
+.ar{width:560px;max-width:100%}.ar.wide{width:680px}
+.ar-body{padding:18px;display:flex;flex-direction:column;gap:14px;overflow:auto}
+.ar-note{display:flex;gap:10px;padding:11px 13px;border-radius:8px;background:#2A2416;border:1px solid #6B5427;color:var(--text2);font-size:12.5px;line-height:1.5}
+.ar-found{padding:10px 12px;border-radius:8px;background:#1F2A22;border:1px solid #2F4A38;color:#BFE8CD;font-size:12.5px;font-weight:600}
+.ar-svc{display:flex;gap:12px;align-items:center;padding:11px 13px;border-bottom:1px solid #202228}
+.ar-svc:last-child{border-bottom:0}
+.ar-box{border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.ar-tag{display:inline-flex;align-items:center;height:20px;padding:0 8px;border-radius:10px;border:1px solid var(--line2);background:#22252B;color:var(--text2);font-size:11px}
+.ar-tag.g{border-color:#2F4A38;background:#1F2A22;color:var(--good)}
+.ar-tag.b{border-color:#33425F;background:#1D2535;color:#8EB8F0}
+.ar-opt{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:8px;border:1px dashed var(--line2);cursor:pointer}
+.ar-opt input{accent-color:var(--gold);margin-top:2px;width:15px;height:15px}
+.ar-chip{font-size:11px;padding:2px 8px;border-radius:10px;border:1px solid var(--line2);background:#22252B;color:var(--text2);white-space:nowrap}
+.ar-chip.g{border-color:#2F4A38;background:#1F2A22;color:var(--good)}
+.ov-arch{display:flex;gap:10px;align-items:center;padding:8px 18px;border-bottom:1px solid var(--line);font-size:12px;color:var(--muted)}
+
 /* --- modals --- */
 .backdrop{position:fixed;inset:0;background:rgba(5,6,8,.72);display:flex;align-items:center;justify-content:center;padding:24px;z-index:10}
 .modal{background:var(--panel);border:1px solid var(--line2);border-radius:12px;display:flex;flex-direction:column;overflow:hidden;max-height:100%;box-shadow:0 20px 60px rgba(0,0,0,.5)}
@@ -318,6 +337,7 @@ body.dragging::after{content:"Drop a cookies.txt to import it, or a link to down
 
 <div id="modal-root"></div>
 <div id="review-root"></div>
+<div id="arch-root"></div>
 <div id="toast" class="toast hidden" role="status"></div>
 
 <script>
@@ -340,6 +360,9 @@ const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
 const ICON = {
+  archive: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v10h14V9M10 13h4"/></svg>',
+  warn: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17v.5"/></svg>',
+  ext: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5H5V6h5"/></svg>',
   bolt: '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg>',
   sliders: '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>',
   tick: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>',
@@ -559,12 +582,118 @@ async function addFromInput() {
 }
 
 /* ---- Review first ---- */
+
+/* ------------------------------------------------------------------ */
+/* Archive lookup: private or deleted YouTube videos                    */
+/* ------------------------------------------------------------------ */
+let AR = null;   // {mode: consent | loading | result | error | gone, ...}
+const GONE_TEXT = {private: "This video is private", removed: "This video was removed", terminated: "This channel was terminated"};
+function closeArch() { AR = null; $("arch-root").innerHTML = ""; }
+async function archRun(fn, ...args) {
+  const retry = () => archRun(fn, ...args);
+  const bulk = fn === "archive_bulk_start";
+  if (!bulk) { AR = {mode: "loading"}; renderArch(); }
+  const r = await call(fn, ...args);
+  if (r?.need_consent) { AR = {mode: "consent", retry, never: false}; renderArch(); return; }
+  if (bulk) { if (r && !r.ok) toast(r.error, true); else refreshItems(); return; }
+  if (!r || !r.ok) { AR = {mode: "error", msg: r?.error || "Couldn't reach the lookup service.", retry}; renderArch(); return; }
+  AR = {mode: "result", r, retry: () => archRun(fn, ...args, true)};
+  renderArch();
+  if (OV.id != null) refreshItems();
+}
+function openGoneSheet(url, r) {
+  AR = {mode: "gone", url, r};
+  renderArch();
+}
+function ago2(t) {
+  const m = Math.max(0, Math.round((Date.now() / 1000 - t) / 60));
+  return m < 2 ? "just now" : m < 90 ? `${m} minutes ago` : m < 36 * 60 ? `${Math.round(m / 60)} hours ago` : `${Math.round(m / 1440)} days ago`;
+}
+function renderArch() {
+  const root = $("arch-root");
+  if (!AR) { root.innerHTML = ""; return; }
+  const close = `<button class="btn icon-btn" data-ar="close" aria-label="Close">${ICON.x}</button>`;
+  const head = (t) => `<div class="modal-head"><span class="eyebrow grow">${t}</span>${close}</div>`;
+  const credit = `<span class="small muted">Nothing is downloaded. Results from <a data-ar="site" role="button" tabindex="0" style="cursor:pointer">Find YouTube Video</a> by TheTechRobo.</span>`;
+  let html = "";
+  if (AR.mode === "loading") {
+    html = `<div class="modal ar">${head("Archived copies")}<div class="ar-body"><div class="row" style="gap:12px"><span class="spin"></span>Asking the archives…</div></div></div>`;
+  } else if (AR.mode === "consent") {
+    html = `<div class="modal ar" role="dialog" aria-label="Look this video up?">${head("Look this video up?")}
+      <div class="ar-body">
+        <div class="row" style="gap:14px;align-items:flex-start"><span style="color:var(--gold)">${ICON.archive.replace(/width="14" height="14"/, 'width="26" height="26"')}</span>
+          <div class="stack" style="gap:8px"><div style="font-size:15px;font-weight:600">Search public archives for this video</div>
+          <div style="color:var(--text2);font-size:12.5px;line-height:1.55">Yanky asks <b style="color:var(--text)">Find YouTube Video</b>, a free service run by TheTechRobo, which checks archive sites such as the Internet Archive for copies of videos that were removed or made private.</div></div></div>
+        <label class="ar-opt"><input type="checkbox" id="ar-never" ${AR.never ? "checked" : ""}><div><div style="font-size:12.5px;font-weight:600">Never ask again, look up straight away</div><div class="small muted" style="margin-top:2px">Skips this screen from now on. You can switch it back in Settings → Downloads.</div></div></label>
+        <div class="stack" style="gap:8px;background:#22252B;border-radius:8px;padding:12px 14px;font-size:12.5px;color:var(--text2)">
+          <div><b style="color:var(--text)">Sent:</b> the video ID only</div>
+          <div><b style="color:var(--text)">Not sent:</b> your downloads, folder names, cookies or account</div>
+          <div class="muted">The service sees your IP address, like any website you visit.</div></div>
+        <div class="small muted">This only looks. Nothing is downloaded, and Yanky never does this on its own.</div>
+      </div>
+      <div class="modal-foot" style="justify-content:flex-end"><button class="btn big" data-ar="close">Cancel</button><button class="btn big primary" data-ar="consent">Look it up</button></div></div>`;
+  } else if (AR.mode === "error") {
+    html = `<div class="modal ar">${head("Archived copies")}<div class="ar-body"><div class="row" style="gap:12px;align-items:flex-start;color:var(--bad-text)">${ICON.warn}
+      <div class="stack" style="gap:6px"><div style="font-size:14px;font-weight:600;color:var(--text)">Couldn't look it up</div><div style="color:var(--text2);font-size:12.5px;line-height:1.55">${esc(AR.msg)} Nothing was changed.</div></div></div></div>
+      <div class="modal-foot" style="justify-content:flex-end"><button class="btn big" data-ar="close">Close</button>${AR.retry ? `<button class="btn big primary" data-ar="retry">Try again</button>` : ""}</div></div>`;
+  } else if (AR.mode === "gone") {
+    const t = GONE_TEXT[AR.r.gone] || "This video is gone";
+    html = `<div class="modal ar" role="dialog" aria-label="Video unavailable">${head("Review before download")}
+      <div class="ar-body"><div class="row" style="gap:14px;align-items:flex-start"><div class="rv-thumb" style="display:flex;align-items:center;justify-content:center;border:1px solid var(--bad-line);background:var(--bad-bg);color:var(--bad-text)">${ICON.warn}</div>
+        <div class="stack" style="gap:5px;min-width:0"><div style="font-size:15px;font-weight:600">${esc(t)}</div><div class="small muted ellipsis">${esc(AR.url)}</div>
+        <div style="color:var(--text2);font-size:12.5px;line-height:1.5;margin-top:2px">YouTube says it can't be played or downloaded. It may have been made private or removed.</div></div></div></div>
+      <div class="modal-foot" style="justify-content:flex-end"><button class="btn big" data-ar="close">Close</button><button class="find" style="height:36px;padding:0 16px;font-size:13px" data-ar="gonelookup">${ICON.archive}Find archived copies</button></div></div>`;
+  } else if (AR.mode === "result") {
+    const x = AR.r, res = x.result, svcs = res.services;
+    const banner = res.state === "copy" ? `<div class="ar-found">Possibly archived: a video copy was reported on ${res.copies} ${res.copies === 1 ? "service" : "services"}</div>`
+      : res.state === "info" ? `<div class="ar-found" style="background:#22252B;border-color:var(--line2);color:var(--text2)">Only page details were reported, with no video copy</div>` : "";
+    const rows = svcs.map(sv => `<div class="ar-svc"><div class="grow stack" style="gap:6px;min-width:0"><div style="font-weight:600;font-size:13px">${esc(sv.name)}</div>
+        <div class="row wrap" style="gap:6px">${sv.tags.map(t => `<span class="ar-tag ${t === "Video copy" ? "g" : t === "Comments" ? "b" : ""}">${esc(t)}</span>`).join("")}</div>
+        ${sv.note ? `<div class="small muted">${esc(sv.note)}</div>` : ""}
+        ${sv.links.slice(1).map(l => `<div class="small"><a data-ar="open" data-u="${esc(l.url)}" role="button" tabindex="0" style="cursor:pointer">${esc(l.title || l.url)}</a></div>`).join("")}</div>
+        <div class="stack" style="gap:8px;align-items:flex-end">${sv.updated ? `<span class="small muted">${esc(sv.updated)}</span>` : ""}
+          ${sv.links[0] ? `<div class="row" style="gap:6px"><button class="find" data-ar="open" data-u="${esc(sv.links[0].url)}">Open${ICON.ext}</button><button class="btn icon-btn" style="height:26px;width:26px" data-ar="copy" data-u="${esc(sv.links[0].url)}" aria-label="Copy link" title="Copy link">${ICON.copy}</button></div>` : ""}</div></div>`).join("");
+    const none = res.nothing + res.errors;
+    const foot = none ? `<div class="ar-svc"><div class="grow stack" style="gap:4px"><div class="row wrap" style="gap:6px"><span style="font-weight:600;font-size:13px">${svcs.length ? "Other services" : "Services checked"} (${none})</span><span class="ar-tag">Nothing found</span></div>${res.errors ? `<div class="small muted">${res.errors} couldn't be checked.</div>` : ""}</div></div>` : "";
+    const wide = svcs.length > 0;
+    html = `<div class="modal ar ${wide ? "wide" : ""}" role="dialog" aria-label="Archived copies">${head("Archived copies")}
+      <div class="ar-body"><div class="stack" style="gap:4px"><div style="font-size:15px;font-weight:600">${esc(x.label)}</div>
+        <div class="small muted">${x.kind ? `YouTube said: <span style="color:var(--bad-text)">${esc((GONE_TEXT[x.kind] || "Unavailable").replace("This ", "").replace(/^./, c => c.toUpperCase()))}</span> · ` : ""}<span style="font-family:var(--mono)">${esc(res.id)}</span> · checked ${esc(ago2(x.checked_at))}</div></div>
+        ${banner}
+        ${svcs.length || none ? `<div class="ar-box">${rows}${foot}</div>` : ""}
+        ${!svcs.length ? `<div class="small" style="color:var(--text2);line-height:1.55">That doesn't prove no copy exists: archives are incomplete, and private or very new videos are often missed.</div>` : ""}
+        <div class="ar-note"><span style="color:var(--gold)">${ICON.warn}</span><div class="stack" style="gap:6px"><div style="font-weight:600;color:var(--gold-hi);font-size:13px">Check before you trust a copy</div>
+          <div>A video can vanish because its channel was <b style="color:var(--text)">hijacked or renamed</b>, not only because the owner deleted it, and a copy can be of a different upload.</div>
+          <div>Anyone can archive anything. Yanky can't confirm a copy is the original, so look at the title, channel and date first.</div></div></div></div>
+      <div class="modal-foot">${credit}<div class="grow"></div><a data-ar="again" role="button" tabindex="0" class="small" style="cursor:pointer;white-space:nowrap">Check again</a><button class="btn big primary" data-ar="close">Done</button></div></div>`;
+  }
+  root.innerHTML = `<div class="backdrop" style="z-index:30">${html}</div>`;
+  root.onclick = async (e) => {
+    const t = e.target.closest("[data-ar]"); if (!t) { if (e.target.classList.contains("backdrop") && AR?.mode !== "loading") closeArch(); return; }
+    const d = t.dataset;
+    if (d.ar === "close") closeArch();
+    else if (d.ar === "consent") {
+      const never = !!$("ar-never")?.checked, retry = AR.retry;
+      const r = await call("archive_consent", never);
+      if (r?.settings) S.settings = r.settings;
+      retry ? retry() : closeArch();
+    }
+    else if (d.ar === "retry" || d.ar === "again") AR.retry?.();
+    else if (d.ar === "gonelookup") archRun("find_archived_url", AR.url);
+    else if (d.ar === "open") { const r = await call("archive_open", d.u); if (r && !r.ok) toast(r.error, true); }
+    else if (d.ar === "copy") { const r = await call("archive_copy", d.u); if (r?.ok) toast("Link copied"); }
+    else if (d.ar === "site") call("archive_site");
+  };
+  root.onchange = (e) => { if (e.target.id === "ar-never" && AR) AR.never = e.target.checked; };
+}
+
 async function openReview(url) {
   const btn = $("add-btn"), label = btn.textContent;
   btn.disabled = true; btn.textContent = "Looking…";
   const r = await call("preview_url", url);
   btn.disabled = false; btn.textContent = label;
   if (!r) return "Couldn't look that link up.";
+  if (!r.ok && r.gone && archOn()) { openGoneSheet(url, r); return ""; }
   if (!r.ok) return r.error;
   const ss = S.session, st = S.settings;
   const rv = S.review = {info: r, mode: ss.audio_only ? "audio" : "video", quality: ss.quality,
@@ -863,6 +992,8 @@ async function onAction(b) {
     const r = await call("check_update", true);
     S.updBusy = ""; if (r?.update) S.settings.update = r.update;
     S.updMsg = r && !r.ok ? r.error : ""; renderModal(); renderUpdChip();
+  } else if (a === "arch-clear") {
+    const r = await call("archive_clear"); if (r?.ok) toast("Saved lookups cleared");
   } else if (a === "upd-install") {
     askConfirm("Update Yanky to v" + S.settings.update.latest + "?", "Yanky downloads the new version, checks it, then restarts. Downloads in progress pause and carry on afterwards.", "Update and restart", installUpdateNow);
   } else if (a === "upd-restore") {
@@ -988,8 +1119,10 @@ function ring(st, p) {
   return `<svg class="ring" width="26" height="26" viewBox="0 0 26 26" role="img" aria-label="${st}">${inner}</svg>`;
 }
 const ib = (act, icon, label, cls = "") => `<button class="ibtn ${cls}" data-ia="${act}" aria-label="${label}" title="${label}">${icon}</button>`;
-function rowActs(st, hasFile) {
+const archOn = () => S.settings?.archive_lookup !== false;
+function rowActs(st, hasFile, gone, arch) {
   const more = ib("more", ICON.more, "More");
+  if (st === "failed" && gone && archOn()) return `<button class="find" data-ia="arch">${ICON.archive}${arch ? "View copies" : "Find copies"}</button>` + ib("why", ICON.info, "Why it failed") + more;
   if (st === "pending") return ib("next", ICON.next, "Download next") + ib("skip", ICON.skip, "Skip item") + more;
   if (st === "active") return ib("pause", ICON.pause, "Pause item") + ib("cancel", ICON.x, "Cancel item") + more;
   if (st === "paused") return ib("resume", ICON.play, "Resume item", "gold") + ib("cancel", ICON.x, "Cancel item") + more;
@@ -997,17 +1130,25 @@ function rowActs(st, hasFile) {
   if (st === "failed") return ib("retry", ICON.retry, "Retry item", "pri") + ib("why", ICON.info, "Why it failed") + more;
   return ib("unskip", ICON.dl, "Download this item", "gold") + more;   // skipped
 }
+function archChip(i, gone, arch) {
+  if (!gone || !archOn()) return "";
+  const b = OV.data?.bulk;
+  if (arch) return arch[0] === "copy" ? `<span class="ar-chip g">Video copy · ${arch[1]}</span>` : arch[0] === "info" ? `<span class="ar-chip">Info only · ${arch[2]}</span>` : `<span class="ar-chip">Nothing found</span>`;
+  if (b?.running) return `<span class="ar-chip">${b.cur === i ? "Checking…" : "Waiting"}</span>`;
+  return "";
+}
 function rowHtml(r, job) {
-  const [i, st, t, p, q, err, tries, hasFile] = r;
+  const [i, st, t, p, q, err, tries, hasFile, gone, arch] = r;
   const why = OV.reason.has(i) && st === "failed"
     ? `<div class="it-why"><span>${esc(err || "It failed, but yt-dlp gave no reason.")}${tries > 1 ? ` (tried ${tries} times)` : ""}</span>${job?.hint_cookies && job.signin_target?.target ? `<button class="btn" data-ia="signin" data-target="${esc(job.signin_target.target)}">Sign in to ${esc(job.signin_target.label)}</button>` : ""}</div>` : "";
-  return `<div class="it-main"><span class="n">${i}</span>${ring(st, p)}<span class="t" title="${esc(t || "")}">${esc(t || "Item " + i)}</span>${q ? `<span class="tag" title="Saved at ${esc(q)}">${esc(q)}</span>` : ""}<span class="acts">${rowActs(st, hasFile)}</span></div>${why}`;
+  return `<div class="it-main"><span class="n">${i}</span>${ring(st, p)}<span class="t" title="${esc(t || "")}">${esc(t || "Item " + i)}</span>${q ? `<span class="tag" title="Saved at ${esc(q)}">${esc(q)}</span>` : ""}${archChip(i, gone, arch)}<span class="acts">${rowActs(st, hasFile, gone, arch)}</span></div>${why}`;
 }
 function openItems(id) {
   OV.id = id; OV.filter = "all"; OV.q = ""; OV.data = null; OV.rows.clear(); OV.reason.clear(); OV.menu = null;
   const ov = $("ov"); ov.classList.remove("hidden");
   ov.innerHTML = `<div class="ov-head"><button class="btn" id="ov-back">${ICON.back}Queue</button><div class="ov-title ellipsis" id="ov-title"></div><span id="ov-tags" class="row"></span></div>
     <div class="ov-sum" id="ov-sum"></div>
+    <div class="ov-arch hidden" id="ov-arch"></div>
     <div class="ov-tools"><span class="row wrap" id="ov-pills"></span><div class="grow"></div><input id="ov-q" class="input" style="height:28px;width:200px;font-size:12px" placeholder="Search items…" autocomplete="off" spellcheck="false"></div>
     <div class="ov-list" id="ov-list"></div>`;
   $("ov-back").onclick = closeItems;
@@ -1036,6 +1177,7 @@ function renderItems() {
   const c = job.counts || {done: 0, failed: 0, active: 0, pending: 0, paused: 0, skipped: 0};
   const wanted = plTotal(job) - c.skipped;
   $("ov-sum").innerHTML = `<span style="color:var(--gold-hi)">${c.done} of ${wanted} saved</span>${c.active ? `<span>${c.active} downloading</span>` : ""}${c.failed ? `<span style="color:var(--bad-text)">${c.failed} failed</span>` : ""}${job.speed ? `<span>${esc(job.speed)}</span>` : ""}${job.eta ? `<span>ETA ${esc(job.eta)}</span>` : ""}${job.pool_note ? `<span style="color:var(--bad-text)">${esc(job.pool_note)}</span>` : ""}<div class="bar ${job.state === "paused" ? "idle" : ""}"><div style="width:${job.overall}%"></div></div>`;
+  renderOvArch(d);
   const counts = {all: plTotal(job), downloading: c.active + c.paused, pending: c.pending, done: c.done, failed: c.failed, skipped: c.skipped};
   $("ov-pills").innerHTML = FILTERS.filter(([k]) => k !== "skipped" || counts.skipped).map(([k, l]) =>
     `<button class="fpill ${OV.filter === k ? "on" : ""}" data-f="${k}">${l}<b>${counts[k]}</b></button>`).join("");
@@ -1060,6 +1202,21 @@ function renderItems() {
   else list.querySelector(".ov-empty")?.remove();
   renderMenu();
 }
+function renderOvArch(d) {
+  const el = $("ov-arch"); if (!el) return;
+  const b = d?.bulk, n = d?.gone || 0;
+  if (!archOn() || (!n && !b?.running)) { el.classList.add("hidden"); el.innerHTML = ""; return; }
+  el.classList.remove("hidden");
+  const html = b?.running
+    ? `<span class="spin"></span><span class="grow">Checking archives: ${b.done} of ${b.total} · one at a time, with a short pause</span><button class="btn" data-ba="stop">Stop</button>`
+    : `<span class="grow">${n} private or deleted ${n === 1 ? "video" : "videos"}${b?.note ? ` · <span style="color:var(--bad-text)">${esc(b.note)}</span>` : ""}</span><button class="find" data-ba="start">${ICON.archive}Find archived copies (${n})</button>`;
+  if (el._h !== html) { el.innerHTML = html; el._h = html; }
+  el.onclick = async (e) => {
+    const t = e.target.closest("[data-ba]"); if (!t) return;
+    if (t.dataset.ba === "stop") { await call("archive_bulk_stop"); refreshItems(); return; }
+    archRun("archive_bulk_start", OV.id);
+  };
+}
 function renderMenu() {
   $("ov").querySelector(".menu")?.remove();
   if (!OV.menu || !OV.data) return;
@@ -1067,6 +1224,7 @@ function renderMenu() {
   if (!r || !btn) { OV.menu = null; return; }
   const items = [["copy_url", ICON.copy, "Copy link"]];
   if (r[1] === "done") items.push(["redownload", ICON.retry, "Re-download"]);
+  if (r[1] === "failed" && r[8] && archOn()) items.unshift(["arch", ICON.archive, "Find archived copies"]);
   if (r[1] === "failed") items.push(["copy_error", ICON.copy, "Copy error text"]);
   if (r[1] !== "active") items.push(["remove", ICON.x, "Remove from list"]);
   const ob = $("ov").getBoundingClientRect(), bb = btn.getBoundingClientRect();
@@ -1084,6 +1242,7 @@ function renderMenu() {
   $("ov").appendChild(m);
 }
 async function itemDo(i, act) {
+  if (act === "arch") { archRun("find_archived_item", OV.id, i); return; }
   const r = await call("item_action", OV.id, i, act);
   if (act === "copy_url" || act === "copy_error") { if (r?.ok) toast(act === "copy_url" ? "Link copied" : "Error text copied"); }
   else if (r && !r.ok && r.error) toast(r.error, true);
@@ -1139,7 +1298,7 @@ function jobCard(j) {
       <div class="grow" style="min-width:0"><div class="job-title ellipsis" title="${title}">${title}</div>
         <div class="small" style="color:var(--bad-text)">${esc(j.hint_text || j.status || "Error")}</div></div>
       ${["Solver missing", "ffmpeg missing"].includes(j.status) ? btn("check", "Fix it…", "bad") : ""}
-      ${j.hint_cookies ? (j.signin_target?.target
+      ${j.gone && archOn() ? btn("arch", ICON.archive + "Find archived copies", "find") : ""}${j.hint_cookies ? (j.signin_target?.target
           ? `<button class="btn bad" data-job="${j.id}" data-act="signin" data-target="${esc(j.signin_target.target)}">Sign in to ${esc(j.signin_target.label)}</button>`
           : btn("cookies", "Cookies…", "bad")) : ""}${btn("retry", "Retry", "bad")}${ibtn("copy_url", ICON.copy, "Copy link")}${ibtn("remove", ICON.x, "Remove from list")}</div>${plBtn(j)}</article>`;
   }
@@ -1190,6 +1349,7 @@ async function onQueueClick(e) {
   if (!b) return;
   const id = +b.dataset.job, act = b.dataset.act;
   if (act === "items") { openItems(id); return; }
+  if (act === "arch") { archRun("find_archived_job", id); return; }
   if (act === "cookies") { S.section = "cookies"; openModal("settings"); return; }
   if (act === "check") { openModal("check"); return; }
   if (act === "signin") { const r = await call("sign_in", b.dataset.target, id); if (r && !r.ok) toast(r.error, true); return; }
@@ -1290,6 +1450,12 @@ function settingsModal() {
       content = `<div class="stack" style="gap:6px"><label for="outdir" class="eyebrow">Save to</label>
           <div class="row"><input id="outdir" class="input grow" readonly value="${esc(s.download_dir)}"><button class="btn big" data-action="browse-folder">Browse…</button></div></div>
         ${section("download", controls("download", false))}
+        <div class="section"><div class="section-head"><span class="section-title">Archive lookup</span></div>
+          <label class="check"><input type="checkbox" data-setting="archive_lookup" ${s.archive_lookup ? "checked" : ""}>Offer "Find archived copies" for private or deleted YouTube videos</label>
+          <div class="small muted">Adds a button to videos that failed because they're gone. It only searches when you press it, and never downloads from an archive.</div>
+          <label class="check"><input type="checkbox" data-setting="archive_ask" ${s.archive_ask ? "checked" : ""} ${s.archive_lookup ? "" : "disabled"}>Explain what is sent before the first lookup of each session</label>
+          <label class="check"><input type="checkbox" data-setting="archive_remember" ${s.archive_remember ? "checked" : ""} ${s.archive_lookup ? "" : "disabled"}>Remember results between sessions <span class="muted">(found: 30 days, nothing found: 1 day)</span></label>
+          <div class="row small muted" style="gap:10px"><span class="grow">Saved lookups are only video IDs and what the archives reported.</span><button class="btn" data-action="arch-clear">Clear saved lookups</button></div></div>
         ${section("quality_override", controls("quality_override", false))}
         ${section("audio", controls("audio", false))}`;
       break;
@@ -1314,6 +1480,7 @@ function settingsModal() {
       content = updCard + `<div class="section"><div class="row"><div class="logo big" aria-hidden="true"></div><div><div style="font-weight:700">Yanky v${esc(S.state.version)}</div><div class="small muted">yt-dlp with a queue and a face</div></div></div>
           <div class="row wrap small muted"><span class="selectable">Data folder: ${esc(S.state.app_dir)}</span><button class="btn" data-action="open-app-folder">Open</button></div>
           <div class="row wrap small muted"><span class="grow">Put Yanky on your desktop with its icon, instead of starting it from the .bat or .py.</span><button class="btn" data-action="create-shortcut">Create desktop shortcut</button></div>
+          <div class="small muted">Archive lookup uses the free Find YouTube Video service by TheTechRobo (Apache 2.0). Yanky only calls its public web API and includes none of its code.</div>
           <div class="row wrap small muted"><span class="grow">Run the welcome steps again.</span><button class="btn" data-action="welcome">Show welcome again</button></div></div>
         ${S.state.changelog.map(c => `<div class="section"><div class="row"><span class="section-title">v${esc(c.version)}</span><span class="small muted">${esc(c.date)}</span></div>
           <ul style="margin:0;padding-left:18px;color:var(--text2);display:flex;flex-direction:column;gap:4px">${c.notes.map(n => `<li>${esc(n)}</li>`).join("")}</ul></div>`).join("")}`;
