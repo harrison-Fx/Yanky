@@ -276,6 +276,67 @@ body.dragging::after{content:"Drop a cookies.txt to import it, or a link to down
 ::-webkit-scrollbar-thumb{background:#33363E;border-radius:5px;border:2px solid transparent;background-clip:padding-box}
 ::-webkit-scrollbar-track{background:transparent}
 @media (max-width:980px){.left{flex-basis:340px}}
+/* --- polish: states, checkboxes, scrolling, motion (v1.7.3) --- */
+input[type=checkbox],input[type=radio]{appearance:none;-webkit-appearance:none;flex:none;width:18px;height:18px;margin:0;border:1.5px solid #4A4E58;background:transparent;cursor:pointer;display:inline-grid;place-content:center;vertical-align:middle;transition:background .12s ease-out,border-color .12s ease-out,box-shadow .12s ease-out,transform .08s ease-out}
+input[type=checkbox]{border-radius:5px}
+input[type=radio]{border-radius:50%}
+input[type=checkbox]:hover:not(:disabled),input[type=radio]:hover:not(:disabled){border-color:#B8893F;background:#22252B}
+input[type=checkbox]:checked,input[type=checkbox]:indeterminate{background:var(--gold);border-color:var(--gold)}
+input[type=checkbox]:checked:hover:not(:disabled),input[type=checkbox]:indeterminate:hover:not(:disabled){background:var(--gold-hi);border-color:var(--gold-hi)}
+input[type=checkbox]::after{content:"";width:9px;height:5px;border:2px solid #141519;border-top:0;border-right:0;transform:rotate(-45deg) scale(0);margin-top:-2px;transition:transform .14s ease-out}
+input[type=checkbox]:checked::after{transform:rotate(-45deg) scale(1)}
+input[type=checkbox]:indeterminate::after{width:8px;height:0;border:0;border-top:2px solid #141519;margin-top:0;transform:none}
+input[type=checkbox]:active:not(:disabled){transform:scale(.92)}
+input[type=checkbox]:checked:active:not(:disabled){background:#D99B3C;border-color:#D99B3C}
+input[type=radio]:checked{border-color:var(--gold)}
+input[type=radio]::after{content:"";width:8px;height:8px;border-radius:50%;background:var(--gold);transform:scale(0);transition:transform .14s ease-out}
+input[type=radio]:checked::after{transform:scale(1)}
+input[type=checkbox]:focus-visible,input[type=radio]:focus-visible{outline:0;box-shadow:0 0 0 3px rgba(240,180,84,.38)}
+input[type=checkbox]:disabled,input[type=radio]:disabled{opacity:.4;cursor:default}
+.opt input,.ar-opt input{margin-top:1px}
+.check:hover input:not(:disabled):not(:checked){border-color:#B8893F}
+/* pressed, hover and keyboard feedback, one set for everything clickable */
+.btn,.pill,.seg button,.find,.nav button,.ibtn,.menu button{transition:background .12s ease-out,border-color .12s ease-out,color .12s ease-out,transform .08s ease-out}
+.btn:active:not(:disabled),.pill:active:not(:disabled),.find:active:not(:disabled),.ibtn:active{transform:scale(.98)}
+.btn:active:not(:disabled){background:#202228}
+.btn.primary:active:not(:disabled){background:#D99B3C}
+.btn.bad:active:not(:disabled){background:#2A1D18}
+.pill:hover:not(:disabled):not(.on){border-color:#6B5427;color:var(--text);background:#22252B}
+.pill.on:hover:not(:disabled){border-color:var(--gold-hi)}
+.seg button:hover:not(.on):not(:disabled){background:#25282E;color:var(--text)}
+.seg button:active:not(:disabled){background:#202228}
+.find:active:not(:disabled){background:#2E2515}
+.job{transition:background .12s ease-out,border-color .12s ease-out}
+.job:not(.error):hover{background:#24272D;border-color:var(--line2)}
+.opt{transition:border-color .12s ease-out,background .12s ease-out}
+.opt:hover:not(.on){border-color:#6B5427}
+.rv-row{transition:background .12s ease-out}
+.rv-row:hover{background:#1C1E23}
+.input,.select{transition:border-color .12s ease-out,box-shadow .12s ease-out}
+.input:hover:not(:disabled):not(:focus),.select:hover:not(:disabled):not(:focus){border-color:#4A4E58}
+.input:focus,.select:focus{outline:0;border-color:var(--gold);box-shadow:0 0 0 3px rgba(240,180,84,.22)}
+:focus-visible{outline-width:3px;outline-color:rgba(240,180,84,.55)}
+/* scrolling: thin bars, no chaining, gentle snap where sections are big enough to matter */
+::-webkit-scrollbar{width:8px;height:8px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:#3A3E47;border-radius:4px}
+::-webkit-scrollbar-thumb:hover{background:#4A4E58}
+::-webkit-scrollbar-corner{background:transparent}
+.content,.queue-list,.rv-list,.ov,.ov-list,.ar-body,.log,.wel-body,.left{overscroll-behavior:contain}
+.content{scroll-snap-type:y proximity;scroll-padding-top:12px}
+.content>.section,.content>section{scroll-snap-align:start}
+.queue-list{scroll-snap-type:y proximity;scroll-padding-top:8px}
+.queue-list>.job{scroll-snap-align:start}
+/* sheets and popovers arrive with a short fade and rise (only when they open, not on every redraw) */
+.backdrop.enter{animation:fade-in .15s ease-out}
+.backdrop.enter>.modal{animation:sheet-in .18s ease-out}
+@keyframes fade-in{from{opacity:0}to{opacity:1}}
+@keyframes sheet-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{transition-duration:.01ms!important;animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important}
+  .spin{animation-duration:.8s!important;animation-iteration-count:infinite!important}
+  .bar.indet>div{animation-duration:1.2s!important;animation-iteration-count:infinite!important}
+}
 </style>
 </head>
 <body>
@@ -677,7 +738,9 @@ function renderGrab() {
         <button class="btn big" data-gr="close">Cancel</button><button class="btn big primary" data-gr="go" ${n ? "" : "disabled"}>Download ${n}</button></div></div>`;
   }
   const prev = root.querySelector(".rv-list")?.scrollTop || 0, hadF = document.activeElement?.id === "gr-q";
+  const wasEmpty = !root.firstElementChild;
   root.innerHTML = `<div class="backdrop" style="z-index:30">${html}</div>`;
+  enterOnce(root, wasEmpty);
   const nl = root.querySelector(".rv-list"); if (nl) nl.scrollTop = prev;
   if (hadF) { const f = $("gr-q"); f.focus(); f.setSelectionRange(f.value.length, f.value.length); }
   root.onclick = (e) => {
@@ -776,7 +839,9 @@ function renderArch() {
           <div>Anyone can archive anything. Yanky can't confirm a copy is the original, so look at the title, channel and date first.</div></div></div></div>
       <div class="modal-foot">${credit}<div class="grow"></div><a data-ar="again" role="button" tabindex="0" class="small" style="cursor:pointer;white-space:nowrap">Check again</a><button class="btn big primary" data-ar="close">Done</button></div></div>`;
   }
+  const wasEmpty = !root.firstElementChild;
   root.innerHTML = `<div class="backdrop" style="z-index:30">${html}</div>`;
+  enterOnce(root, wasEmpty);
   root.onclick = async (e) => {
     const t = e.target.closest("[data-ar]"); if (!t) { if (e.target.classList.contains("backdrop") && AR?.mode !== "loading") closeArch(); return; }
     const d = t.dataset;
@@ -867,6 +932,7 @@ function renderReview() {
     ? `<div class="have-box"><b>Already in your folder</b><span class="small muted ellipsis" title="${esc(hv.name)}">${esc(hv.name)} · saved ${new Date(hv.at * 1000).toLocaleDateString(undefined, {day: "numeric", month: "short"})}</span><div class="row" style="gap:8px"><button class="btn" data-rv="reveal">Show in folder</button><span class="small muted">Pick another quality or format to get a different copy.</span></div></div>`
     : `<div class="have-box other"><b>Also in your folder as ${esc(hv.label)}</b><span class="small muted">This one would be a separate file.</span></div>`;
   const can = pl ? selCount > 0 : !hvSame;
+  const wasEmpty = !root.firstElementChild;
   root.innerHTML = `<div class="backdrop"><div class="modal rv ${pl ? "wide" : ""}" role="dialog" aria-label="Review before download">
     <div class="modal-head"><span class="eyebrow grow">Review before download</span><button class="btn icon-btn" data-rv="close" aria-label="Close">${ICON.x}</button></div>
     <div class="rv-body">${head}${hvBox}${list}<div class="stack" style="gap:10px">${opts}</div>
@@ -874,6 +940,7 @@ function renderReview() {
     <div class="modal-foot"><a data-rv="never" role="button" tabindex="0" class="small muted" style="cursor:pointer;text-decoration:underline">Don't ask again</a><div class="grow"></div>
       <button class="btn big" data-rv="close">Cancel</button><button class="btn big" data-rv="hold" ${can ? "" : "disabled"}>Add to queue</button><button class="btn big primary" data-rv="go" ${can ? "" : "disabled"}>${pl ? `Download ${selCount}` : "Download"}</button></div>
   </div></div>`;
+  enterOnce(root, wasEmpty);
   const nl = root.querySelector(".rv-list"); if (nl) nl.scrollTop = prevList;
   if (hadFilter) { const f = $("rv-q"); f.focus(); f.setSelectionRange(f.value.length, f.value.length); }
   root.onclick = async (e) => {
@@ -1544,6 +1611,7 @@ function askConfirm(title, body, okLabel, onOk) {
   renderModal();
 }
 
+function enterOnce(root, wasEmpty) { if (wasEmpty) root.querySelector(".backdrop")?.classList.add("enter"); }
 function renderModal() {
   const root = $("modal-root");
   if (!S.modal) { root.innerHTML = ""; return; }
@@ -1560,7 +1628,9 @@ function renderModal() {
       <div class="modal-foot" style="justify-content:flex-end"><button class="btn big" id="cf-cancel">Cancel</button><button class="btn big primary" id="cf-ok">${esc(S.confirm.okLabel)}</button></div>
     </div></div>`;
   }
+  const wasEmpty = !root.firstElementChild;
   root.innerHTML = inner;
+  enterOnce(root, wasEmpty);
   const sc = root.querySelector(".content, .req-body"); if (sc) sc.scrollTop = prevScroll;
   if (focusId && $(focusId)) $(focusId).focus();
 

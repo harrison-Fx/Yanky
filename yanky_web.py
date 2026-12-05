@@ -64,9 +64,16 @@ UPDATE_BASE = os.environ.get("YANKY_UPDATE_BASE") or "https://raw.githubusercont
 UPDATE_FILES = ("yanky_web.py", "yanky_ui.html")
 UPDATE_EVERY = 20 * 3600       # automatic check at most this often
 
-VERSION = "1.7.2"
+VERSION = "1.7.3"
 
 CHANGELOG: list[dict] = [
+    {
+        "version": "1.7.3",
+        "date": "2026-12-05",
+        "notes": [
+            "Polish: custom checkboxes and radio buttons (gold, with a small tick animation), pressed and hover feedback on buttons, pills, rows and cards, a clearer keyboard focus ring, thin scrollbars, sheets that fade in, scrolling that stops at the edge of a list instead of moving the page, and gentle snapping in Settings and the queue. Respects the system's reduced-motion setting",
+        ],
+    },
     {
         "version": "1.7.2",
         "date": "2026-12-05",
