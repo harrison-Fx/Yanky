@@ -64,9 +64,16 @@ UPDATE_BASE = os.environ.get("YANKY_UPDATE_BASE") or "https://raw.githubusercont
 UPDATE_FILES = ("yanky_web.py", "yanky_ui.html")
 UPDATE_EVERY = 20 * 3600       # automatic check at most this often
 
-VERSION = "1.6.7"
+VERSION = "1.6.8"
 
 CHANGELOG: list[dict] = [
+    {
+        "version": "1.6.8",
+        "date": "2026-12-05",
+        "notes": [
+            "Show in folder / Open folder now reuses the Explorer window that already has that folder open: it selects the file, brings the window forward (or flashes it if Windows won't allow focus) instead of opening a new window every time",
+        ],
+    },
     {
         "version": "1.6.7",
         "date": "2026-12-05",
@@ -1144,6 +1151,58 @@ def build_command(job: "DownloadJob", verbose: bool = False, ffmpeg_location: st
 # ---------------------------------------------------------------------------
 # Download job
 # ---------------------------------------------------------------------------
+
+_EXPLORER_PS = r"""
+$t = $env:YANKY_PATH
+$isf = Test-Path -LiteralPath $t -PathType Leaf
+$dir = if ($isf) { Split-Path -Parent $t } else { $t }
+$dir = $dir.TrimEnd('\').ToLower()
+$sh = New-Object -ComObject Shell.Application
+foreach ($w in $sh.Windows()) {
+  try { $p = $w.Document.Folder.Self.Path } catch { continue }
+  if ($p -and $p.TrimEnd('\').ToLower() -eq $dir) {
+    if ($isf) { $it = $w.Document.Folder.ParseName((Split-Path -Leaf $t)); if ($it) { $w.Document.SelectItem($it, 29) } }
+    $w.HWND; break
+  }
+}
+"""
+
+
+def _reveal_path(path: str) -> None:
+    """Show a file or folder in Explorer, reusing a window that already has that folder open
+    (select the file, bring the window forward, flash it if Windows won't let us focus it).
+    Opens a new window only when none is showing the folder."""
+    if os.name != "nt":
+        subprocess.Popen(["open" if sys.platform == "darwin" else "xdg-open",
+                          path if os.path.isdir(path) else os.path.dirname(path)])
+        return
+    hwnd = 0
+    try:
+        env = dict(os.environ, YANKY_PATH=os.path.normpath(path))
+        out = subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command", _EXPLORER_PS],
+                             capture_output=True, text=True, timeout=5, env=env,
+                             creationflags=0x08000000).stdout.strip()
+        hwnd = int(out.split()[0]) if out else 0
+    except Exception:
+        hwnd = 0
+    if hwnd:
+        try:
+            u = ctypes.windll.user32
+            if u.IsIconic(hwnd):
+                u.ShowWindow(hwnd, 9)           # SW_RESTORE
+            if not u.SetForegroundWindow(hwnd):  # Windows refused to steal focus: flash instead
+                class _FW(ctypes.Structure):
+                    _fields_ = [("cbSize", ctypes.c_uint), ("hwnd", ctypes.c_void_p), ("dwFlags", ctypes.c_uint),
+                                ("uCount", ctypes.c_uint), ("dwTimeout", ctypes.c_uint)]
+                u.FlashWindowEx(ctypes.byref(_FW(ctypes.sizeof(_FW), hwnd, 15, 3, 0)))
+            return
+        except Exception:
+            pass
+    if os.path.isfile(path):
+        subprocess.Popen(["explorer", "/select,", os.path.normpath(path)])
+    else:
+        os.startfile(path)
+
 
 class DownloadJob:
     _next_id = 1
@@ -3201,15 +3260,10 @@ class Api:
 
     def _open_folder(self, job: DownloadJob) -> dict:
         try:
-            if os.name == "nt":
-                if job.final_path and os.path.exists(job.final_path):
-                    subprocess.Popen(["explorer", "/select,", job.final_path])
-                else:
-                    os.startfile(job.save_dir if os.path.isdir(job.save_dir) else job.out_dir)
-            elif sys.platform == "darwin":
-                subprocess.Popen(["open", job.save_dir])
+            if job.final_path and os.path.exists(job.final_path):
+                _reveal_path(job.final_path)
             else:
-                subprocess.Popen(["xdg-open", job.save_dir])
+                _reveal_path(job.save_dir if os.path.isdir(job.save_dir) else job.out_dir)
             return {"ok": True}
         except Exception as e:
             return {"ok": False, "error": str(e)}
@@ -3934,10 +3988,8 @@ class Api:
                         os.startfile(path)
                     else:
                         subprocess.Popen(["open" if sys.platform == "darwin" else "xdg-open", path])
-                elif os.name == "nt":
-                    subprocess.Popen(["explorer", "/select,", path])
                 else:
-                    subprocess.Popen(["open" if sys.platform == "darwin" else "xdg-open", os.path.dirname(path)])
+                    _reveal_path(path)
                 return {"ok": True}
             except Exception as e:
                 return {"ok": False, "error": str(e)}
