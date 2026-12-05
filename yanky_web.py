@@ -64,9 +64,18 @@ UPDATE_BASE = os.environ.get("YANKY_UPDATE_BASE") or "https://raw.githubusercont
 UPDATE_FILES = ("yanky_web.py", "yanky_ui.html")
 UPDATE_EVERY = 20 * 3600       # automatic check at most this often
 
-VERSION = "1.6.8"
+VERSION = "1.6.9"
 
 CHANGELOG: list[dict] = [
+    {
+        "version": "1.6.9",
+        "date": "2026-12-05",
+        "notes": [
+            "Cancel and pause now stop yt-dlp and the ffmpeg it started, so nothing keeps running or holding the file in the background",
+            "Yanky takes the finished file's exact path from yt-dlp itself, so Show in folder lands on the right file (the old log reading stays as a fallback)",
+            "The window remembers its size and position, and ignores a saved spot that is no longer on any screen",
+        ],
+    },
     {
         "version": "1.6.8",
         "date": "2026-12-05",
@@ -700,6 +709,7 @@ def _archive_summarise(vid: str, data: dict) -> dict:
 
 
 _SPEED_BPS_RE = re.compile(r"([\d.]+)\s*([KMGT]?)i?B/s", re.I)
+_FILE_PRINT_RE = re.compile(r"^YKFILE\|(.+)$")
 _FMT_PRINT_RE = re.compile(r"^YKFMT\|([^|]*)\|([^|]*)\|([^|]*)\|([^|]*)")
 
 
@@ -1115,6 +1125,10 @@ def build_command(job: "DownloadJob", verbose: bool = False, ffmpeg_location: st
     if item:
         cmd += POLITE_ARGS + ["--no-quiet", "--print",
                               "before_dl:YKFMT|%(width)s|%(height)s|%(acodec)s|%(abr)s"]
+    else:
+        cmd += ["--no-quiet"]
+    # yt-dlp tells us the exact final path itself; the log-reading fallback stays for older builds
+    cmd += ["--print", "after_move:YKFILE|%(filepath)s"]
     if verbose:
         cmd.append("-v")
     if ffmpeg_location:
@@ -1151,6 +1165,22 @@ def build_command(job: "DownloadJob", verbose: bool = False, ffmpeg_location: st
 # ---------------------------------------------------------------------------
 # Download job
 # ---------------------------------------------------------------------------
+
+def _kill_tree(pr: subprocess.Popen) -> None:
+    """Stop a process and everything it started (yt-dlp leaves ffmpeg behind otherwise)."""
+    if os.name == "nt":
+        try:
+            subprocess.run(["taskkill", "/PID", str(pr.pid), "/T", "/F"], capture_output=True,
+                           timeout=8, creationflags=0x08000000)
+            if pr.poll() is not None:
+                return
+        except Exception:
+            pass
+    try:
+        pr.terminate()
+    except Exception:
+        pass
+
 
 _EXPLORER_PS = r"""
 $t = $env:YANKY_PATH
@@ -1246,6 +1276,7 @@ class DownloadJob:
         self.final_path         = None
         self.final_size         = ""
         self._merge_output: Optional[str] = None
+        self._yk_file: Optional[str] = None
         self.already_downloaded = False
         self.playlist_current   = 0
         self.playlist_total     = 0
@@ -3213,10 +3244,7 @@ class Api:
             procs.append(job.process)
         for pr in procs:
             if pr.poll() is None:
-                try:
-                    pr.terminate()
-                except Exception:
-                    pass
+                _kill_tree(pr)
 
     def _cancel_job(self, job: DownloadJob) -> None:
         if job.state in TERMINAL_STATES:
@@ -3457,6 +3485,8 @@ class Api:
                     _remove_archive(job)   # finished: a later re-add downloads fresh
                 job.final_path = _find_output_file(job._merge_output, job.destinations,
                                                    job.save_dir, job.quality)
+                if job._yk_file and os.path.exists(job._yk_file):
+                    job.final_path = job._yk_file
                 if job.already_downloaded:
                     job.status = "Already downloaded"
                 else:
@@ -3732,6 +3762,9 @@ class Api:
                 if fm:
                     res["fmt"] = fm.groups()
                     continue
+                if _FILE_PRINT_RE.match(line):
+                    res["file"] = line.split("|", 1)[1].strip()
+                    continue
                 if self._settings["log_ytdlp_verbose"]:
                     self._job_log(job, f"[{idx}] {line.strip()}")
                 if line.startswith("ERROR") or "ERROR:" in line[:40]:
@@ -3756,7 +3789,7 @@ class Api:
     @staticmethod
     def _item_file(job: DownloadJob, idx: int, pad: int, res: dict) -> Optional[str]:
         """The finished file of one item: what yt-dlp said, else the newest numbered file."""
-        for path in filter(None, [res.get("merge"), res["dests"][-1] if res["dests"] else None]):
+        for path in filter(None, [res.get("file"), res.get("merge"), res["dests"][-1] if res["dests"] else None]):
             if os.path.isfile(path) and os.path.getsize(path) > 0:
                 return path
         prefix = f"{idx:0{pad}d} - "
@@ -4004,7 +4037,7 @@ class Api:
                 it["ctl"] = "skip"
                 pr = pool.active.get(idx) if pool else None
                 if pr and pr.poll() is None:
-                    pr.terminate()
+                    _kill_tree(pr)
             elif state in ("pending", "paused", "failed"):
                 unqueue()
                 it["s"] = "skipped"
@@ -4014,7 +4047,7 @@ class Api:
                 it["ctl"] = "pause"
                 pr = pool.active.get(idx) if pool else None
                 if pr and pr.poll() is None:
-                    pr.terminate()
+                    _kill_tree(pr)
             elif state == "pending":
                 unqueue()
                 it["s"] = "paused"
@@ -4299,9 +4332,15 @@ class Api:
     def _read_output(self, job: DownloadJob, process: subprocess.Popen) -> None:
         last_logged = self._last_progress_log.get(job.id, -10)
         job._merge_output = None
+        job._yk_file = None
         for line in process.stdout:
             line = line.rstrip("\n")
             if not line:
+                continue
+
+            fp = _FILE_PRINT_RE.match(line)
+            if fp:
+                job._yk_file = fp.group(1).strip()
                 continue
 
             pm = PLAYLIST_RE.search(line)
@@ -4468,6 +4507,69 @@ def _bootstrap_webview():
         raise SystemExit(1)
 
 
+_WIN_STATE_FILE = os.path.join(_APP_DIR, "window_state.json")
+
+
+def _screen_bounds() -> Optional[tuple]:
+    """Left, top, right, bottom of all monitors together (Windows only)."""
+    if os.name != "nt":
+        return None
+    try:
+        u = ctypes.windll.user32
+        l, t, w, h = (u.GetSystemMetrics(i) for i in (76, 77, 78, 79))
+        return (l, t, l + w, t + h) if w > 0 and h > 0 else None
+    except Exception:
+        return None
+
+
+def _load_window_state() -> dict:
+    """The saved window rectangle, only if some monitor still shows it. Else {} (default placement)."""
+    try:
+        with open(_WIN_STATE_FILE, encoding="utf-8") as f:
+            st = json.load(f)
+        x, y, w, h = (int(st[k]) for k in ("x", "y", "width", "height"))
+    except Exception:
+        return {}
+    if w < 900 or h < 600 or w > 10000 or h > 10000:
+        return {}
+    b = _screen_bounds()
+    if b and (x + 120 < b[0] or x > b[2] - 120 or y < b[1] - 10 or y > b[3] - 80):
+        return {"width": w, "height": h}   # keep the size, let the system place it
+    return {"x": x, "y": y, "width": w, "height": h}
+
+
+class _WindowStateSaver:
+    """Remembers where the window was left. Writes are debounced so dragging doesn't hammer the disk."""
+
+    def __init__(self, window) -> None:
+        self.window, self._timer = window, None
+        for name in ("resized", "moved"):
+            ev = getattr(window.events, name, None)
+            if ev is not None:
+                try:
+                    ev += self._changed
+                except Exception:
+                    pass
+
+    def _changed(self, *_a) -> None:
+        if self._timer:
+            self._timer.cancel()
+        self._timer = threading.Timer(1.0, self.save)
+        self._timer.daemon = True
+        self._timer.start()
+
+    def save(self) -> None:
+        try:
+            w = self.window
+            if getattr(w, "maximized", False) or getattr(w, "minimized", False):
+                return
+            st = {"x": int(w.x), "y": int(w.y), "width": int(w.width), "height": int(w.height)}
+            if st["width"] >= 900 and st["height"] >= 600:
+                _atomic_write_json(_WIN_STATE_FILE, st)
+        except Exception:
+            pass
+
+
 def main() -> None:
     webview = _bootstrap_webview()
     ui_path = _resource_path("yanky_ui.html")
@@ -4478,10 +4580,13 @@ def main() -> None:
 
     _set_app_id()
     api = Api()
+    geom = dict(width=1180, height=760)
+    geom.update(_load_window_state())
     window = webview.create_window(
         "Yanky", url=ui_path, js_api=api,
-        width=1180, height=760, min_size=(900, 600), background_color="#141519",
+        min_size=(900, 600), background_color="#141519", **geom,
     )
+    _WindowStateSaver(window)
     api._attach_window(window)
     _icon_later("Yanky")
     api._setup_tray()

@@ -39,6 +39,7 @@ if kind == "ok":
     with open(path, "wb") as f:
         f.write(b"x" * 1000)
     print(f'[Merger] Merging formats into "{path}"', flush=True)
+    print(f"YKFILE|{path}", flush=True)
     sys.exit(0)
 if kind == "hang":
     path = outtmpl.replace("%(title)s", "Title " + name).replace("%(height)s", height).replace("%(ext)s", "mp4")

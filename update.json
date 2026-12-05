@@ -1,15 +1,17 @@
 {
-  "version": "1.6.8",
+  "version": "1.6.9",
   "date": "2026-12-05",
   "notes": [
-    "Show in folder / Open folder now reuses the Explorer window that already has that folder open: it selects the file, brings the window forward (or flashes it if Windows won't allow focus) instead of opening a new window every time"
+    "Cancel and pause now stop yt-dlp and the ffmpeg it started, so nothing keeps running or holding the file in the background",
+    "Yanky takes the finished file's exact path from yt-dlp itself, so Show in folder lands on the right file (the old log reading stays as a fallback)",
+    "The window remembers its size and position, and ignores a saved spot that is no longer on any screen"
   ],
   "files": {
-    "yanky_web.py": "abffbb1f61dd32a363e68b820f252a9e9056f2604b894a285920eb6658f7f87c",
+    "yanky_web.py": "7306805cc87d6ba1212b0b9a24fb6c4854da7932436e42457d437432d49bc31c",
     "yanky_ui.html": "3c269822b6a29bb4436ba0c3b411de8f63f24a7e44d6fd8760e3371aebdcc6b4"
   },
   "bundle": {
-    "yanky_web.py": "abffbb1f61dd32a363e68b820f252a9e9056f2604b894a285920eb6658f7f87c",
+    "yanky_web.py": "7306805cc87d6ba1212b0b9a24fb6c4854da7932436e42457d437432d49bc31c",
     "yanky_ui.html": "3c269822b6a29bb4436ba0c3b411de8f63f24a7e44d6fd8760e3371aebdcc6b4",
     "yanky.ico": "092221d0de3d4abefcb5fb15b5758f9527e702d0ba12feed18053181e9b114ee",
     "yanky.png": "ea74920f8fc0c49160afc10aff995cdf8ec87b1447d59672d16317e3f859ad5b",
