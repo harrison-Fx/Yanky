@@ -1,12 +1,11 @@
 {
-  "version": "1.6.1",
+  "version": "1.6.2",
   "date": "2026-12-05",
   "notes": [
-    "Welcome: the \"how do you like to work\" choice now has icons and a clear highlight, and you must pick one to continue",
-    "Fixed: Audio mode showed no options after choosing \"Just download things\""
+    "A \"new version available\" window pops up once per version, on the home screen, with Update now / Later"
   ],
   "files": {
-    "yanky_web.py": "64e2448f3733fcfd4df8bd1bdaed20b55fdbeba137adfdeed507d121c91dd108",
-    "yanky_ui.html": "23aff367a791fd6b224c2f72561ba92f155e6c6e9a5f8500d36b1d4f5f0b96cc"
+    "yanky_web.py": "8027f48facc83e8b9a45d5b86eaf1cf799ef6046ffe87c4d2ce4e0e775007c41",
+    "yanky_ui.html": "d7f87c735e8557b4e77f03da85c3fe2414bda1b311cd537622b9dce55c9d8a5e"
   }
 }

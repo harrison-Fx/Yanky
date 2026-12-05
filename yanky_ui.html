@@ -334,7 +334,7 @@ const S = {
   ytdlpStatus: "",
   reqRev: -1, checking: false, firstRun: false,
   settingsRev: -1, signin: null, signinHidden: "", showOther: false, otherSite: "",
-  importPreview: null, imported: {}, lastImport: null, advancedOpen: false, review: null, custom: false, wel: null, updBusy: "", updMsg: "",
+  importPreview: null, imported: {}, lastImport: null, advancedOpen: false, review: null, custom: false, wel: null, updBusy: "", updMsg: "", updPopShown: "",
 };
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -432,7 +432,7 @@ function applyPoll(r) {
   if (r.settings) {
     const first = S.settingsRev === -1;
     S.settings = r.settings; S.settingsRev = r.settings_rev;
-    if (!first) { renderQuick(); renderHeader(); if (S.modal === "settings") renderModal(); }
+    if (!first) { renderQuick(); renderHeader(); if (S.modal === "settings") renderModal(); maybeUpdatePopup(); }
   }
   appendLogs(r.logs);
   S.checking = r.checking;
@@ -860,12 +860,7 @@ async function onAction(b) {
     S.updBusy = ""; if (r?.update) S.settings.update = r.update;
     S.updMsg = r && !r.ok ? r.error : ""; renderModal(); renderUpdChip();
   } else if (a === "upd-install") {
-    askConfirm("Update Yanky to v" + S.settings.update.latest + "?", "Yanky downloads the new version, checks it, then restarts. Downloads in progress pause and carry on afterwards.", "Update and restart", async () => {
-      S.updBusy = "install"; S.updMsg = ""; renderModal();
-      const r = await call("install_update");
-      if (r?.ok) { S.updMsg = "Updated. Restarting…"; S.updBusy = "install"; document.body.insertAdjacentHTML("beforeend", `<div class="backdrop" style="z-index:50"><div class="modal confirm"><div class="pad row" style="padding:20px"><span class="spin"></span>Restarting Yanky…</div></div></div>`); return; }
-      S.updBusy = ""; S.updMsg = r?.error || "The update didn't finish."; if (r?.update) S.settings.update = r.update; renderModal();
-    });
+    askConfirm("Update Yanky to v" + S.settings.update.latest + "?", "Yanky downloads the new version, checks it, then restarts. Downloads in progress pause and carry on afterwards.", "Update and restart", installUpdateNow);
   } else if (a === "upd-restore") {
     askConfirm("Go back to v" + S.settings.update.backup + "?", "Yanky restores the files it had before the last update and restarts.", "Restore and restart", async () => {
       const r = await call("restore_previous");
@@ -1221,6 +1216,7 @@ function appendLogs(entries) {
 /* ------------------------------------------------------------------ */
 function openModal(which) { S.modal = which; S.confirm = null; renderModal(); }
 function closeModal() {
+  if (S.modal === "updpop") { call("dismiss_update_popup").then(r => { if (r?.update) { S.settings.update = r.update; renderUpdChip(); } }); }
   if (S.modal === "check" || S.modal === "welcome") { call("acknowledge_requirements"); S.firstRun = false; }
   S.modal = null; S.confirm = null; $("modal-root").innerHTML = ""; renderQuick();
 }
@@ -1238,7 +1234,7 @@ function renderModal() {
   const prevScroll = root.querySelector(".content, .req-body")?.scrollTop || 0;
   const focusId = document.activeElement?.id;
 
-  let inner = S.modal === "settings" ? settingsModal() : S.modal === "welcome" ? welcomeModal() : checkModal();
+  let inner = S.modal === "settings" ? settingsModal() : S.modal === "welcome" ? welcomeModal() : S.modal === "updpop" ? updPopModal() : checkModal();
   if (S.confirm) {
     inner += `<div class="backdrop" style="z-index:11"><div class="modal confirm" role="alertdialog" aria-label="${esc(S.confirm.title)}">
       <div class="modal-head"><span class="modal-title">${esc(S.confirm.title)}</span></div>
@@ -1260,6 +1256,7 @@ function renderModal() {
     const r = await call("toggle_pin", b.dataset.pin); if (r?.ok) { S.settings = r.settings; rerender(); }
   });
   root.querySelector("#recheck")?.addEventListener("click", recheck);
+  root.querySelector("#updpop-go")?.addEventListener("click", () => { closeModal(); installUpdateNow(); });
   root.querySelectorAll("[data-wel]").forEach(b => b.onclick = () => welcomeDo(b.dataset.wel, b.dataset));
   root.querySelector("[data-dismiss-tip]")?.addEventListener("click", async () => { await call("dismiss_tip"); S.settings.tip_open = false; renderModal(); });
   const wu = root.querySelector("#wel-url"); if (wu) wu.oninput = () => { S.wel.url = wu.value; };
@@ -1497,6 +1494,30 @@ function bindDragDrop() {
     const text = (e.dataTransfer.getData("text/uri-list") || e.dataTransfer.getData("text/plain") || "").trim().split(/\s+/)[0];
     if (/^https?:\/\//.test(text)) { const err = await addUrls([text]); if (err) toast(err, true); else if (!reviewFlow()) toast("Added to the queue"); }
   });
+}
+
+function updPopModal() {
+  const u = S.settings.update || {};
+  return `<div class="backdrop"><div class="modal wel" role="dialog" aria-label="Update available" style="width:480px">
+    <div class="modal-head" style="flex-direction:column;align-items:flex-start;gap:2px;padding:18px 24px 12px"><span class="modal-title" style="font-size:17px">Yanky v${esc(u.latest)} is available</span>
+      <span class="small muted">You're on v${esc(S.state.version)}.</span></div>
+    <div class="wel-body"><ul style="margin:0;padding-left:18px;color:var(--text2);display:flex;flex-direction:column;gap:5px">${(u.notes || []).map(n => `<li>${esc(n)}</li>`).join("")}</ul>
+      <div class="small muted">${u.can_self_update ? "Yanky restarts after updating. Downloads in progress pause and carry on afterwards." : "This copy updates through its installer. Download the new one from the project's releases page."}</div></div>
+    <div class="modal-foot" style="padding:12px 24px;justify-content:flex-end"><button class="btn big" data-close>${u.can_self_update ? "Later" : "OK"}</button>
+      ${u.can_self_update ? `<button class="btn big primary" id="updpop-go">Update now</button>` : ""}</div>
+  </div></div>`;
+}
+function maybeUpdatePopup() {
+  const u = S.settings?.update;
+  if (!u?.popup || S.modal || S.review || S.updPopShown === u.latest) return;
+  S.updPopShown = u.latest; openModal("updpop");
+}
+async function installUpdateNow() {
+  S.updBusy = "install"; S.updMsg = ""; if (S.modal === "settings") renderModal();
+  const r = await call("install_update");
+  if (r?.ok) { S.updMsg = "Updated. Restarting…"; document.body.insertAdjacentHTML("beforeend", `<div class="backdrop" style="z-index:50"><div class="modal confirm"><div class="pad row" style="padding:20px"><span class="spin"></span>Restarting Yanky…</div></div></div>`); return; }
+  S.updBusy = ""; S.updMsg = r?.error || "The update didn't finish."; if (r?.update) S.settings.update = r.update;
+  if (S.modal === "settings") renderModal(); else toast(S.updMsg, true);
 }
 
 function welcomeModal() {

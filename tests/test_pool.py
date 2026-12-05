@@ -352,10 +352,15 @@ def t_update():
     restarts = []
     api._restart_soon = lambda: restarts.append(1)
     check(not api.get_state()["settings"]["update"]["available"], "nothing available before checking")
+    check(not api.get_state()["settings"]["update"]["popup"], "no pop-up before checking")
     r = api.check_update()
     u = r["update"]
     check(r["ok"] and u["available"] and u["latest"] == "9.9.9" and u["notes"] == ["shiny"], "newer version is noticed")
     check(open(os.path.join(c.tmp, "yanky_ui.html")).read() == "<html>old ui</html>", "checking changes nothing")
+    rev = api._settings_rev
+    check(u["popup"], "a new version asks for the pop-up")
+    check(api.dismiss_update_popup()["update"]["popup"] is False and api._settings_rev > rev, "'Later' silences the pop-up for that version")
+    check(api.check_update()["update"]["popup"] is False and api._update_summary()["available"], "re-checking doesn't bring it back, and the chip stays")
     # tampered download is refused
     write_feed(web_hash="0" * 64)
     r = api.install_update()

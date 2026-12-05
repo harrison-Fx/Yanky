@@ -63,9 +63,16 @@ UPDATE_BASE = os.environ.get("YANKY_UPDATE_BASE") or "https://raw.githubusercont
 UPDATE_FILES = ("yanky_web.py", "yanky_ui.html")
 UPDATE_EVERY = 20 * 3600       # automatic check at most this often
 
-VERSION = "1.6.1"
+VERSION = "1.6.2"
 
 CHANGELOG: list[dict] = [
+    {
+        "version": "1.6.2",
+        "date": "2026-12-05",
+        "notes": [
+            "A \"new version available\" window pops up once per version, on the home screen, with Update now / Later",
+        ],
+    },
     {
         "version": "1.6.1",
         "date": "2026-12-05",
@@ -1331,6 +1338,8 @@ class Api:
         latest = info.get("version", "")
         return {
             "available": bool(latest) and self._vtuple(latest) > self._vtuple(VERSION),
+            "popup": bool(latest) and self._vtuple(latest) > self._vtuple(VERSION)
+                     and self._cache.get("update_popup_seen") != latest,
             "latest": latest, "notes": info.get("notes", []),
             "checked_at": self._cache.get("update_checked_at"),
             "can_self_update": not _FROZEN,
@@ -1353,6 +1362,14 @@ class Api:
                     "update": self._update_summary()}
         self._cache_update(update_info={"version": str(data["version"]), "notes": list(data.get("notes") or [])[:12],
                                         "files": data["files"]}, update_checked_at=time.time())
+        self._settings_rev += 1      # so the window notices without being asked
+        return {"ok": True, "update": self._update_summary()}
+
+    def dismiss_update_popup(self) -> dict:
+        """The 'new version available' window is shown once per version; the header chip stays."""
+        latest = (self._cache.get("update_info") or {}).get("version", "")
+        self._cache_update(update_popup_seen=latest)
+        self._settings_rev += 1
         return {"ok": True, "update": self._update_summary()}
 
     def _update_due(self) -> bool:
