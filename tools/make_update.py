@@ -4,7 +4,8 @@ Run it after the last edit and before committing a release:  python tools/make_u
 import hashlib, importlib.util, json, os, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-FILES = ("yanky_web.py", "yanky_ui.html")
+FILES = ("yanky_web.py", "yanky_ui.html")          # what the in-app updater replaces
+BUNDLE = FILES + ("yanky.ico", "yanky.png", "README.md", "requirements.txt", "Start Yanky.bat")   # what the installer packs
 
 
 def build() -> dict:
@@ -14,7 +15,14 @@ def build() -> dict:
     notes = mod.CHANGELOG[0]
     assert notes["version"] == mod.VERSION, "newest CHANGELOG entry must match VERSION"
     sums = {f: hashlib.sha256(open(os.path.join(ROOT, f), "rb").read()).hexdigest() for f in FILES}
-    return {"version": mod.VERSION, "date": notes["date"], "notes": notes["notes"], "files": sums}
+    def blob_hash(f):
+        # GitHub serves text files with LF endings (the .bat is checked out with CRLF), so hash the LF form
+        data = open(os.path.join(ROOT, f), "rb").read()
+        if f.endswith((".bat", ".md", ".txt", ".py", ".html")):
+            data = data.replace(b"\r\n", b"\n")
+        return hashlib.sha256(data).hexdigest()
+    bundle = {f: blob_hash(f) for f in BUNDLE}
+    return {"version": mod.VERSION, "date": notes["date"], "notes": notes["notes"], "files": sums, "bundle": bundle}
 
 
 if __name__ == "__main__":
