@@ -624,7 +624,7 @@ function renderReview() {
   root.innerHTML = `<div class="backdrop"><div class="modal rv ${pl ? "wide" : ""}" role="dialog" aria-label="Review before download">
     <div class="modal-head"><span class="eyebrow grow">Review before download</span><button class="btn icon-btn" data-rv="close" aria-label="Close">${ICON.x}</button></div>
     <div class="rv-body">${head}${list}<div class="stack" style="gap:10px">${opts}</div>
-      <div class="row small" style="background:var(--card);padding:9px 12px;border-radius:8px;color:var(--text2);gap:10px">${ICON.folder}<span class="grow ellipsis">${esc(s.download_dir)}</span>${est ? `<span class="muted">≈ ${fmtMB(est)}</span>` : ""}</div></div>
+      <div class="row small" style="background:var(--card);padding:9px 12px;border-radius:8px;color:var(--text2);gap:10px">${ICON.folder}<span class="grow ellipsis">${esc(s.download_dir)}${pl && s.playlist_folders && r.folder ? esc((/\\/.test(s.download_dir) ? "\\" : "/") + r.folder) : ""}</span>${est ? `<span class="muted">≈ ${fmtMB(est)}</span>` : ""}</div></div>
     <div class="modal-foot"><a data-rv="never" role="button" tabindex="0" class="small muted" style="cursor:pointer;text-decoration:underline">Don't ask again</a><div class="grow"></div>
       <button class="btn big" data-rv="close">Cancel</button><button class="btn big primary" data-rv="go" ${can ? "" : "disabled"}>${pl ? `Download ${selCount}` : "Download"}</button></div>
   </div></div>`;
@@ -712,6 +712,7 @@ function controls(key, compact) {
           <label class="opt ${s.paste_flow === "now" ? "on" : ""}"><input type="radio" name="pf" data-setting="paste_flow" value="now" ${s.paste_flow === "now" ? "checked" : ""}><div><b>Download now</b><span>Starts right away with the options on the main screen. Best for videos you just want.</span></div></label>
           <label class="opt ${s.paste_flow === "review" ? "on" : ""}"><input type="radio" name="pf" data-setting="paste_flow" value="review" ${s.paste_flow === "review" ? "checked" : ""}><div><b>Review first</b><span>Shows the quality, format and playlist items before anything downloads. Best when you need to choose.</span></div></label>
           <div class="small muted">Playlists always get an item list in Review first. In Download now they download everything, and you can skip items afterwards from the queue.</div></div>`;
+      if (!compact) h += `<label class="check"><input type="checkbox" data-setting="playlist_folders" ${s.playlist_folders ? "checked" : ""}>Put each playlist in its own folder <span class="muted">(named after the playlist; items keep their numbers)</span></label>`;
       if (!compact) h += `<label class="row small muted" style="gap:8px">Playlist items at once
           <select class="select" style="height:28px" data-setting="playlist_workers" aria-label="Playlist items at once">${[1, 2, 3, 4].map(n => `<option ${s.playlist_workers === n ? "selected" : ""}>${n}</option>`).join("")}</select>
           <span>Fewer is gentler on the site; 3 is a good balance.</span></label>`;

@@ -64,9 +64,17 @@ UPDATE_BASE = os.environ.get("YANKY_UPDATE_BASE") or "https://raw.githubusercont
 UPDATE_FILES = ("yanky_web.py", "yanky_ui.html")
 UPDATE_EVERY = 20 * 3600       # automatic check at most this often
 
-VERSION = "1.6.3"
+VERSION = "1.6.4"
 
 CHANGELOG: list[dict] = [
+    {
+        "version": "1.6.4",
+        "date": "2026-12-05",
+        "notes": [
+            "Each playlist downloads into its own folder, named after the playlist (Settings → Downloads to turn it off). Items keep their numbers.",
+            "Review first shows the folder a playlist will be saved to",
+        ],
+    },
     {
         "version": "1.6.3",
         "date": "2026-12-05",
@@ -217,6 +225,7 @@ SETTINGS_DEFAULTS: dict = {
     "audio_format":          "mp3",
     "audio_quality":         "auto",
     "quick_parts":           ["mode", "quality", "audio_format", "playlist"],
+    "playlist_folders":      True,        # each playlist goes in its own folder, named after the playlist
     "auto_update_check":     True,        # look for a new Yanky once a day (just a look, never installs)
     "paste_flow":            "now",       # "now": start downloading | "review": show the options first
 }
@@ -658,6 +667,20 @@ class _Pool:
                 self.ok_streak = 0
 
 
+_RESERVED_NAMES = {"CON", "PRN", "AUX", "NUL", *(f"COM{i}" for i in range(1, 10)), *(f"LPT{i}" for i in range(1, 10))}
+
+
+def _safe_dirname(name: str, fallback: str = "Playlist", limit: int = 80) -> str:
+    """A playlist title made safe to use as a Windows folder name."""
+    name = re.sub(r'[<>:"/\\|?*\x00-\x1f]', " ", str(name or ""))
+    name = re.sub(r"\s+", " ", name).strip(" .")
+    if len(name) > limit:
+        name = name[:limit].rstrip(" .")
+    if not name or name.split(".")[0].upper() in _RESERVED_NAMES:
+        return fallback
+    return name
+
+
 def _find_output_file(merge_output: Optional[str], destinations: list,
                       out_dir: str, quality: str) -> Optional[str]:
     """Find the real output file on disk (stdout decoding can mangle Unicode names)."""
@@ -959,9 +982,9 @@ def build_command(job: "DownloadJob", verbose: bool = False, ffmpeg_location: st
         job.quality
     )
     if item:
-        outtmpl = os.path.join(job.out_dir, f"{item[0]:0{item[1]}d} - %(title)s [{quality_tag}].%(ext)s")
+        outtmpl = os.path.join(job.save_dir, f"{item[0]:0{item[1]}d} - %(title)s [{quality_tag}].%(ext)s")
     elif job.playlist:
-        outtmpl = os.path.join(job.out_dir, f"%(playlist_index)s - %(title)s [{quality_tag}].%(ext)s")
+        outtmpl = os.path.join(job.save_dir, f"%(playlist_index)s - %(title)s [{quality_tag}].%(ext)s")
     else:
         outtmpl = os.path.join(job.out_dir, f"%(title)s [{quality_tag}].%(ext)s")
 
@@ -1027,6 +1050,8 @@ class DownloadJob:
         self.quality         = quality
         self.audio_only      = audio_only
         self.out_dir         = out_dir
+        self.folder_on       = False   # put a playlist in its own folder (set when queued)
+        self.sub             = ""      # that folder's name, fixed once the playlist's title is known
         self.embed_thumbnail = embed_thumbnail
         self.cookies_path    = cookies_path
         self.cookies_browser = cookies_browser
@@ -1089,6 +1114,11 @@ class DownloadJob:
         else:
             part = self.percent / 100.0 if c["active"] else 0.0
         return min(100.0, (c["done"] + part) / total * 100.0)
+
+    @property
+    def save_dir(self) -> str:
+        """Where this job's files go: the download folder, plus the playlist's own folder if it has one."""
+        return os.path.join(self.out_dir, self.sub) if self.sub else self.out_dir
 
     def apply_skips(self) -> None:
         for i in self.skip_indexes:
@@ -1784,7 +1814,7 @@ class Api:
                 rows.append([i, (e.get("title") or "").strip() or f"Item {i}", e.get("duration") or 0])
             return {"ok": True, "kind": "playlist", "url": url, "title": (info.get("title") or "Playlist").strip(),
                     "uploader": (info.get("uploader") or info.get("channel") or "").strip(),
-                    "count": len(rows), "entries": rows,
+                    "count": len(rows), "entries": rows, "folder": _safe_dirname(info.get("title")),
                     "total_duration": sum(r[2] or 0 for r in rows)}
         by_h: dict[int, int] = {}
         audio_size = 0
@@ -1824,6 +1854,7 @@ class Api:
             audio_format=o.get("audio_format") if o.get("audio_format") in AUDIO_FORMATS else self._settings["audio_format"],
             audio_quality=o.get("audio_quality") if o.get("audio_quality") in AUDIO_QUALITIES else self._settings["audio_quality"],
         )
+        job.folder_on = bool(self._settings.get("playlist_folders")) and playlist
         try:
             job.skip_indexes = {int(i) for i in (o.get("skip") or [])}
         except (TypeError, ValueError):
@@ -2179,6 +2210,7 @@ class Api:
             items = [{
                 "url": j.url, "quality": j.quality, "audio_only": j.audio_only,
                 "out_dir": j.out_dir, "embed_thumbnail": j.embed_thumbnail,
+                "folder_on": j.folder_on, "sub": j.sub,
                 "cookies_browser": j.cookies_browser, "cookies_path": j.cookies_path,
                 "playlist": j.playlist, "audio_format": j.audio_format, "audio_quality": j.audio_quality,
                 "title": j.title, "state": j.state,
@@ -2238,6 +2270,8 @@ class Api:
             playlist=item.get("playlist", False),
             audio_format=item.get("audio_format", "mp3"), audio_quality=item.get("audio_quality", "auto"),
         )
+        job.folder_on          = bool(item.get("folder_on", False))
+        job.sub                = str(item.get("sub") or "")
         job.title              = item.get("title")
         job.already_downloaded = item.get("already_downloaded", False)
         job.percent            = item.get("percent", 0.0)
@@ -3051,11 +3085,11 @@ class Api:
                 if job.final_path and os.path.exists(job.final_path):
                     subprocess.Popen(["explorer", "/select,", job.final_path])
                 else:
-                    os.startfile(job.out_dir)
+                    os.startfile(job.save_dir if os.path.isdir(job.save_dir) else job.out_dir)
             elif sys.platform == "darwin":
-                subprocess.Popen(["open", job.out_dir])
+                subprocess.Popen(["open", job.save_dir])
             else:
-                subprocess.Popen(["xdg-open", job.out_dir])
+                subprocess.Popen(["xdg-open", job.save_dir])
             return {"ok": True}
         except Exception as e:
             return {"ok": False, "error": str(e)}
@@ -3147,6 +3181,8 @@ class Api:
                         if entries:
                             job.playlist_total = len(entries)
                         job.apply_skips()
+                        if job.folder_on and not job.sub:
+                            job.sub = _safe_dirname(raw_title)
                     elif want_h:
                         got = min(info.get("width") or 0, info.get("height") or 0)
                         # 21:9 videos are a little shorter than their name (804 for "1080p"), so
@@ -3177,7 +3213,7 @@ class Api:
         job.hint_cookies = False
         if log_states:
             self._job_log(job, "→ downloading")
-        os.makedirs(job.out_dir, exist_ok=True)
+        os.makedirs(job.save_dir, exist_ok=True)
         if job.playlist:
             os.makedirs(ARCHIVE_DIR, exist_ok=True)
             saved = job.item_counts()["done"]
@@ -3246,7 +3282,7 @@ class Api:
                         it["s"] = "done"
                     _remove_archive(job)   # finished: a later re-add downloads fresh
                 job.final_path = _find_output_file(job._merge_output, job.destinations,
-                                                   job.out_dir, job.quality)
+                                                   job.save_dir, job.quality)
                 if job.already_downloaded:
                     job.status = "Already downloaded"
                 else:
@@ -3551,7 +3587,7 @@ class Api:
                 return path
         prefix = f"{idx:0{pad}d} - "
         try:
-            found = [e.path for e in os.scandir(job.out_dir)
+            found = [e.path for e in os.scandir(job.save_dir)
                      if e.name.startswith(prefix) and not _INTERMEDIATE_FILE_RE.search(e.name)
                      and not e.name.endswith((".part", ".ytdl")) and e.stat().st_size > 0]
             if found:

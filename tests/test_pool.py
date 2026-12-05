@@ -453,6 +453,71 @@ def t_corrupt():
     check([j.title for j in api._jobs.values() if j.state == "done"] == ["Good one"], "a bad entry is skipped, good ones still come back")
 
 
+def t_folders():
+    print("16. playlist folders")
+    c = Case("folders", {i: ["ok"] for i in range(1, 4)}, n=3, workers=2)
+    mod, api = c.mod, c.api
+    sd = mod._safe_dirname
+    check(sd('My: "Mix" / Vol.1?') == "My Mix Vol.1", f"illegal characters removed ({sd('My: \"Mix\" / Vol.1?')})")
+    check(sd("  ..Trailing dots.. ") == "Trailing dots", "leading/trailing dots and spaces trimmed")
+    check(sd("CON") == "Playlist" and sd("aux.txt") == "Playlist" and sd("") == "Playlist" and sd(None) == "Playlist", "reserved and empty names fall back")
+    check(len(sd("x" * 300)) == 80, "long names are cut")
+    check(sd("日本語のプレイリスト 🎵") == "日本語のプレイリスト 🎵", "non-Latin names and emoji are kept")
+    j = c.job
+    check(j.save_dir == c.out, "no folder set: files go in the download folder")
+    j.folder_on, j.sub = True, "Test playlist"
+    check(j.save_dir == os.path.join(c.out, "Test playlist"), "with a folder: files go inside it")
+    cmd = mod.build_command(j, item=(1, 2), item_url="https://example.test/v/item001")
+    check(any(os.path.join(c.out, "Test playlist") in a and "%(title)s" in a for a in cmd), "output template points into the playlist folder")
+    c.api._job_queue.put(j)
+    t0 = time.time()
+    while j.state not in ("done", "error") and time.time() - t0 < 30:
+        time.sleep(0.05)
+    inside = os.listdir(os.path.join(c.out, "Test playlist")) if os.path.isdir(os.path.join(c.out, "Test playlist")) else []
+    check(j.state == "done" and len([f for f in inside if f.endswith(".mp4")]) == 3, f"all 3 files landed in the folder (state={j.state}, {len(inside)} files)")
+    check(not [f for f in os.listdir(c.out) if f.endswith(".mp4")], "nothing loose in the download folder")
+    api._jobs[j.id] = j
+    api._save_queue()
+    api2 = mod.Api()
+    j2 = next(iter(api2._jobs.values()))
+    check(j2.folder_on and j2.sub == "Test playlist" and j2.save_dir == j.save_dir, "folder survives a restart, so resuming reuses it")
+    json.dump([{"url": "https://a.test/old", "playlist": True, "state": "done", "title": "Old"}], open(os.path.join(c.tmp, "yanky_queue.json"), "w"))
+    j3 = next(iter(mod.Api()._jobs.values()))
+    check(not j3.folder_on and j3.save_dir == j3.out_dir, "playlists queued before this version stay flat")
+    api._probe_info = lambda *a: {"title": "A/B: Hits", "entries": [{"title": "x", "duration": 1}]}
+    check(api.preview_url("https://x.test/p")["folder"] == "A B Hits", "review sheet gets the folder name")
+    api._settings["playlist_folders"] = False
+    r = api.add_url("https://x.test/p", {"playlist": True})
+    check(not api._jobs[r["id"]].folder_on, "setting off: new playlists stay flat")
+    api._settings["playlist_folders"] = True
+    r = api.add_url("https://x.test/p", {"playlist": True})
+    check(api._jobs[r["id"]].folder_on, "setting on: new playlists get a folder")
+    r = api.add_url("https://x.test/v", {"playlist": False})
+    check(not api._jobs[r["id"]].folder_on, "single videos never get a playlist folder")
+    # the real resolve step names the folder after the playlist (yt_dlp stubbed)
+    c2 = Case("folders2", {i: ["ok"] for i in range(1, 4)}, n=3, workers=2)
+    class _YDL:
+        def __init__(self, opts): pass
+        def __enter__(self): return self
+        def __exit__(self, *a): return False
+        def extract_info(self, url, download=False):
+            return {"title": "Road/Trip: 2026?", "uploader": "Someone", "entries": [{"title": f"t{i}", "url": c2.urls[i]} for i in range(1, 4)]}
+    sys.modules["yt_dlp"] = types.SimpleNamespace(YoutubeDL=_YDL)
+    try:
+        j = c2.mod.DownloadJob("https://example.test/playlist", "Best", False, c2.out, playlist=True)
+        j.folder_on = True
+        c2.api._jobs[j.id] = j
+        c2.api._job_queue.put(j)
+        t0 = time.time()
+        while j.state not in ("done", "error") and time.time() - t0 < 30:
+            time.sleep(0.05)
+    finally:
+        del sys.modules["yt_dlp"]
+    folder = os.path.join(c2.out, "Road Trip 2026")
+    check(j.sub == "Road Trip 2026" and os.path.isdir(folder), f"resolve names the folder after the playlist (sub={j.sub!r})")
+    check(j.state == "done" and len([f for f in os.listdir(folder) if f.endswith(".mp4")]) == 3, f"and the files land there (state={j.state})")
+
+
 def t_persist():
     print("7. restart: only unfinished items are queued again")
     c = Case("persist", {3: ["perm"]}, n=6)
@@ -485,7 +550,7 @@ def t_scale():
 
 if __name__ == "__main__":
     only = sys.argv[1:]
-    for fn in (t_happy, t_rate, t_net, t_auth, t_cancel_pause, t_items, t_audio, t_review, t_onboarding, t_update, t_log, t_corrupt, t_persist, t_scale):
+    for fn in (t_happy, t_rate, t_net, t_auth, t_cancel_pause, t_items, t_audio, t_review, t_onboarding, t_update, t_log, t_corrupt, t_folders, t_persist, t_scale):
         if only and fn.__name__[2:] not in only:
             continue
         try:
