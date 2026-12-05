@@ -71,6 +71,7 @@ CHANGELOG: list[dict] = [
         "version": "1.7.1",
         "date": "2026-12-05",
         "notes": [
+            "Already downloaded: pasting a video you've already saved says so and offers Show in folder instead of downloading it again. A different resolution or format is still allowed and flagged. Playlists leave videos you already have unticked in Review first",
             "Subtitles and chapters: video downloads can embed the video's own captions (English by default) and chapter markers, or keep a separate .srt. Settings › Downloads has the controls; a note appears once after your first video download",
         ],
     },
@@ -729,6 +730,16 @@ def _archive_summarise(vid: str, data: dict) -> dict:
 
 _SPEED_BPS_RE = re.compile(r"([\d.]+)\s*([KMGT]?)i?B/s", re.I)
 _FILE_PRINT_RE = re.compile(r"^YKFILE\|(.+)$")
+
+
+def _parse_ykfile(line: str) -> tuple:
+    """(path, height, ext) from 'YKFILE|<path>|<height>|<ext>'; older/shorter lines give just the path."""
+    body = line.split("|", 1)[1].strip()
+    parts = body.rsplit("|", 2)
+    if len(parts) == 3 and re.fullmatch(r"[A-Za-z0-9]{1,6}", parts[2]) and re.fullmatch(r"\d{0,5}|NA|None", parts[1]):
+        h = int(parts[1]) if parts[1].isdigit() else 0
+        return parts[0].strip(), h, parts[2].lower()
+    return body, 0, ""
 _FMT_PRINT_RE = re.compile(r"^YKFMT\|([^|]*)\|([^|]*)\|([^|]*)\|([^|]*)")
 
 
@@ -1147,7 +1158,7 @@ def build_command(job: "DownloadJob", verbose: bool = False, ffmpeg_location: st
     else:
         cmd += ["--no-quiet"]
     # yt-dlp tells us the exact final path itself; the log-reading fallback stays for older builds
-    cmd += ["--print", "after_move:YKFILE|%(filepath)s"]
+    cmd += ["--print", "after_move:YKFILE|%(filepath)s|%(height)s|%(ext)s"]
     if verbose:
         cmd.append("-v")
     if ffmpeg_location:
@@ -1296,6 +1307,9 @@ class DownloadJob:
         self.final_size         = ""
         self._merge_output: Optional[str] = None
         self._yk_file: Optional[str] = None
+        self._yk_height = 0
+        self._yk_ext = ""
+        self.dup_note = ""
         self.already_downloaded = False
         self.playlist_current   = 0
         self.playlist_total     = 0
@@ -1409,7 +1423,7 @@ class DownloadJob:
             "hint_label": self.hint_label, "hint_text": self.hint_text,
             "hint_cookies": self.hint_cookies, "final_size": self.final_size,
             "signin_target": self._signin_target(),
-            "already_downloaded": self.already_downloaded,
+            "already_downloaded": self.already_downloaded, "dup_note": self.dup_note,
             "has_file": bool(self.final_path and os.path.exists(self.final_path)),
             "gone": gone_kind(self.err_text) if self.state == "error" and not self.playlist
                     and youtube_id(self.url) else "",
@@ -1449,6 +1463,9 @@ class Api:
 
         self._log_path      = os.path.join(_APP_DIR, "yanky.log")
         self._queue_path    = os.path.join(_APP_DIR, "yanky_queue.json")
+        self._lib_path = os.path.join(os.path.dirname(self._queue_path), "yanky_library.json")
+        self._lib_lock = threading.Lock()
+        self._lib_data = None
         self._settings_path = os.path.join(_APP_DIR, "yanky_settings.json")
         self._cookies_dir   = os.path.join(_APP_DIR, "cookies")
         self._cache_path    = os.path.join(_APP_DIR, "yanky_cache.json")
@@ -2119,7 +2136,11 @@ class Api:
             rows = []
             for i, e in enumerate(list(entries)[:2000], 1):
                 e = e or {}
-                rows.append([i, (e.get("title") or "").strip() or f"Item {i}", e.get("duration") or 0])
+                eu = e.get("url") or e.get("webpage_url") or ""
+                if not eu.startswith("http") and e.get("id") and str(e.get("ie_key", "")).lower() == "youtube":
+                    eu = f"https://www.youtube.com/watch?v={e['id']}"
+                rows.append([i, (e.get("title") or "").strip() or f"Item {i}", e.get("duration") or 0,
+                             1 if eu and self._lib_find(eu) else 0])
             return {"ok": True, "kind": "playlist", "url": url, "title": (info.get("title") or "Playlist").strip(),
                     "uploader": (info.get("uploader") or info.get("channel") or "").strip(),
                     "count": len(rows), "entries": rows, "folder": _safe_dirname(info.get("title")),
@@ -2137,7 +2158,73 @@ class Api:
         return {"ok": True, "kind": "video", "url": url, "title": (info.get("title") or url).strip(),
                 "uploader": (info.get("uploader") or info.get("channel") or "").strip(),
                 "duration": info.get("duration") or 0, "thumb": info.get("thumbnail") or "",
-                "heights": sorted(by_h, reverse=True), "sizes": sizes}
+                "heights": sorted(by_h, reverse=True), "sizes": sizes, "have": self._have_summary(url)}
+
+    def _have_summary(self, url: str) -> Optional[dict]:
+        e = self._lib_find(url)
+        if not e:
+            return None
+        return {"audio": bool(e.get("audio")), "height": e.get("height") or 0, "fmt": e.get("fmt") or "",
+                "label": _lib_label(e), "at": e.get("at") or 0, "name": os.path.basename(e["path"])}
+
+    def reveal_saved(self, url: str) -> dict:
+        """Show the file Yanky saved for this link in Explorer."""
+        e = self._lib_find((url or "").strip())
+        if not e:
+            return {"ok": False, "error": "That file isn't there any more."}
+        try:
+            _reveal_path(e["path"])
+            return {"ok": True}
+        except Exception as ex:
+            return {"ok": False, "error": str(ex)}
+
+    # ---- library: already downloaded? -------------------------------------------
+    def _lib(self) -> dict:
+        if getattr(self, "_lib_data", None) is None:
+            try:
+                with open(self._lib_path, encoding="utf-8") as f:
+                    d = json.load(f)
+                self._lib_data = d.get("items", {}) if isinstance(d, dict) else {}
+            except Exception:
+                self._lib_data = {}
+        return self._lib_data
+
+    def _lib_record(self, url: str, path: str, height: int, ext: str, audio: bool, audio_format: str, title: str) -> None:
+        if not path or not os.path.isfile(path):
+            return
+        entry = {"path": path, "title": title or os.path.basename(path), "audio": bool(audio),
+                 "height": 0 if audio else int(height or 0), "fmt": (audio_format if audio and audio_format != "original" else ext) or "",
+                 "at": int(time.time())}
+        with self._lib_lock:
+            lib = self._lib()
+            for k in _lib_keys(url):
+                lib.pop(k, None)
+                lib[k] = entry          # newest last
+            while len(lib) > _LIBRARY_MAX:
+                lib.pop(next(iter(lib)))
+            try:
+                _atomic_write_json(self._lib_path, {"v": 1, "items": lib})
+            except Exception:
+                pass
+
+    def _lib_find(self, url: str) -> Optional[dict]:
+        """The saved copy of this link, if its file is still there."""
+        lib = self._lib()
+        for k in _lib_keys(url):
+            e = lib.get(k)
+            if e and os.path.isfile(e.get("path", "")):
+                return e
+        return None
+
+    @staticmethod
+    def _lib_same(e: dict, audio_only: bool, quality: str, audio_format: str) -> bool:
+        """Would downloading with these options just make the same file again?"""
+        if bool(e.get("audio")) != bool(audio_only):
+            return False
+        if audio_only:
+            return audio_format == "original" or not e.get("fmt") or e["fmt"] == audio_format
+        h = quality_height(quality)
+        return not h or not e.get("height") or e["height"] == h
 
     def add_url(self, url: str, opts: Optional[dict] = None) -> dict:
         """Queue a link. opts (from Review first) overrides the main-screen choices for this one
@@ -2167,6 +2254,19 @@ class Api:
             job.skip_indexes = {int(i) for i in (o.get("skip") or [])}
         except (TypeError, ValueError):
             job.skip_indexes = set()
+        have = None if playlist else self._lib_find(url)
+        if have and self._lib_same(have, audio_only, quality, job.audio_format):
+            # already in the folder: say so, point at it, don't download again
+            job.state, job.status, job.percent = "done", "Already downloaded", 100.0
+            job.already_downloaded, job.final_path, job.title = True, have["path"], have.get("title")
+            job.dup_note = "Saved " + datetime.datetime.fromtimestamp(have.get("at") or time.time()).strftime("%d %b")
+            with self._lock:
+                self._jobs[job.id] = job
+            self._log(f"Already downloaded: {url}")
+            self._save_queue()
+            return {"ok": True, "id": job.id, "duplicate": True}
+        if have:     # same video, different resolution or format: allowed, and flagged
+            job.dup_note = "Also in your folder as " + _lib_label(have)
         with self._lock:
             self._jobs[job.id] = job
         self._job_queue.put(job)
@@ -2525,7 +2625,7 @@ class Api:
                 "playlist": j.playlist, "audio_format": j.audio_format, "audio_quality": j.audio_quality,
                 "title": j.title, "state": j.state,
                 "percent": j.percent, "final_path": j.final_path,
-                "already_downloaded": j.already_downloaded,
+                "already_downloaded": j.already_downloaded, "dup_note": j.dup_note,
                 "items": {str(i): [it["s"], it["t"], it.get("q", ""), it.get("f", "")] for i, it in j.items.items()},
                 "item_urls": {str(i): u for i, u in j.item_urls.items()},
                 "playlist_total": j.playlist_total,
@@ -2584,6 +2684,7 @@ class Api:
         job.sub                = str(item.get("sub") or "")
         job.title              = item.get("title")
         job.already_downloaded = item.get("already_downloaded", False)
+        job.dup_note           = str(item.get("dup_note") or "")
         job.percent            = item.get("percent", 0.0)
         job.final_path         = item.get("final_path")
         job.playlist_total     = item.get("playlist_total", 0)
@@ -3587,6 +3688,9 @@ class Api:
                                                    job.save_dir, job.quality)
                 if job._yk_file and os.path.exists(job._yk_file):
                     job.final_path = job._yk_file
+                if not job.playlist and not job.already_downloaded and job.final_path:
+                    self._lib_record(job.url, job.final_path, job._yk_height, job._yk_ext or os.path.splitext(job.final_path)[1][1:],
+                                     job.audio_only, job.audio_format, job.title)
                 if job.already_downloaded:
                     job.status = "Already downloaded"
                 else:
@@ -3863,7 +3967,7 @@ class Api:
                     res["fmt"] = fm.groups()
                     continue
                 if _FILE_PRINT_RE.match(line):
-                    res["file"] = line.split("|", 1)[1].strip()
+                    res["file"], res["height"], res["ext"] = _parse_ykfile(line)
                     continue
                 if self._settings["log_ytdlp_verbose"]:
                     self._job_log(job, f"[{idx}] {line.strip()}")
@@ -3951,6 +4055,8 @@ class Api:
                 it.pop("force", None)
                 it["f"] = path
                 job.last_file = path
+                self._lib_record(job.item_urls.get(idx, ""), path, res.get("height") or 0,
+                                 res.get("ext") or os.path.splitext(path)[1][1:], job.audio_only, job.audio_format, it.get("t"))
                 try:
                     job.bytes_done += os.path.getsize(path)
                 except OSError:
@@ -4432,7 +4538,7 @@ class Api:
     def _read_output(self, job: DownloadJob, process: subprocess.Popen) -> None:
         last_logged = self._last_progress_log.get(job.id, -10)
         job._merge_output = None
-        job._yk_file = None
+        job._yk_file, job._yk_height, job._yk_ext = None, 0, ""
         for line in process.stdout:
             line = line.rstrip("\n")
             if not line:
@@ -4440,7 +4546,7 @@ class Api:
 
             fp = _FILE_PRINT_RE.match(line)
             if fp:
-                job._yk_file = fp.group(1).strip()
+                job._yk_file, job._yk_height, job._yk_ext = _parse_ykfile(line)
                 continue
 
             pm = PLAYLIST_RE.search(line)
@@ -4605,6 +4711,37 @@ def _bootstrap_webview():
         _msgbox("pywebview couldn't be installed.\n\nTry running:  pip install pywebview\n\n" + tail,
                 "Yanky setup failed")
         raise SystemExit(1)
+
+
+# ---------------------------------------------------------------------------
+# Library: what Yanky has already saved (so a second paste can say so)
+# ---------------------------------------------------------------------------
+_LIBRARY_MAX = 5000
+
+
+def _lib_keys(url: str) -> list:
+    """Keys a saved video can be found by: the YouTube video ID, else the link without tracking noise.
+    Never the title."""
+    url = (url or "").strip()
+    vid = youtube_id(url)
+    if vid:
+        return [f"yt:{vid}"]
+    try:
+        p = urlparse(url)
+        host = (p.hostname or "").lower()
+        host = host[4:] if host.startswith("www.") else host
+        if not host:
+            return []
+        q = "&".join(sorted(x for x in p.query.split("&") if x and not x.lower().startswith(("utm_", "fbclid", "si=", "feature="))))
+        return [f"u:{host}{p.path.rstrip('/')}" + (f"?{q}" if q else "")]
+    except Exception:
+        return []
+
+
+def _lib_label(e: dict) -> str:
+    if e.get("audio"):
+        return (e.get("fmt") or "audio").upper() + " audio"
+    return " ".join(x for x in (f"{e['height']}p" if e.get("height") else "", (e.get("fmt") or "").upper()) if x) or "video"
 
 
 _WIN_STATE_FILE = os.path.join(_APP_DIR, "window_state.json")

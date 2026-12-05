@@ -2,15 +2,16 @@
   "version": "1.7.1",
   "date": "2026-12-05",
   "notes": [
+    "Already downloaded: pasting a video you've already saved says so and offers Show in folder instead of downloading it again. A different resolution or format is still allowed and flagged. Playlists leave videos you already have unticked in Review first",
     "Subtitles and chapters: video downloads can embed the video's own captions (English by default) and chapter markers, or keep a separate .srt. Settings › Downloads has the controls; a note appears once after your first video download"
   ],
   "files": {
-    "yanky_web.py": "d7fb8cbcf679e59c2dc7fe454ad01824d462c170cb622b4cb653005015bcb1dd",
-    "yanky_ui.html": "ce41f91473a3a7e1dc03bf2f8df7e54ab154c55039e404291cd70a892df6594c"
+    "yanky_web.py": "929453e118068cf02005087a6198d096fadb53bf61ff3c0cef266a52f063e19e",
+    "yanky_ui.html": "3654f6f3b8d1bc966d25f78ce56f615881fd93ece4b7980692fc1059d84d4ab2"
   },
   "bundle": {
-    "yanky_web.py": "d7fb8cbcf679e59c2dc7fe454ad01824d462c170cb622b4cb653005015bcb1dd",
-    "yanky_ui.html": "ce41f91473a3a7e1dc03bf2f8df7e54ab154c55039e404291cd70a892df6594c",
+    "yanky_web.py": "929453e118068cf02005087a6198d096fadb53bf61ff3c0cef266a52f063e19e",
+    "yanky_ui.html": "3654f6f3b8d1bc966d25f78ce56f615881fd93ece4b7980692fc1059d84d4ab2",
     "yanky.ico": "092221d0de3d4abefcb5fb15b5758f9527e702d0ba12feed18053181e9b114ee",
     "yanky.png": "ea74920f8fc0c49160afc10aff995cdf8ec87b1447d59672d16317e3f859ad5b",
     "README.md": "d02a3d76c3780a9f15c19592a817a70493bef47978e55e72b9f813386206357e",

@@ -275,6 +275,31 @@ def t_review():
     api2.set_setting("subs_enabled", False); api2.set_setting("chapters_embed", False)
     check(api2._sub_args(vj) == [], "both off: nothing added")
     check(api2._public_settings()["subs_intro"] is True and api2.dismiss_subs_intro()["settings"]["subs_intro"] is False, "intro note is shown until dismissed")
+    print("10c. already downloaded")
+    tmp3 = tempfile.mkdtemp(prefix="yk_dup_"); m3 = load_engine(tmp3); api3 = m3.Api()
+    fpath = os.path.join(tmp3, "Vid [1080p].mp4"); open(fpath, "wb").write(b"x" * 100)
+    u1 = "https://www.youtube.com/watch?v=abcdefghijk"
+    api3._lib_record(u1, fpath, 1080, "mp4", False, "mp3", "Vid")
+    for u in ("https://youtu.be/abcdefghijk?si=zzz", "https://www.youtube.com/watch?v=abcdefghijk&t=30s"):
+        check(api3._lib_find(u) is not None, f"same video found from {u[:40]}")
+    check(api3._lib_find("https://www.youtube.com/watch?v=otherother1") is None, "a different video is not found")
+    check(m3._lib_keys("https://example.org/a/b/?utm_source=x&id=7") == m3._lib_keys("https://www.example.org/a/b?id=7"), "other sites: tracking noise and www ignored")
+    e = api3._lib_find(u1)
+    check(api3._lib_same(e, False, "Best", "mp3") and api3._lib_same(e, False, "1080p", "mp3") and not api3._lib_same(e, False, "720p", "mp3") and not api3._lib_same(e, True, "Best", "mp3"),
+          "same only when quality/kind match (Best counts as same)")
+    api3._session.update({"quality": "Best", "audio_only": False, "playlist": False})
+    api3._check_url = lambda u: ""
+    r = api3.add_url(u1)
+    j = api3._jobs[r["id"]]
+    check(r.get("duplicate") and j.state == "done" and j.already_downloaded and j.final_path == fpath and api3._job_queue.qsize() == 0,
+          "pasting it again says so, points at the file and downloads nothing")
+    api3._session["quality"] = "720p"
+    r = api3.add_url(u1); j = api3._jobs[r["id"]]
+    check(not r.get("duplicate") and not j.already_downloaded and "1080p" in j.dup_note, f"other resolution is queued and flagged ({j.dup_note})")
+    os.remove(fpath)
+    api3._session["quality"] = "Best"
+    r = api3.add_url(u1)
+    check(not r.get("duplicate"), "file deleted or moved: downloads as normal")
     print("11. review first: unticked items are skipped, preview, per-download options")
     plan = {i: ["ok"] for i in range(1, 7)}
     c = Case("review", plan, n=6, workers=2)
