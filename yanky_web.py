@@ -64,9 +64,16 @@ UPDATE_BASE = os.environ.get("YANKY_UPDATE_BASE") or "https://raw.githubusercont
 UPDATE_FILES = ("yanky_web.py", "yanky_ui.html")
 UPDATE_EVERY = 20 * 3600       # automatic check at most this often
 
-VERSION = "1.6.5"
+VERSION = "1.6.6"
 
 CHANGELOG: list[dict] = [
+    {
+        "version": "1.6.6",
+        "date": "2026-12-05",
+        "notes": [
+            "Small windows: the archive results list scrolls instead of being cut off, and the playlist items list keeps a usable height (the whole panel scrolls when the window is very short)",
+        ],
+    },
     {
         "version": "1.6.5",
         "date": "2026-12-05",

@@ -114,7 +114,7 @@ main{flex:1;min-height:0;display:flex;gap:14px;padding:14px 18px 18px}
 .queue{position:relative}
 .plbtn{height:28px;font-size:12px;align-self:flex-start;gap:8px}
 .plbtn .muted{font-size:11.5px}
-.ov{position:absolute;inset:0;background:var(--panel);border-radius:10px;display:flex;flex-direction:column;z-index:6;animation:ovin .16s ease-out}
+.ov{position:absolute;inset:0;background:var(--panel);border-radius:10px;display:flex;flex-direction:column;z-index:6;animation:ovin .16s ease-out;overflow-y:auto}
 @keyframes ovin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 .ov-head{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line);flex-wrap:wrap}
 .ov-title{font-weight:600;font-size:14px;min-width:0;flex:1 1 200px}
@@ -125,7 +125,7 @@ main{flex:1;min-height:0;display:flex;gap:14px;padding:14px 18px 18px}
 .fpill b{font:500 11px var(--mono);color:var(--muted)}
 .fpill.on{border-color:var(--gold);background:var(--gold-bg);color:var(--gold-hi);font-weight:600}
 .fpill.on b{color:var(--gold-hi)}
-.ov-list{flex:1;overflow:auto;padding:4px 8px 8px}
+.ov-list{flex:1 0 150px;overflow:auto;padding:4px 8px 8px}
 .it{display:flex;flex-direction:column;border-radius:6px;position:relative}
 .it:hover{background:#22252B}
 .it-main{display:flex;align-items:center;gap:10px;min-height:38px;padding:3px 6px}
@@ -193,7 +193,8 @@ main{flex:1;min-height:0;display:flex;gap:14px;padding:14px 18px 18px}
 .find{height:26px;padding:0 10px;border-radius:6px;border:1px solid #6B5427;background:var(--gold-bg);color:var(--gold-hi);font-size:12px;font-weight:600;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
 .find:hover:not(:disabled){background:#4A3A20}
 .ar{width:560px;max-width:100%}.ar.wide{width:680px}
-.ar-body{padding:18px;display:flex;flex-direction:column;gap:14px;overflow:auto}
+.ar-body{padding:18px;display:flex;flex-direction:column;gap:14px;overflow:auto;min-height:0}
+.ar-body>*{flex-shrink:0}
 .ar-note{display:flex;gap:10px;padding:11px 13px;border-radius:8px;background:#2A2416;border:1px solid #6B5427;color:var(--text2);font-size:12.5px;line-height:1.5}
 .ar-found{padding:10px 12px;border-radius:8px;background:#1F2A22;border:1px solid #2F4A38;color:#BFE8CD;font-size:12.5px;font-weight:600}
 .ar-svc{display:flex;gap:12px;align-items:center;padding:11px 13px;border-bottom:1px solid #202228}
@@ -206,7 +207,7 @@ main{flex:1;min-height:0;display:flex;gap:14px;padding:14px 18px 18px}
 .ar-opt input{accent-color:var(--gold);margin-top:2px;width:15px;height:15px}
 .ar-chip{font-size:11px;padding:2px 8px;border-radius:10px;border:1px solid var(--line2);background:#22252B;color:var(--text2);white-space:nowrap}
 .ar-chip.g{border-color:#2F4A38;background:#1F2A22;color:var(--good)}
-.ov-arch{display:flex;gap:10px;align-items:center;padding:8px 18px;border-bottom:1px solid var(--line);font-size:12px;color:var(--muted)}
+.ov-arch{display:flex;gap:10px;align-items:center;padding:6px 14px;flex:none;border-bottom:1px solid var(--line);font-size:12px;color:var(--muted)}
 
 /* --- modals --- */
 .backdrop{position:fixed;inset:0;background:rgba(5,6,8,.72);display:flex;align-items:center;justify-content:center;padding:24px;z-index:10}
