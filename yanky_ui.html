@@ -108,20 +108,44 @@ main{flex:1;min-height:0;display:flex;gap:14px;padding:14px 18px 18px}
 .bar.indet>div{width:30%!important;animation:indet 1.2s ease-in-out infinite}
 @keyframes indet{from{transform:translateX(-100%)}to{transform:translateX(340%)}}
 
-/* --- playlist tracker --- */
-.pl{border-top:1px dashed var(--line2);padding-top:6px}
-.pl>summary{cursor:pointer;font-size:12px;color:var(--muted);list-style:none;display:flex;gap:10px;align-items:center}
-.pl>summary::-webkit-details-marker{display:none}
-.pl>summary::before{content:"▸";font-size:10px;transition:transform .15s}
-.pl[open]>summary::before{transform:rotate(90deg)}
-.pl-list{margin-top:6px;max-height:176px;overflow:auto;display:flex;flex-direction:column;gap:1px;font-size:12px}
-.pl-row{display:flex;gap:8px;align-items:center;padding:2px 6px;border-radius:4px;color:var(--faint)}
-.pl-row .n{font-family:var(--mono);font-size:11px;width:28px;text-align:right;flex:none}
-.pl-row .t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.pl-row .st{flex:none;font-size:11px}
-.pl-row.done{color:var(--text2)} .pl-row.done .st{color:var(--good)}
-.pl-row.active{background:var(--gold-bg2);color:var(--gold-hi)} .pl-row.active .st{color:var(--gold)}
-.pl-row.failed{background:var(--bad-bg);color:var(--bad-text)} .pl-row.failed .st{color:var(--bad)}
+/* --- playlist items overlay (sits over the queue) --- */
+.queue{position:relative}
+.plbtn{height:28px;font-size:12px;align-self:flex-start;gap:8px}
+.plbtn .muted{font-size:11.5px}
+.ov{position:absolute;inset:0;background:var(--panel);border-radius:10px;display:flex;flex-direction:column;z-index:6;animation:ovin .16s ease-out}
+@keyframes ovin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.ov-head{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.ov-title{font-weight:600;font-size:14px;min-width:0;flex:1 1 200px}
+.ov-sum{display:flex;align-items:center;gap:12px;padding:8px 14px;border-bottom:1px solid var(--line);font-size:12px;color:var(--muted)}
+.ov-sum .bar{flex:1;max-width:260px}
+.ov-tools{display:flex;align-items:center;gap:8px;padding:8px 14px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.fpill{height:28px;padding:0 11px;border-radius:14px;border:1px solid var(--line2);background:transparent;color:var(--text2);font-size:12px;display:inline-flex;align-items:center;gap:7px}
+.fpill b{font:500 11px var(--mono);color:var(--muted)}
+.fpill.on{border-color:var(--gold);background:var(--gold-bg);color:var(--gold-hi);font-weight:600}
+.fpill.on b{color:var(--gold-hi)}
+.ov-list{flex:1;overflow:auto;padding:4px 8px 8px}
+.it{display:flex;flex-direction:column;border-radius:6px;position:relative}
+.it:hover{background:#22252B}
+.it-main{display:flex;align-items:center;gap:10px;min-height:38px;padding:3px 6px}
+.it .n{width:30px;text-align:right;font:11px var(--mono);color:var(--faint);flex:none}
+.it .t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text2)}
+.it.s-pending .t,.it.s-skipped .t{color:var(--faint)}
+.it.s-active .t{color:var(--gold-hi)}
+.it.s-failed .t{color:var(--bad-text)}
+.it .acts{display:flex;gap:4px;opacity:0;transition:opacity .12s}
+.it:hover .acts,.it:focus-within .acts,.it.always .acts{opacity:1}
+.ibtn{width:28px;height:28px;border-radius:6px;border:1px solid var(--line2);background:transparent;color:var(--text2);display:inline-flex;align-items:center;justify-content:center;padding:0}
+.ibtn:hover{background:#2E3138;color:var(--text)}
+.ibtn.pri{border-color:var(--bad-line);background:var(--bad-bg);color:var(--bad-text)}
+.ibtn.pri:hover{background:#3A271F}
+.ibtn.gold{border-color:#6B5427;background:var(--gold-bg2);color:var(--gold-hi)}
+.it-why{margin:0 6px 6px 76px;padding:8px 10px;border-radius:6px;background:var(--bad-bg);border:1px solid var(--bad-line);color:var(--bad-text);font-size:12px;display:flex;gap:10px;align-items:center}
+.it-why span{flex:1;min-width:0;word-break:break-word}
+.ring{flex:none;display:block}
+.menu{position:absolute;z-index:8;min-width:178px;background:#25282F;border:1px solid var(--line2);border-radius:8px;padding:4px;box-shadow:0 12px 32px rgba(0,0,0,.5)}
+.menu button{display:flex;align-items:center;gap:8px;width:100%;height:30px;padding:0 10px;border:0;border-radius:5px;background:transparent;color:var(--text2);font-size:12px;text-align:left}
+.menu button:hover{background:#2E3138;color:var(--text)}
+.ov-empty{margin:40px auto;color:var(--muted);text-align:center}
 
 /* --- modals --- */
 .backdrop{position:fixed;inset:0;background:rgba(5,6,8,.72);display:flex;align-items:center;justify-content:center;padding:24px;z-index:10}
@@ -245,6 +269,7 @@ body.dragging::after{content:"Drop a cookies.txt to import it, or a link to down
       <button class="btn" id="clear-finished">Clear finished</button>
     </div>
     <div class="queue-list" id="queue"></div>
+    <div class="ov hidden" id="ov"></div>
   </section>
 </main>
 
@@ -281,6 +306,16 @@ const ICON = {
   warn: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--gold)" stroke-width="2.2" aria-hidden="true"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17v.5"/></svg>',
   off: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="8"/></svg>',
   err: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--bad)" stroke-width="2.4" aria-hidden="true"><path d="M12 8v5M12 16.5v.5"/><circle cx="12" cy="12" r="9"/></svg>',
+  list: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg>',
+  chev: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>',
+  back: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>',
+  more: '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>',
+  next: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 19V8M7 12l5-5 5 5M5 4h14"/></svg>',
+  skip: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 5l10 7-10 7zM19 5v14"/></svg>',
+  folder: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 7h6l2 2h10v10H3z"/></svg>',
+  retry: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7M3 4v5h5"/></svg>',
+  info: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8v.5"/></svg>',
+  dl: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg>',
   clock: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
 };
 
@@ -366,6 +401,7 @@ async function pollLoop() {
     const finished = Object.keys(r.tasks).filter(k => S.tasks[k]?.running && !r.tasks[k].running);
     S.tasks = r.tasks;
     renderQueue();
+    if (OV.id != null) { renderItems(); if (Date.now() - OV.last > 700) refreshItems(); }
     if (wasChecking !== S.checking) renderChip();
     if (finished.length) {
       const st = await call("get_state");
@@ -429,12 +465,9 @@ function bindStatic() {
   $("clip-add").onkeydown = e => { if (e.key === "Enter") $("clip-add").click(); };
   $("clip-dismiss").onclick = () => hideClip($("clip").dataset.url);
   $("queue").addEventListener("click", onQueueClick);
-  $("queue").addEventListener("toggle", ev => {
-    const d = ev.target; if (!d.matches || !d.matches("details.pl")) return;
-    const id = +d.dataset.pl; d.open ? plOpen.add(id) : plOpen.delete(id);
-  }, true);
   window.addEventListener("focus", checkClipboard);
   document.addEventListener("keydown", e => {
+    if (e.key === "Escape" && !S.modal && OV.id != null) { if (OV.menu) { OV.menu = null; renderMenu(); } else closeItems(); return; }
     if (e.key === "Escape" && S.modal) { if (S.confirm) { S.confirm = null; renderModal(); } else closeModal(); }
   });
   checkClipboard();
@@ -688,38 +721,159 @@ async function onAction(b) {
 /* ------------------------------------------------------------------ */
 const cardCache = new Map();
 
-const plOpen = new Set();
-const PL_LABEL = {done: "saved", active: "downloading", failed: "failed", pending: "waiting"};
-function plCounts(j) {
-  const c = {done: 0, failed: 0, active: 0, pending: 0};
-  for (const it of j.items || []) c[it[1]]++;
-  return c;
+function plTotal(j) { const c = j.counts; return c ? c.done + c.failed + c.active + c.pending + c.paused + c.skipped : 0; }
+function plBtn(j) {
+  if (!j.playlist || !plTotal(j)) return "";
+  return `<button class="btn plbtn" data-job="${j.id}" data-act="items">${ICON.list}Items <span class="muted">${plTotal(j)}</span>${ICON.chev}</button>`;
 }
-function plList(j) {
-  if (!j.playlist || !(j.items || []).length) return "";
-  const c = plCounts(j), total = j.items.length;
-  const bits = [`${c.done}/${total} saved`, c.failed ? `<span style="color:var(--bad-text)">${c.failed} failed</span>` : ""].filter(Boolean).join(" · ");
-  const rows = j.items.map(([i, st, t]) => `<div class="pl-row ${st}"><span class="n">${i}</span><span class="t" title="${esc(t || "")}">${esc(t || "Item " + i)}</span><span class="st">${PL_LABEL[st] || st}</span></div>`).join("");
-  return `<details class="pl" data-pl="${j.id}" ${plOpen.has(j.id) ? "open" : ""}><summary>Items · ${bits}</summary><div class="pl-list">${rows}</div></details>`;
+const tagLabel = (j) => j.tag === "Best" ? "Max quality" : j.tag;
+
+/* ---- items overlay ---- */
+const OV = {id: null, filter: "all", q: "", data: null, rows: new Map(), reason: new Set(), menu: null, last: 0};
+const FILTERS = [["all", "All"], ["downloading", "Downloading"], ["pending", "Waiting"], ["done", "Saved"], ["failed", "Failed"], ["skipped", "Skipped"]];
+const inFilter = (f, st) => f === "all" || (f === "downloading" ? st === "active" || st === "paused" : st === f);
+
+function ring(st, p) {
+  const R = 9.5, C = 2 * Math.PI * R, arc = (v, col) => `<circle cx="13" cy="13" r="${R}" fill="none" stroke="${col}" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="${(C * v / 100).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 13 13)"/>`;
+  const base = (col, dash = "") => `<circle cx="13" cy="13" r="${R}" fill="none" stroke="${col}" stroke-width="2.6" ${dash ? `stroke-dasharray="${dash}"` : ""}/>`;
+  const txt = (t, col, sz = 8.5) => `<text x="13" y="16" text-anchor="middle" font-size="${sz}" font-weight="600" fill="${col}" font-family="var(--mono)">${t}</text>`;
+  let inner;
+  if (st === "active") inner = base("#2E3138") + arc(Math.max(p, 3), "var(--gold)") + txt(Math.round(p), "var(--gold-hi)");
+  else if (st === "paused") inner = base("#2E3138") + arc(Math.max(p, 3), "#6B7280") + `<path d="M11 9.5v7M15 9.5v7" stroke="var(--muted)" stroke-width="2" stroke-linecap="round"/>`;
+  else if (st === "done") inner = base("var(--good)") + `<path d="M8.5 13.2l3.2 3.2 5.8-6.4" fill="none" stroke="var(--good)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>`;
+  else if (st === "failed") inner = base("var(--bad)") + txt("!", "var(--bad)", 13);
+  else if (st === "skipped") inner = base("#3A3E47", "2 3") + `<path d="M9.5 13h7" stroke="var(--faint)" stroke-width="2" stroke-linecap="round"/>`;
+  else inner = base("#3A3E47", "2 3.4");
+  return `<svg class="ring" width="26" height="26" viewBox="0 0 26 26" role="img" aria-label="${st}">${inner}</svg>`;
+}
+const ib = (act, icon, label, cls = "") => `<button class="ibtn ${cls}" data-ia="${act}" aria-label="${label}" title="${label}">${icon}</button>`;
+function rowActs(st, hasFile) {
+  const more = ib("more", ICON.more, "More");
+  if (st === "pending") return ib("next", ICON.next, "Download next") + ib("skip", ICON.skip, "Skip item") + more;
+  if (st === "active") return ib("pause", ICON.pause, "Pause item") + ib("cancel", ICON.x, "Cancel item") + more;
+  if (st === "paused") return ib("resume", ICON.play, "Resume item", "gold") + ib("cancel", ICON.x, "Cancel item") + more;
+  if (st === "done") return ib("play", ICON.play, "Play file") + ib("show", ICON.folder, "Show in folder") + more;
+  if (st === "failed") return ib("retry", ICON.retry, "Retry item", "pri") + ib("why", ICON.info, "Why it failed") + more;
+  return ib("unskip", ICON.dl, "Download this item", "gold") + more;   // skipped
+}
+function rowHtml(r, job) {
+  const [i, st, t, p, q, err, tries, hasFile] = r;
+  const why = OV.reason.has(i) && st === "failed"
+    ? `<div class="it-why"><span>${esc(err || "It failed, but yt-dlp gave no reason.")}${tries > 1 ? ` (tried ${tries} times)` : ""}</span>${job?.hint_cookies && job.signin_target?.target ? `<button class="btn" data-ia="signin" data-target="${esc(job.signin_target.target)}">Sign in to ${esc(job.signin_target.label)}</button>` : ""}</div>` : "";
+  return `<div class="it-main"><span class="n">${i}</span>${ring(st, p)}<span class="t" title="${esc(t || "")}">${esc(t || "Item " + i)}</span>${q ? `<span class="tag" title="Saved at ${esc(q)}">${esc(q)}</span>` : ""}<span class="acts">${rowActs(st, hasFile)}</span></div>${why}`;
+}
+function openItems(id) {
+  OV.id = id; OV.filter = "all"; OV.q = ""; OV.data = null; OV.rows.clear(); OV.reason.clear(); OV.menu = null;
+  const ov = $("ov"); ov.classList.remove("hidden");
+  ov.innerHTML = `<div class="ov-head"><button class="btn" id="ov-back">${ICON.back}Queue</button><div class="ov-title ellipsis" id="ov-title"></div><span id="ov-tags" class="row"></span></div>
+    <div class="ov-sum" id="ov-sum"></div>
+    <div class="ov-tools"><span class="row wrap" id="ov-pills"></span><div class="grow"></div><input id="ov-q" class="input" style="height:28px;width:200px;font-size:12px" placeholder="Search items…" autocomplete="off" spellcheck="false"></div>
+    <div class="ov-list" id="ov-list"></div>`;
+  $("ov-back").onclick = closeItems;
+  $("ov-q").oninput = (e) => { OV.q = e.target.value.trim().toLowerCase(); renderItems(); };
+  $("ov-pills").onclick = (e) => { const b = e.target.closest("[data-f]"); if (b) { OV.filter = b.dataset.f; renderItems(); } };
+  $("ov-list").onclick = onItemClick;
+  ov.onclick = (e) => { if (OV.menu && !e.target.closest(".menu") && !e.target.closest('[data-ia="more"]')) { OV.menu = null; renderMenu(); } };
+  renderItems();
+  refreshItems();
+}
+function closeItems() { OV.id = null; $("ov").classList.add("hidden"); $("ov").innerHTML = ""; OV.rows.clear(); }
+async function refreshItems() {
+  if (OV.id == null) return;
+  const id = OV.id, r = await call("get_job_items", id);
+  if (OV.id !== id) return;
+  if (!r || !r.ok) { closeItems(); return; }
+  OV.data = r; OV.last = Date.now(); renderItems();
+}
+function renderItems() {
+  if (OV.id == null || !$("ov-list")) return;
+  const job = S.jobs.find(j => j.id === OV.id), d = OV.data;
+  if (!job) { closeItems(); return; }
+  $("ov-title").textContent = job.title || job.url;
+  $("ov-title").title = job.title || job.url;
+  $("ov-tags").innerHTML = `<span class="tag">Playlist</span><span class="tag">${esc(tagLabel(job))}</span><span class="tag">${plTotal(job)} items</span>`;
+  const c = job.counts || {done: 0, failed: 0, active: 0, pending: 0, paused: 0, skipped: 0};
+  const wanted = plTotal(job) - c.skipped;
+  $("ov-sum").innerHTML = `<span style="color:var(--gold-hi)">${c.done} of ${wanted} saved</span>${c.active ? `<span>${c.active} downloading</span>` : ""}${c.failed ? `<span style="color:var(--bad-text)">${c.failed} failed</span>` : ""}${job.speed ? `<span>${esc(job.speed)}</span>` : ""}${job.eta ? `<span>ETA ${esc(job.eta)}</span>` : ""}${job.pool_note ? `<span style="color:var(--bad-text)">${esc(job.pool_note)}</span>` : ""}<div class="bar ${job.state === "paused" ? "idle" : ""}"><div style="width:${job.overall}%"></div></div>`;
+  const counts = {all: plTotal(job), downloading: c.active + c.paused, pending: c.pending, done: c.done, failed: c.failed, skipped: c.skipped};
+  $("ov-pills").innerHTML = FILTERS.filter(([k]) => k !== "skipped" || counts.skipped).map(([k, l]) =>
+    `<button class="fpill ${OV.filter === k ? "on" : ""}" data-f="${k}">${l}<b>${counts[k]}</b></button>`).join("");
+  const list = $("ov-list");
+  if (!d) { if (!list.firstChild) list.innerHTML = `<div class="ov-empty">Loading items…</div>`; return; }
+  list.querySelector(".ov-empty")?.remove();
+  const rows = d.items.filter(r => inFilter(OV.filter, r[1]) && (!OV.q || (r[2] || "").toLowerCase().includes(OV.q) || String(r[0]) === OV.q));
+  const keep = new Set(rows.map(r => r[0]));
+  for (const [k, el] of OV.rows) if (!keep.has(k)) { el.remove(); OV.rows.delete(k); }
+  let prev = null;
+  for (const r of rows) {
+    let el = OV.rows.get(r[0]);
+    if (!el) { el = document.createElement("div"); OV.rows.set(r[0], el); el.dataset.i = r[0]; }
+    const html = rowHtml(r, job);
+    if (el._h !== html) { el.innerHTML = html; el._h = html; }
+    el.className = `it s-${r[1]}${r[1] === "active" || r[1] === "failed" ? " always" : ""}`;
+    const want = prev ? prev.nextSibling : list.firstChild;
+    if (el !== want) list.insertBefore(el, want);
+    prev = el;
+  }
+  if (!rows.length) { if (!list.querySelector(".ov-empty")) list.insertAdjacentHTML("beforeend", `<div class="ov-empty">${OV.q || OV.filter !== "all" ? "No items match." : "No items yet."}</div>`); }
+  else list.querySelector(".ov-empty")?.remove();
+  renderMenu();
+}
+function renderMenu() {
+  $("ov").querySelector(".menu")?.remove();
+  if (!OV.menu || !OV.data) return;
+  const r = OV.data.items.find(x => x[0] === OV.menu.i), btn = $("ov-list").querySelector(`[data-i="${OV.menu.i}"] [data-ia="more"]`);
+  if (!r || !btn) { OV.menu = null; return; }
+  const items = [["copy_url", ICON.copy, "Copy link"]];
+  if (r[1] === "done") items.push(["redownload", ICON.retry, "Re-download"]);
+  if (r[1] === "failed") items.push(["copy_error", ICON.copy, "Copy error text"]);
+  if (r[1] !== "active") items.push(["remove", ICON.x, "Remove from list"]);
+  const ob = $("ov").getBoundingClientRect(), bb = btn.getBoundingClientRect();
+  const m = document.createElement("div");
+  m.className = "menu";
+  m.style.right = Math.max(8, ob.right - bb.right) + "px";
+  const top = bb.bottom - ob.top + 4;
+  m.style.top = (top + 150 > ob.height ? Math.max(8, bb.top - ob.top - 4 - items.length * 30 - 10) : top) + "px";
+  m.innerHTML = items.map(([a, ic, l]) => `<button data-ma="${a}">${ic}${l}</button>`).join("");
+  m.onclick = async (e) => {
+    const b = e.target.closest("[data-ma]"); if (!b) return;
+    const i = OV.menu.i; OV.menu = null; m.remove();
+    await itemDo(i, b.dataset.ma);
+  };
+  $("ov").appendChild(m);
+}
+async function itemDo(i, act) {
+  const r = await call("item_action", OV.id, i, act);
+  if (act === "copy_url" || act === "copy_error") { if (r?.ok) toast(act === "copy_url" ? "Link copied" : "Error text copied"); }
+  else if (r && !r.ok && r.error) toast(r.error, true);
+  refreshItems();
+}
+async function onItemClick(e) {
+  const b = e.target.closest("[data-ia]"); if (!b) return;
+  const row = b.closest("[data-i]"), i = +row.dataset.i, a = b.dataset.ia;
+  if (a === "more") { OV.menu = OV.menu?.i === i ? null : {i}; renderMenu(); return; }
+  if (a === "why") { OV.reason.has(i) ? OV.reason.delete(i) : OV.reason.add(i); row._h = ""; renderItems(); return; }
+  if (a === "signin") { const r = await call("sign_in", b.dataset.target, OV.id); if (r && !r.ok) toast(r.error, true); return; }
+  await itemDo(i, a);
 }
 
 function jobCard(j) {
   const title = esc(j.title || j.url);
-  const tag = `<span class="tag">${esc(j.playlist ? "Playlist · " + j.tag : j.tag)}</span>`;
+  const tag = `<span class="tag">${esc(j.playlist ? "Playlist · " + tagLabel(j) : j.tag)}</span>`;
   const btn = (action, label, cls = "") => `<button class="btn ${cls}" data-job="${j.id}" data-act="${action}">${label}</button>`;
   const ibtn = (action, icon, label) => `<button class="btn icon-btn" data-job="${j.id}" data-act="${action}" aria-label="${label}" title="${label}">${icon}</button>`;
   const item = j.playlist_total ? `Item ${j.playlist_current}/${j.playlist_total}` : "";
 
   if (j.state === "downloading" || j.state === "resolving") {
-    const plBar = j.playlist && (j.items || []).length > 0 && j.state === "downloading";
+    const plBar = j.playlist && plTotal(j) > 0 && j.state === "downloading";
     const indet = j.state === "resolving" || (j.percent === 0 && !j.size);
-    const lead = j.state === "resolving" ? "Fetching info…" : j.status === "Processing" ? "Processing…" : `${j.status} ${j.percent ? j.percent.toFixed(1) + "%" : ""}`;
+    const lead = j.state === "resolving" ? "Fetching info…" : j.status === "Processing" ? "Processing…" : j.parallel ? j.status : `${j.status} ${j.percent ? j.percent.toFixed(1) + "%" : ""}`;
     return `<article class="job active">
       <div class="row"><span class="job-title grow ellipsis" title="${title}">${title}</span>${tag}
         ${j.state === "downloading" ? ibtn("pause", ICON.pause, "Pause") : ""}${ibtn("cancel", ICON.x, "Cancel")}</div>
       <div class="bar ${(indet && !plBar) || j.status === "Processing" && !plBar ? "indet" : ""}"><div style="width:${plBar ? j.overall : j.percent}%"></div></div>
-      <div class="job-meta"><span class="lead">${esc(lead)}</span>${item ? `<span>${item}</span>` : ""}${plBar ? `<span>${j.overall.toFixed(0)}% of playlist</span>` : ""}${j.size ? `<span>of ${esc(j.size)}</span>` : ""}${j.speed ? `<span>${esc(j.speed)}</span>` : ""}${j.eta ? `<span>ETA ${esc(j.eta)}</span>` : ""}</div>
-      ${plList(j)}
+      <div class="job-meta"><span class="lead">${esc(lead)}</span>${plBar ? "" : item ? `<span>${item}</span>` : ""}${plBar ? `<span>${j.overall.toFixed(0)}% of playlist</span>` : ""}${j.pool_note ? `<span style="color:var(--bad-text)">${esc(j.pool_note)}</span>` : ""}${j.size ? `<span>of ${esc(j.size)}</span>` : ""}${j.speed ? `<span>${esc(j.speed)}</span>` : ""}${j.eta ? `<span>ETA ${esc(j.eta)}</span>` : ""}</div>
+      ${plBtn(j)}
     </article>`;
   }
   if (j.state === "queued") {
@@ -730,14 +884,14 @@ function jobCard(j) {
       <div class="row"><span class="job-title grow ellipsis" title="${title}">${title}</span>${tag}${btn("resume", ICON.play + "Resume")}${ibtn("cancel", ICON.x, "Cancel")}</div>
       ${j.playlist && j.overall ? `<div class="bar idle"><div style="width:${j.overall}%"></div></div>` : j.percent ? `<div class="bar idle"><div style="width:${j.percent}%"></div></div>` : ""}
       <div class="job-meta"><span>Paused${j.playlist && j.overall ? " at " + j.overall.toFixed(0) + "% of playlist" : j.percent ? " at " + j.percent.toFixed(0) + "%" : ""}</span>${item ? `<span>${item}</span>` : ""}${j.size ? `<span>${esc(j.size)}</span>` : ""}</div>
-      ${plList(j)}
+      ${plBtn(j)}
     </article>`;
   }
   if (j.state === "done") {
     const meta = j.already_downloaded ? "Already downloaded" : ["Done", j.tag, j.final_size].filter(Boolean).join(" · ");
     return `<article class="job"><div class="row">${ICON.ok}
       <div class="grow" style="min-width:0"><div class="job-title ellipsis" title="${title}">${title}</div><div class="small muted">${esc(meta)}</div></div>
-      ${ibtn("copy_url", ICON.copy, "Copy link")}${btn("open", j.has_file ? "Show in folder" : "Open folder")}${ibtn("remove", ICON.x, "Remove from list")}</div>${plList(j)}</article>`;
+      ${ibtn("copy_url", ICON.copy, "Copy link")}${btn("open", j.has_file ? "Show in folder" : "Open folder")}${ibtn("remove", ICON.x, "Remove from list")}</div>${plBtn(j)}</article>`;
   }
   if (j.state === "error") {
     return `<article class="job error"><div class="row">${ICON.err}
@@ -746,7 +900,7 @@ function jobCard(j) {
       ${["Solver missing", "ffmpeg missing"].includes(j.status) ? btn("check", "Fix it…", "bad") : ""}
       ${j.hint_cookies ? (j.signin_target?.target
           ? `<button class="btn bad" data-job="${j.id}" data-act="signin" data-target="${esc(j.signin_target.target)}">Sign in to ${esc(j.signin_target.label)}</button>`
-          : btn("cookies", "Cookies…", "bad")) : ""}${btn("retry", "Retry", "bad")}${ibtn("copy_url", ICON.copy, "Copy link")}${ibtn("remove", ICON.x, "Remove from list")}</div>${plList(j)}</article>`;
+          : btn("cookies", "Cookies…", "bad")) : ""}${btn("retry", "Retry", "bad")}${ibtn("copy_url", ICON.copy, "Copy link")}${ibtn("remove", ICON.x, "Remove from list")}</div>${plBtn(j)}</article>`;
   }
   // cancelled
   return `<article class="job"><div class="row" style="color:var(--muted)">${ICON.off}<span class="grow ellipsis" title="${title}">${title}</span><span class="small">Cancelled</span>${btn("retry", "Retry")}${ibtn("remove", ICON.x, "Remove from list")}</div></article>`;
@@ -781,10 +935,7 @@ function renderQueue() {
     if (!el) { el = document.createElement("div"); el.dataset.id = id; }
     if (cardCache.get(id) !== html) {
       // keep the element if only the bar width changed, to avoid hover flicker
-      const keep = el.querySelector(".pl-list")?.scrollTop || 0;
       el.innerHTML = html; cardCache.set(id, html);
-      const nl = el.querySelector(".pl-list");
-      if (nl && keep) nl.scrollTop = keep;
     }
     const want = prev ? prev.nextSibling : q.firstChild;
     if (el !== want) q.insertBefore(el, want);
@@ -796,6 +947,7 @@ async function onQueueClick(e) {
   const b = e.target.closest("[data-act]");
   if (!b) return;
   const id = +b.dataset.job, act = b.dataset.act;
+  if (act === "items") { openItems(id); return; }
   if (act === "cookies") { S.section = "cookies"; openModal("settings"); return; }
   if (act === "check") { openModal("check"); return; }
   if (act === "signin") { const r = await call("sign_in", b.dataset.target, id); if (r && !r.ok) toast(r.error, true); return; }

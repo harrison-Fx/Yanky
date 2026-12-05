@@ -172,6 +172,53 @@ def t_cancel_pause():
     check(any(f.endswith(".mp4") for f in c2.files()), "finished items are NOT deleted by a cancel")
 
 
+def t_items():
+    print("9. per-item buttons: next, skip, pause, resume, retry, redownload")
+    plan = {i: ["ok"] for i in range(1, 9)}
+    plan[4] = ["hang", "ok"]
+    c = Case("items", plan, n=8, workers=1)
+    c.job.state = "queued"
+    c.api._job_queue.put(c.job)
+    t0 = time.time()
+    while time.time() - t0 < 20 and not (c.job.items[4]["s"] == "active" and (c.job.items[4].get("p") or 0) > 0):
+        time.sleep(0.05)
+    check(c.job.items[4]["s"] == "active", "item 4 is running (the one that hangs)")
+    check(c.api.item_action(c.job.id, 8, "next")["ok"], "'Download next' on item 8")
+    check(c.api.item_action(c.job.id, 7, "skip")["ok"], "'Skip' on item 7")
+    check(c.api.item_action(c.job.id, 4, "pause")["ok"], "'Pause' on the running item 4")
+    t0 = time.time()
+    while c.job.state not in ("paused", "error", "done") and time.time() - t0 < 30:
+        time.sleep(0.05)
+    check(c.job.state == "paused", f"job ends paused because item 4 is paused (state={c.job.state})")
+    order = [l for l in open(os.path.join(c.fake, "calls.log")).read().split() if l]
+    seq = [int(u[-3:]) for u in order]
+    check(seq.index(8) < seq.index(5), f"item 8 ran before item 5 ({seq})")
+    check(7 not in seq, "the skipped item 7 was never fetched")
+    check(c.job.items[4]["s"] == "paused" and c.job.items[7]["s"] == "skipped", "states: 4 paused, 7 skipped")
+    check(any(f.endswith(".part") for f in c.files()), "the paused item keeps its partial file")
+    c.set_plan({i: ["ok"] for i in range(1, 9)})
+    check(c.api.item_action(c.job.id, 4, "resume")["ok"], "'Resume' on item 4 re-queues the playlist")
+    t0 = time.time()
+    while c.job.state not in ("done", "error") and time.time() - t0 < 30:
+        time.sleep(0.05)
+    check(c.job.state == "done" and "1 skipped" in c.job.status, f"done, with the skip noted ({c.job.state}, {c.job.status})")
+    check(c.job.overall_percent() == 100.0, "progress counts only the items that were wanted")
+    n7 = c.calls(7)
+    check(c.api.item_action(c.job.id, 7, "unskip")["ok"], "'Download' on the skipped item")
+    while c.job.state not in ("done", "error") and time.time() - t0 < 60:
+        time.sleep(0.05)
+    check(c.job.state == "done" and c.calls(7) == n7 + 1 and c.job.items[7]["s"] == "done", "skipped item can still be fetched later")
+    n2 = c.calls(2)
+    c.api.item_action(c.job.id, 2, "redownload")
+    t0 = time.time()
+    time.sleep(0.2)
+    while c.job.state not in ("done", "error") and time.time() - t0 < 30:
+        time.sleep(0.05)
+    check(c.calls(2) == n2 + 1, "'Re-download' runs item 2 once more")
+    rows = c.api.get_job_items(c.job.id)["items"]
+    check(len(rows) == 8 and rows[0][1] == "done" and rows[0][7] is True, "overlay rows carry state and 'has file'")
+
+
 def t_persist():
     print("7. restart: only unfinished items are queued again")
     c = Case("persist", {3: ["perm"]}, n=6)
@@ -204,7 +251,7 @@ def t_scale():
 
 if __name__ == "__main__":
     only = sys.argv[1:]
-    for fn in (t_happy, t_rate, t_net, t_auth, t_cancel_pause, t_persist, t_scale):
+    for fn in (t_happy, t_rate, t_net, t_auth, t_cancel_pause, t_items, t_persist, t_scale):
         if only and fn.__name__[2:] not in only:
             continue
         try:

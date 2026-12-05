@@ -553,6 +553,7 @@ class _Pool:
         self.auth_streak = 0
         self.ok_streak = 0
         self.offline = False
+        self.active: dict[int, subprocess.Popen] = {}
         self.durations: list[float] = []
 
     def stop(self, kind: str, reason: str) -> None:
@@ -964,16 +965,16 @@ class DownloadJob:
 
     # ---- playlist tracker -------------------------------------------------
     def item_counts(self) -> dict:
-        c = {"done": 0, "failed": 0, "active": 0, "pending": 0}
+        c = {"done": 0, "failed": 0, "active": 0, "pending": 0, "paused": 0, "skipped": 0}
         for it in self.items.values():
             c[it["s"]] = c.get(it["s"], 0) + 1
         return c
 
     def overall_percent(self) -> float:
-        total = self.playlist_total or len(self.items)
-        if not total:
-            return self.percent
         c = self.item_counts()
+        total = (self.playlist_total or len(self.items)) - c["skipped"]
+        if total <= 0:
+            return 100.0 if c["skipped"] else self.percent
         if self.item_urls:   # parallel: every running item adds its own share
             part = sum((it.get("p") or 0.0) / 100.0 for it in self.items.values() if it["s"] == "active")
         else:
@@ -1005,9 +1006,9 @@ class DownloadJob:
 
     def reset_items_for_retry(self) -> None:
         for it in self.items.values():
-            if it["s"] != "done":
+            if it["s"] not in ("done", "skipped"):
                 it["s"] = "pending"
-                for k in ("p", "e", "n", "sp"):
+                for k in ("p", "e", "n", "sp", "ctl", "force"):
                     it.pop(k, None)
         self._cur_item = 0
 
@@ -1034,7 +1035,6 @@ class DownloadJob:
             "speed": self.speed, "eta": self.eta, "tag": self.tag, "playlist": self.playlist,
             "playlist_current": self.playlist_current, "playlist_total": self.playlist_total,
             "overall": round(self.overall_percent(), 1) if self.playlist else 0,
-            "items": [[i, it["s"], it["t"]] for i, it in sorted(self.items.items())] if self.playlist else [],
             "counts": self.item_counts() if self.playlist else None,
             "parallel": bool(self.item_urls),
             "pool_note": self.pool_note,
@@ -1737,7 +1737,7 @@ class Api:
                 "playlist": j.playlist, "title": j.title, "state": j.state,
                 "percent": j.percent, "final_path": j.final_path,
                 "already_downloaded": j.already_downloaded,
-                "items": {str(i): [it["s"], it["t"], it.get("q", "")] for i, it in j.items.items()},
+                "items": {str(i): [it["s"], it["t"], it.get("q", ""), it.get("f", "")] for i, it in j.items.items()},
                 "item_urls": {str(i): u for i, u in j.item_urls.items()},
                 "playlist_total": j.playlist_total,
             } for j in self._jobs.values()]
@@ -1788,9 +1788,11 @@ class Api:
             job.playlist_total     = item.get("playlist_total", 0)
             for k, v in (item.get("items") or {}).items():
                 try:
-                    job.items[int(k)] = {"s": "done" if v[0] == "done" else "pending", "t": v[1]}
+                    job.items[int(k)] = {"s": v[0] if v[0] in ("done", "skipped") else "pending", "t": v[1]}
                     if len(v) > 2 and v[2]:
                         job.items[int(k)]["q"] = v[2]
+                    if len(v) > 3 and v[3]:
+                        job.items[int(k)]["f"] = v[3]
                 except (ValueError, IndexError, TypeError):
                     pass
             for k, u in (item.get("item_urls") or {}).items():
@@ -2892,7 +2894,7 @@ class Api:
 
     def _pool_progress(self, job: DownloadJob, pool: _Pool) -> None:
         c = job.item_counts()
-        total = job.playlist_total or len(job.items)
+        total = (job.playlist_total or len(job.items)) - c["skipped"]
         job.playlist_current = c["done"]
         job.percent = job.overall_percent()
         bps = sum(it.get("sp", 0.0) for it in job.items.values() if it["s"] == "active")
@@ -2912,6 +2914,9 @@ class Api:
         for i, it in job.items.items():
             if it["s"] != "done" and i not in job.item_urls:
                 it["s"], it["e"] = "failed", "No link for this entry"
+        for it in job.items.values():
+            if it["s"] == "paused":      # resuming the playlist resumes items paused one by one
+                it["s"] = "pending"
         todo = [i for i in sorted(job.items) if job.items[i]["s"] in ("pending", "active") and i in job.item_urls]
         for i in todo:
             job.items[i]["s"] = "pending"
@@ -2951,15 +2956,19 @@ class Api:
         elif job.pause_requested:
             job.state, job.status = "paused", "Paused"
             self._job_log(job, "Paused")
-        elif c["done"] == len(job.items) and job.items:
-            job.state, job.status, job.percent = "done", "Done", 100.0
+        elif c["paused"] and not c["failed"] and not pool.stop_reason:
+            job.state, job.status = "paused", f"{c['paused']} item(s) paused"
+            self._job_log(job, job.status)
+        elif job.items and c["done"] + c["skipped"] == len(job.items):
+            job.state, job.percent = "done", 100.0
+            job.status = "Done" + (f" · {c['skipped']} skipped" if c["skipped"] else "")
             job.final_path = job.last_file
             job.final_size = _fmt_size(job.bytes_done) if job.bytes_done else ""
             self._job_log(job, f"Done: {job.title} ({c['done']} items)")
             self._notify("Download complete", job.title or job.url)
         else:
             job.state = "error"
-            left = len(job.items) - c["done"]
+            left = len(job.items) - c["done"] - c["skipped"]
             if pool.stop_kind == "auth":
                 job.hint_label, job.hint_cookies = "Sign-in needed", True
                 job.hint_text = ("The site asked these items to sign in. Sign in (Settings → Cookies), "
@@ -3022,6 +3031,8 @@ class Api:
                             ffmpeg_location=self._settings.get("ffmpeg_location", ""),
                             extra_args=self._js_runtime()["args"], item=(idx, pad),
                             item_url=job.item_urls[idx], cookies_path=cookie_path)
+        if it.get("force"):
+            cmd.insert(cmd.index("--newline"), "--force-overwrites")
         try:
             proc = subprocess.Popen(
                 cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8",
@@ -3034,6 +3045,7 @@ class Api:
         res["started"] = True
         with job.procs_lock:
             job.procs.add(proc)
+        pool.active[idx] = proc
         try:
             for line in proc.stdout:
                 line = line.rstrip("\n")
@@ -3066,6 +3078,7 @@ class Api:
             proc.wait()
             res["rc"] = proc.returncode
         finally:
+            pool.active.pop(idx, None)
             with job.procs_lock:
                 job.procs.discard(proc)
         return res
@@ -3104,6 +3117,8 @@ class Api:
         started = time.time()
         tries = 0
         net_wait = 0.0
+        if it["s"] in ("skipped", "paused", "done"):   # changed by the user after it was picked
+            return
         while True:
             if self._stopping(job, pool):
                 it["s"], it["p"], it["sp"] = "pending", 0.0, 0.0
@@ -3119,9 +3134,19 @@ class Api:
                 return
 
             path = self._item_file(job, idx, pad, res) if res["rc"] == 0 else None
+            ctl = it.pop("ctl", None)
+            if ctl and not path:                     # the user paused / skipped just this item
+                if ctl == "skip":
+                    self._remove_partials(res)
+                it["s"], it["sp"] = ("skipped", 0.0) if ctl == "skip" else ("paused", 0.0)
+                if ctl == "skip":
+                    it["p"] = 0.0
+                return
             if res["rc"] == 0 and path:
                 it["s"], it["p"] = "done", 100.0
                 it.pop("e", None)
+                it.pop("force", None)
+                it["f"] = path
                 job.last_file = path
                 try:
                     job.bytes_done += os.path.getsize(path)
@@ -3227,6 +3252,106 @@ class Api:
         if job.audio_only:
             it["ac"], it["ab"] = acodec, abr
 
+    def item_action(self, job_id: int, idx: int, action: str) -> dict:
+        """Per-item buttons of the items overlay. Everything here touches ONE item; the rest of
+        the playlist keeps going."""
+        with self._lock:
+            job = self._jobs.get(int(job_id))
+        idx = int(idx)
+        it = job.items.get(idx) if job else None
+        if not job or it is None:
+            return {"ok": False, "error": "No such item"}
+        pool = job._pool if job.state == "downloading" else None
+        url = job.item_urls.get(idx, "")
+
+        def unqueue() -> None:
+            if pool:
+                with pool.lock:
+                    try:
+                        pool.todo.remove(idx)
+                    except ValueError:
+                        pass
+
+        def enqueue(front: bool = True) -> None:
+            for k in ("p", "e", "n", "sp", "ctl"):
+                it.pop(k, None)
+            it["s"] = "pending"
+            if pool and not self._stopping(job, pool):
+                with pool.lock:
+                    if idx not in pool.todo:
+                        (pool.todo.appendleft if front else pool.todo.append)(idx)
+            elif job.state in ("error", "paused", "done", "cancelled") and job.item_urls:
+                job.cancel_requested = job.pause_requested = False
+                job.state, job.status = "queued", "Queued"
+                job.hint_label = job.hint_text = ""
+                job.hint_cookies = False
+                self._job_queue.put(job)
+
+        if action == "copy_url":
+            return {"ok": _write_clipboard_text(url)}
+        if action == "copy_error":
+            return {"ok": _write_clipboard_text(it.get("e", "") or "")}
+        if action in ("play", "show"):
+            path = it.get("f", "")
+            if not path or not os.path.exists(path):
+                return {"ok": False, "error": "That file isn't there any more."}
+            try:
+                if action == "play":
+                    if os.name == "nt":
+                        os.startfile(path)
+                    else:
+                        subprocess.Popen(["open" if sys.platform == "darwin" else "xdg-open", path])
+                elif os.name == "nt":
+                    subprocess.Popen(["explorer", "/select,", path])
+                else:
+                    subprocess.Popen(["open" if sys.platform == "darwin" else "xdg-open", os.path.dirname(path)])
+                return {"ok": True}
+            except Exception as e:
+                return {"ok": False, "error": str(e)}
+        state = it["s"]
+        if action == "next" and state == "pending":
+            unqueue()
+            if pool:
+                with pool.lock:
+                    pool.todo.appendleft(idx)
+        elif action in ("skip", "cancel"):
+            if state == "active":
+                it["ctl"] = "skip"
+                pr = pool.active.get(idx) if pool else None
+                if pr and pr.poll() is None:
+                    pr.terminate()
+            elif state in ("pending", "paused", "failed"):
+                unqueue()
+                it["s"] = "skipped"
+                it.pop("e", None)
+        elif action == "pause":
+            if state == "active":
+                it["ctl"] = "pause"
+                pr = pool.active.get(idx) if pool else None
+                if pr and pr.poll() is None:
+                    pr.terminate()
+            elif state == "pending":
+                unqueue()
+                it["s"] = "paused"
+        elif action in ("resume", "retry", "unskip") and state in ("paused", "failed", "skipped", "pending"):
+            enqueue()
+        elif action == "redownload" and state == "done":
+            it["force"] = True
+            it.pop("q", None)
+            enqueue()
+        elif action == "remove":
+            if state == "active":
+                return {"ok": False, "error": "Cancel it first."}
+            unqueue()
+            job.items.pop(idx, None)
+            job.item_urls.pop(idx, None)
+            job.playlist_total = len(job.items)
+        else:
+            return {"ok": False, "error": f"Can't {action} an item that is {state}."}
+        self._pool_progress(job, pool) if pool else None
+        self._save_queue_soon()
+        return {"ok": True}
+
     def get_job_items(self, job_id: int) -> dict:
         """Everything the items overlay needs for one playlist: [index, state, title, percent,
         quality chip, error, tries] per item, plus the counts."""
@@ -3235,7 +3360,7 @@ class Api:
         if not job:
             return {"ok": False}
         rows = [[i, it["s"], it.get("t"), round(it.get("p") or 0.0, 1), it.get("q", ""),
-                 it.get("e", ""), it.get("n", 0)] for i, it in sorted(job.items.items())]
+                 it.get("e", ""), it.get("n", 0), bool(it.get("f"))] for i, it in sorted(job.items.items())]
         return {"ok": True, "items": rows, "counts": job.item_counts(), "total": job.playlist_total,
                 "state": job.state, "note": job.pool_note}
 
