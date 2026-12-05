@@ -1,6 +1,6 @@
 """Headless tests for the parallel playlist engine. Run: python tests/test_pool.py
 Uses tests/fake_ytdlp.py instead of yt-dlp, so no network and no real downloads."""
-import importlib.util, json, os, shutil, sys, tempfile, threading, time
+import importlib.util, types, json, os, shutil, sys, tempfile, threading, time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -255,6 +255,49 @@ def t_audio():
     check(c.api.toggle_quick_part("mode")["settings"]["quick_parts"] == ["quality", "audio_format", "playlist"], "quick parts can be hidden")
 
 
+def t_review():
+    print("11. review first: unticked items are skipped, preview, per-download options")
+    plan = {i: ["ok"] for i in range(1, 7)}
+    c = Case("review", plan, n=6, workers=2)
+    c.job.skip_indexes = {2, 3, 6}
+    c.job.apply_skips()          # the resolve step does this once the entries are known
+    c.api._job_queue.put(c.job)
+    t0 = time.time()
+    while c.job.state not in ("done", "error") and time.time() - t0 < 30:
+        time.sleep(0.05)
+    check(c.job.state == "done", f"job finishes ({c.job.state}, {c.job.status})")
+    check(c.calls(2) == 0 and c.calls(3) == 0 and c.calls(6) == 0, "unticked items were never fetched")
+    check(all(c.calls(i) == 1 for i in (1, 4, 5)), "ticked items were fetched once each")
+    check("3 skipped" in c.job.status, f"status notes the skips ({c.job.status})")
+    mod = c.mod
+    j = types.SimpleNamespace(items={i: {"s": "skipped" if i in (2, 3, 6) else "pending"} for i in range(1, 8)})
+    check(mod._playlist_items_arg(j) == "1,4-5,7", f"--playlist-items string ({mod._playlist_items_arg(j)})")
+    j.items = {i: {"s": "pending"} for i in range(1, 4)}
+    check(mod._playlist_items_arg(j) == "", "nothing skipped -> no flag")
+    api = c.api
+    api._probe_info = lambda url, nopl, cp, flat: {"title": "T", "duration": 60, "formats": [
+        {"vcodec": "avc1", "acodec": "none", "width": 1920, "height": 1080, "filesize": 100},
+        {"vcodec": "avc1", "acodec": "none", "width": 1080, "height": 1920, "filesize": 90},
+        {"vcodec": "none", "acodec": "opus", "filesize": 10}]}
+    r = api.preview_url("https://x.test/v")
+    check(r["ok"] and r["kind"] == "video" and r["heights"] == [1080], f"video preview: heights ({r.get('heights')})")
+    check(r["sizes"]["1080"] == 110, "size estimate adds the audio track")
+    api._probe_info = lambda url, nopl, cp, flat: {"title": "P", "entries": [{"title": "a", "duration": 5}, None, {"title": "c"}]}
+    r = api.preview_url("https://x.test/p")
+    check(r["kind"] == "playlist" and r["count"] == 3 and r["entries"][1][1] == "Item 2", "playlist preview lists every entry")
+    def boom(*a): raise RuntimeError("ERROR: Video unavailable")
+    api._probe_info = boom
+    r = api.preview_url("https://x.test/v")
+    check(not r["ok"] and "unavailable" in r["error"], "a failed lookup gives a readable error")
+    check(not api.preview_url("nope")["ok"], "non-links are rejected")
+    api._probe_info = lambda *a: {}
+    r = api.add_url("https://x.test/v", {"quality": "480p", "audio_only": True, "audio_format": "m4a", "audio_quality": "256", "skip": [2, "x"]})
+    check(r["ok"], "add_url accepts per-download options")
+    j = api._jobs[r["id"]]
+    check(j.audio_only and j.audio_format == "m4a" and j.audio_quality == "256" and j.skip_indexes == set(), "options applied; junk in skip ignored")
+    check(api.set_setting("paste_flow", "review")["ok"] and not api.set_setting("paste_flow", "bad")["ok"], "paste_flow validates")
+
+
 def t_persist():
     print("7. restart: only unfinished items are queued again")
     c = Case("persist", {3: ["perm"]}, n=6)
@@ -287,7 +330,7 @@ def t_scale():
 
 if __name__ == "__main__":
     only = sys.argv[1:]
-    for fn in (t_happy, t_rate, t_net, t_auth, t_cancel_pause, t_items, t_audio, t_persist, t_scale):
+    for fn in (t_happy, t_rate, t_net, t_auth, t_cancel_pause, t_items, t_audio, t_review, t_persist, t_scale):
         if only and fn.__name__[2:] not in only:
             continue
         try:

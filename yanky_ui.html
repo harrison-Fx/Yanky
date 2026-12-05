@@ -148,6 +148,25 @@ main{flex:1;min-height:0;display:flex;gap:14px;padding:14px 18px 18px}
 .menu button:hover{background:#2E3138;color:var(--text)}
 .ov-empty{margin:40px auto;color:var(--muted);text-align:center}
 
+/* --- review first --- */
+.rv{width:600px;max-width:100%;max-height:100%}
+.rv.wide{width:660px}
+.rv-body{padding:16px 18px;display:flex;flex-direction:column;gap:14px;overflow:auto;min-height:0}
+.rv-thumb{width:160px;height:90px;border-radius:8px;background:#2B2F38;object-fit:cover;flex:none}
+.rv-list{border:1px solid var(--line);border-radius:8px;background:var(--sunken);max-height:260px;min-height:120px;overflow:auto}
+.rv-row{display:flex;align-items:center;gap:10px;height:32px;padding:0 10px;border-bottom:1px solid #1E2025;cursor:pointer;color:var(--text2)}
+.rv-row.off{color:#5F646D}
+.rv-row .n{width:28px;font:11px var(--mono);color:var(--faint)}
+.rv-row .t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rv-row .d{font:11px var(--mono);color:var(--faint)}
+.rv-row input{accent-color:var(--gold);width:15px;height:15px;margin:0}
+.pill.na{border-style:dashed;color:#5F646D;text-decoration:line-through}
+.opt{display:flex;gap:10px;padding:10px 12px;border-radius:8px;border:1px solid var(--line);cursor:pointer;align-items:flex-start}
+.opt.on{border-color:var(--gold);background:#231F17}
+.opt input{accent-color:var(--gold);margin-top:3px}
+.opt b{display:block;font-size:13px}
+.opt span{color:var(--muted);font-size:12px;line-height:1.45}
+
 /* --- modals --- */
 .backdrop{position:fixed;inset:0;background:rgba(5,6,8,.72);display:flex;align-items:center;justify-content:center;padding:24px;z-index:10}
 .modal{background:var(--panel);border:1px solid var(--line2);border-radius:12px;display:flex;flex-direction:column;overflow:hidden;max-height:100%;box-shadow:0 20px 60px rgba(0,0,0,.5)}
@@ -275,6 +294,7 @@ body.dragging::after{content:"Drop a cookies.txt to import it, or a link to down
 </main>
 
 <div id="modal-root"></div>
+<div id="review-root"></div>
 <div id="toast" class="toast hidden" role="status"></div>
 
 <script>
@@ -291,7 +311,7 @@ const S = {
   ytdlpStatus: "",
   reqRev: -1, checking: false, firstRun: false,
   settingsRev: -1, signin: null, signinHidden: "", showOther: false, otherSite: "",
-  importPreview: null, imported: {}, lastImport: null, advancedOpen: false,
+  importPreview: null, imported: {}, lastImport: null, advancedOpen: false, review: null,
 };
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -464,12 +484,13 @@ function bindStatic() {
     await call(anyActive ? "pause_all" : "resume_all");
   };
   $("clear-finished").onclick = () => call("clear_finished");
-  $("clip-add").onclick = () => { const u = $("clip").dataset.url; hideClip(u); addUrls([u]); };
+  $("clip-add").onclick = async () => { const u = $("clip").dataset.url; hideClip(u); const err = await addUrls([u]); if (err) toast(err, true); };
   $("clip-add").onkeydown = e => { if (e.key === "Enter") $("clip-add").click(); };
   $("clip-dismiss").onclick = () => hideClip($("clip").dataset.url);
   $("queue").addEventListener("click", onQueueClick);
   window.addEventListener("focus", checkClipboard);
   document.addEventListener("keydown", e => {
+    if (e.key === "Escape" && S.review) { closeReview(); return; }
     if (e.key === "Escape" && !S.modal && OV.id != null) { if (OV.menu) { OV.menu = null; renderMenu(); } else closeItems(); return; }
     if (e.key === "Escape" && S.modal) { if (S.confirm) { S.confirm = null; renderModal(); } else closeModal(); }
   });
@@ -479,7 +500,9 @@ function bindStatic() {
 /* ------------------------------------------------------------------ */
 /* Adding links                                                        */
 /* ------------------------------------------------------------------ */
+const reviewFlow = () => S.settings?.paste_flow === "review";
 async function addUrls(urls) {
+  if (reviewFlow() && urls.length === 1) return await openReview(urls[0]);
   let err = "";
   for (const u of urls) {
     const r = await call("add_url", u);
@@ -494,8 +517,114 @@ async function addFromInput() {
   if (!urls.length) { showUrlError("Paste a link first."); return; }
   const err = await addUrls(urls);
   if (err) showUrlError(err);
-  else { if ($("url").value.trim() === raw) $("url").value = ""; hideClip(urls[0]); }
+  else if (!(reviewFlow() && urls.length === 1)) { if ($("url").value.trim() === raw) $("url").value = ""; hideClip(urls[0]); }
 }
+
+/* ---- Review first ---- */
+async function openReview(url) {
+  const btn = $("add-btn"), label = btn.textContent;
+  btn.disabled = true; btn.textContent = "Looking…";
+  const r = await call("preview_url", url);
+  btn.disabled = false; btn.textContent = label;
+  if (!r) return "Couldn't look that link up.";
+  if (!r.ok) return r.error;
+  const ss = S.session, st = S.settings;
+  const rv = S.review = {info: r, mode: ss.audio_only ? "audio" : "video", quality: ss.quality,
+    aformat: st.audio_format, aquality: st.audio_quality, thumb: st.embed_thumbnail, filter: "", sel: new Set()};
+  if (r.kind === "playlist") r.entries.forEach(e => rv.sel.add(e[0]));
+  else rv.quality = nearestOffered(r.heights, ss.quality);
+  renderReview();
+  return "";
+}
+function offered(h, q) { if (q === "Best") return true; const n = parseInt(q); return h.some(x => x >= n * 0.7 && x <= n); }
+function nearestOffered(heights, q) {
+  if (q === "Best" || !heights.length) return q;
+  if (offered(heights, q)) return q;
+  const n = parseInt(q), below = heights.filter(x => x <= n), pick = below.length ? Math.max(...below) : Math.min(...heights);
+  const hit = S.state.qualities.find(x => x !== "Best" && Math.abs(parseInt(x) - pick) < pick * 0.3 && offered(heights, x));
+  return hit || "Best";
+}
+const fmtDur = (sec) => { sec = Math.round(sec || 0); const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), s = sec % 60;
+  return h ? `${h}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}` : `${m}:${String(s).padStart(2, "0")}`; };
+const fmtLong = (sec) => { const h = Math.floor(sec / 3600), m = Math.round(sec % 3600 / 60); return h ? `${h} h ${m} min` : `${m} min`; };
+const fmtMB = (b) => b >= 1e9 ? (b / 1e9).toFixed(1) + " GB" : Math.round(b / 1e6) + " MB";
+function closeReview() { S.review = null; $("review-root").innerHTML = ""; }
+function renderReview() {
+  const rv = S.review, root = $("review-root");
+  if (!rv) { root.innerHTML = ""; return; }
+  const r = rv.info, st = S.state, s = S.settings, pl = r.kind === "playlist", audio = rv.mode === "audio";
+  const locked = s.always_max || s.always_preferred;
+  const prevList = root.querySelector(".rv-list")?.scrollTop || 0, hadFilter = document.activeElement?.id === "rv-q";
+  const q = rv.filter.toLowerCase();
+  const rows = pl ? r.entries.filter(e => !q || e[1].toLowerCase().includes(q)) : [];
+  const selCount = rv.sel.size, selDur = pl ? r.entries.filter(e => rv.sel.has(e[0])).reduce((a, e) => a + (e[2] || 0), 0) : 0;
+  let head;
+  if (pl) head = `<div><div style="font-size:15px;font-weight:600">${esc(r.title)}</div><div class="small muted" style="margin-top:3px">Playlist · ${r.count} videos${r.total_duration ? " · " + fmtLong(r.total_duration) : ""}</div></div>`;
+  else head = `<div class="row" style="gap:14px;align-items:flex-start">${r.thumb ? `<img class="rv-thumb" src="${esc(r.thumb)}" alt="" referrerpolicy="no-referrer">` : `<div class="rv-thumb"></div>`}
+      <div style="min-width:0"><div style="font-size:15px;font-weight:600;line-height:1.3">${esc(r.title)}</div>
+      <div class="small muted" style="margin-top:4px">${[r.uploader, r.duration ? fmtDur(r.duration) : ""].filter(Boolean).join(" · ")}</div></div></div>`;
+  const list = pl ? `<div class="row small" style="gap:10px"><span style="color:var(--gold-hi);font-weight:600">${selCount} of ${r.count} selected</span>${selDur ? `<span class="muted">${fmtLong(selDur)}</span>` : ""}
+      <div class="grow"></div><a data-rv="all" role="button" tabindex="0" style="cursor:pointer">All</a><a data-rv="none" role="button" tabindex="0" style="cursor:pointer">None</a><a data-rv="invert" role="button" tabindex="0" style="cursor:pointer">Invert</a>
+      <input id="rv-q" class="input" style="height:28px;width:130px;font-size:12px" placeholder="Filter…" value="${esc(rv.filter)}" autocomplete="off" spellcheck="false"></div>
+    <div class="rv-list">${rows.map(e => `<label class="rv-row ${rv.sel.has(e[0]) ? "" : "off"}"><input type="checkbox" data-rvi="${e[0]}" ${rv.sel.has(e[0]) ? "checked" : ""}><span class="n">${String(e[0]).padStart(2, "0")}</span><span class="t" title="${esc(e[1])}">${esc(e[1])}</span><span class="d">${e[2] ? fmtDur(e[2]) : ""}</span></label>`).join("") || `<div class="ov-empty">No items match.</div>`}</div>` : "";
+  const hs = r.heights || [];
+  let opts = `<div class="seg" role="group" aria-label="Download as" style="align-self:flex-start"><button data-rvmode="video" class="${audio ? "" : "on"}">${ICON.film}Video</button><button data-rvmode="audio" class="${audio ? "on" : ""}">${ICON.music}Audio</button></div>`;
+  if (!audio) {
+    opts += `<div class="row wrap" style="gap:6px" role="group" aria-label="Quality">${st.qualities.map(x => {
+        const na = !pl && !offered(hs, x);
+        return `<button class="pill ${rv.quality === x ? "on" : ""} ${na ? "na" : ""}" data-rvq="${x}" ${locked || na ? "disabled" : ""} ${na ? `title="Not offered by this video"` : ""}>${x}</button>`; }).join("")}</div>
+      ${!pl && hs.length ? `<div class="small muted">Offered: ${hs.map(h => h + "p").join(", ")}</div>` : ""}
+      ${locked ? `<div class="small muted">Override: ${s.always_max ? "always max" : "always " + esc(s.preferred_quality)} (Settings → Quality override).</div>` : ""}`;
+  } else {
+    const conv = rv.aformat !== "original";
+    opts += `<div class="row wrap" style="gap:6px">${st.audio_formats.map(([k, l]) => `<button class="pill ${rv.aformat === k ? "on" : ""}" data-rvaf="${k}">${l}</button>`).join("")}</div>
+      ${conv ? `<div class="row wrap" style="gap:6px">${st.audio_qualities.map(x => `<button class="pill ${rv.aquality === x ? "on" : ""}" data-rvaq="${x}">${x === "auto" ? "Auto" : x + "k"}</button>`).join("")}</div>` : ""}
+      <label class="check"><input type="checkbox" id="rv-thumb" ${rv.thumb ? "checked" : ""}>Embed thumbnail</label>`;
+  }
+  const est = !pl && !audio && r.sizes ? r.sizes[String(hs.find(h => rv.quality === "Best" ? true : h >= parseInt(rv.quality) * 0.7 && h <= parseInt(rv.quality)))] : 0;
+  const can = pl ? selCount > 0 : true;
+  root.innerHTML = `<div class="backdrop"><div class="modal rv ${pl ? "wide" : ""}" role="dialog" aria-label="Review before download">
+    <div class="modal-head"><span class="eyebrow grow">Review before download</span><button class="btn icon-btn" data-rv="close" aria-label="Close">${ICON.x}</button></div>
+    <div class="rv-body">${head}${list}<div class="stack" style="gap:10px">${opts}</div>
+      <div class="row small" style="background:var(--card);padding:9px 12px;border-radius:8px;color:var(--text2);gap:10px">${ICON.folder}<span class="grow ellipsis">${esc(s.download_dir)}</span>${est ? `<span class="muted">≈ ${fmtMB(est)}</span>` : ""}</div></div>
+    <div class="modal-foot"><a data-rv="never" role="button" tabindex="0" class="small muted" style="cursor:pointer;text-decoration:underline">Don't ask again</a><div class="grow"></div>
+      <button class="btn big" data-rv="close">Cancel</button><button class="btn big primary" data-rv="go" ${can ? "" : "disabled"}>${pl ? `Download ${selCount}` : "Download"}</button></div>
+  </div></div>`;
+  const nl = root.querySelector(".rv-list"); if (nl) nl.scrollTop = prevList;
+  if (hadFilter) { const f = $("rv-q"); f.focus(); f.setSelectionRange(f.value.length, f.value.length); }
+  root.onclick = async (e) => {
+    const t = e.target.closest("[data-rv],[data-rvmode],[data-rvq],[data-rvaf],[data-rvaq]"); if (!t) return;
+    const d = t.dataset;
+    if (d.rvmode) { rv.mode = d.rvmode; renderReview(); }
+    else if (d.rvq) { rv.quality = d.rvq; renderReview(); }
+    else if (d.rvaf) { rv.aformat = d.rvaf; renderReview(); }
+    else if (d.rvaq) { rv.aquality = d.rvaq; renderReview(); }
+    else if (d.rv === "close") closeReview();
+    else if (d.rv === "all") { r.entries.forEach(x => rv.sel.add(x[0])); renderReview(); }
+    else if (d.rv === "none") { rv.sel.clear(); renderReview(); }
+    else if (d.rv === "invert") { r.entries.forEach(x => rv.sel.has(x[0]) ? rv.sel.delete(x[0]) : rv.sel.add(x[0])); renderReview(); }
+    else if (d.rv === "never") { const x = await call("set_setting", "paste_flow", "now"); if (x?.ok) { S.settings = x.settings; syncAddBtn(); toast("Links will download right away. Change this in Settings → Downloads."); } }
+    else if (d.rv === "go") await confirmReview();
+  };
+  root.onchange = (e) => {
+    const i = e.target.dataset?.rvi;
+    if (i) { e.target.checked ? rv.sel.add(+i) : rv.sel.delete(+i); renderReview(); }
+    else if (e.target.id === "rv-thumb") rv.thumb = e.target.checked;
+  };
+  root.oninput = (e) => { if (e.target.id === "rv-q") { rv.filter = e.target.value; renderReview(); } };
+}
+async function confirmReview() {
+  const rv = S.review, r = rv.info, pl = r.kind === "playlist";
+  const opts = {audio_only: rv.mode === "audio", quality: rv.quality, audio_format: rv.aformat, audio_quality: rv.aquality,
+    embed_thumbnail: rv.thumb, playlist: pl};
+  if (pl) opts.skip = r.entries.map(e => e[0]).filter(i => !rv.sel.has(i));
+  const res = await call("add_url", r.url, opts);
+  if (res && !res.ok) { toast(res.error, true); return; }
+  closeReview();
+  if ($("url").value.trim() === r.url) $("url").value = "";
+  hideClip(r.url);
+}
+function syncAddBtn() { const b = $("add-btn"); if (b && !b.disabled) b.textContent = reviewFlow() ? "Review" : "Add"; }
 
 function showUrlError(msg) { const e = $("url-error"); e.textContent = msg; e.classList.remove("hidden"); }
 
@@ -540,6 +669,10 @@ function controls(key, compact) {
           <div class="small muted">${conv ? "Converted from the site's audio, which is usually 128-160k: a higher bitrate can't add quality that isn't there." : "Saved exactly as the site served it: nothing is re-encoded, so nothing is lost."}</div></div>`;
       }
       if (parts.has("playlist")) h += `<label class="check"><input type="checkbox" data-session="playlist" ${ss.playlist ? "checked" : ""}>Include playlist</label>`;
+      if (!compact) h += `<div class="stack" style="gap:8px"><div class="eyebrow">When I paste a link</div>
+          <label class="opt ${s.paste_flow === "now" ? "on" : ""}"><input type="radio" name="pf" data-setting="paste_flow" value="now" ${s.paste_flow === "now" ? "checked" : ""}><div><b>Download now</b><span>Starts right away with the options on the main screen. Best for videos you just want.</span></div></label>
+          <label class="opt ${s.paste_flow === "review" ? "on" : ""}"><input type="radio" name="pf" data-setting="paste_flow" value="review" ${s.paste_flow === "review" ? "checked" : ""}><div><b>Review first</b><span>Shows the quality, format and playlist items before anything downloads. Best when you need to choose.</span></div></label>
+          <div class="small muted">Playlists always get an item list in Review first. In Download now they download everything, and you can skip items afterwards from the queue.</div></div>`;
       if (!compact) h += `<label class="row small muted" style="gap:8px">Playlist items at once
           <select class="select" style="height:28px" data-setting="playlist_workers" aria-label="Playlist items at once">${[1, 2, 3, 4].map(n => `<option ${s.playlist_workers === n ? "selected" : ""}>${n}</option>`).join("")}</select>
           <span>Fewer is gentler on the site; 3 is a good balance.</span></label>`;
@@ -599,6 +732,7 @@ function controls(key, compact) {
 }
 
 function renderQuick() {
+  syncAddBtn();
   const pins = S.settings.pinned_categories;
   let html = `<div class="row" style="justify-content:space-between">
       <span class="eyebrow">Quick options</span>
@@ -1265,7 +1399,7 @@ function bindDragDrop() {
     if (f) { previewDroppedFile(f); return; }
     // a link dragged from a browser goes straight into the queue
     const text = (e.dataTransfer.getData("text/uri-list") || e.dataTransfer.getData("text/plain") || "").trim().split(/\s+/)[0];
-    if (/^https?:\/\//.test(text)) { const err = await addUrls([text]); if (err) toast(err, true); else toast("Added to the queue"); }
+    if (/^https?:\/\//.test(text)) { const err = await addUrls([text]); if (err) toast(err, true); else if (!reviewFlow()) toast("Added to the queue"); }
   });
 }
 

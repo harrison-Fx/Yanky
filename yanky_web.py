@@ -162,6 +162,7 @@ SETTINGS_DEFAULTS: dict = {
     "audio_format":          "mp3",
     "audio_quality":         "auto",
     "quick_parts":           ["mode", "quality", "audio_format", "playlist"],
+    "paste_flow":            "now",       # "now": start downloading | "review": show the options first
 }
 
 # Packages the UI is allowed to ask pip to install / remove.
@@ -858,6 +859,26 @@ def _ytdlp_base() -> list[str]:
     return [sys.executable, "-m", "yt_dlp"]
 
 
+def _playlist_items_arg(job: "DownloadJob") -> str:
+    """'1-3,5,8-10' for yt-dlp --playlist-items, leaving out the entries the user skipped."""
+    skipped = {i for i, it in job.items.items() if it["s"] == "skipped"}
+    if not skipped or not job.items:
+        return ""
+    keep = sorted(i for i in job.items if i not in skipped)
+    out, start, prev = [], None, None
+    for i in keep:
+        if start is None:
+            start = prev = i
+        elif i == prev + 1:
+            prev = i
+        else:
+            out.append(f"{start}-{prev}" if prev > start else str(start))
+            start = prev = i
+    if start is not None:
+        out.append(f"{start}-{prev}" if prev > start else str(start))
+    return ",".join(out)
+
+
 def build_command(job: "DownloadJob", verbose: bool = False, ffmpeg_location: str = "",
                   extra_args: Optional[list[str]] = None, item: Optional[tuple] = None,
                   item_url: Optional[str] = None, cookies_path: Optional[str] = None) -> list[str]:
@@ -883,6 +904,9 @@ def build_command(job: "DownloadJob", verbose: bool = False, ffmpeg_location: st
         cmd += ["-S", f"res:{quality_height(job.quality)}"]
     if job.playlist and not item:
         cmd += ["--download-archive", _archive_path(job)]
+        wanted = _playlist_items_arg(job)
+        if wanted:
+            cmd += ["--playlist-items", wanted]
     if item:
         cmd += POLITE_ARGS + ["--no-quiet", "--print",
                               "before_dl:YKFMT|%(width)s|%(height)s|%(acodec)s|%(abr)s"]
@@ -940,6 +964,7 @@ class DownloadJob:
         self.cookies_path    = cookies_path
         self.cookies_browser = cookies_browser
         self.playlist        = playlist
+        self.skip_indexes: set[int] = set()   # playlist entries unticked in Review first
         self.audio_format    = audio_format if audio_format in AUDIO_FORMATS else "mp3"
         self.audio_quality   = audio_quality if audio_quality in AUDIO_QUALITIES else "auto"
 
@@ -997,6 +1022,12 @@ class DownloadJob:
         else:
             part = self.percent / 100.0 if c["active"] else 0.0
         return min(100.0, (c["done"] + part) / total * 100.0)
+
+    def apply_skips(self) -> None:
+        for i in self.skip_indexes:
+            it = self.items.get(i)
+            if it is not None and it["s"] == "pending":
+                it["s"] = "skipped"
 
     def begin_item(self, idx: int) -> None:
         self.end_item(final=False)
@@ -1195,6 +1226,8 @@ class Api:
             return {"ok": False, "error": "Invalid quality"}
         if key == "cookies_browser" and value not in BROWSER_OPTIONS:
             return {"ok": False, "error": "Invalid browser"}
+        if key == "paste_flow" and value not in ("now", "review"):
+            return {"ok": False, "error": "Invalid choice"}
         if key == "audio_format" and value not in AUDIO_FORMATS:
             return {"ok": False, "error": "Invalid audio format"}
         if key == "audio_quality" and value not in AUDIO_QUALITIES:
@@ -1440,22 +1473,101 @@ class Api:
     # JavaScript API: queue
     # ======================================================================
 
-    def add_url(self, url: str) -> dict:
-        url = (url or "").strip()
+    @staticmethod
+    def _check_url(url: str) -> str:
         if not url:
-            return {"ok": False, "error": "Paste a link first."}
+            return "Paste a link first."
         if not url.startswith(("http://", "https://")):
-            return {"ok": False, "error": "That doesn't look like a link (needs http:// or https://)."}
+            return "That doesn't look like a link (needs http:// or https://)."
+        return ""
+
+    def _probe_info(self, url: str, noplaylist: bool, cookies_path: str, flat: bool) -> dict:
+        """Ask yt-dlp about a link without downloading (patched out in the tests)."""
+        import yt_dlp
+        opts: dict = {"quiet": True, "no_warnings": True, "noplaylist": noplaylist, "skip_download": True,
+                      "extract_flat": "in_playlist" if flat else False, "socket_timeout": 30}
+        if _is_twitter_url(url):
+            opts["extractor_args"] = {"twitter": {"api": ["legacy"]}}
+        if cookies_path and not cookies_path.endswith(".bin") and os.path.isfile(cookies_path):
+            opts["cookiefile"] = cookies_path
+        with yt_dlp.YoutubeDL(opts) as ydl:
+            return ydl.extract_info(url, download=False) or {}
+
+    def preview_url(self, url: str) -> dict:
+        """What 'Review first' shows: the video (title, length, the heights it really offers and
+        rough sizes) or the playlist (every entry, to untick). Nothing is downloaded."""
+        url = (url or "").strip()
+        err = self._check_url(url)
+        if err:
+            return {"ok": False, "error": err}
+        cb, cp = self._resolve_cookies(url)
+        temp = ""
+        try:
+            if cp.endswith(".bin"):
+                temp = self._decrypt_cookies_to_temp(cp)
+                cp = temp
+            info = self._probe_info(url, not self._session["playlist"], cp, self._session["playlist"])
+        except Exception as e:
+            msg = str(e).replace("ERROR: ", "").strip()
+            return {"ok": False, "error": f"Couldn't look that link up: {msg[:200]}"}
+        finally:
+            if temp:
+                try:
+                    os.remove(temp)
+                except OSError:
+                    pass
+        entries = info.get("entries")
+        if entries is not None:
+            rows = []
+            for i, e in enumerate(list(entries)[:2000], 1):
+                e = e or {}
+                rows.append([i, (e.get("title") or "").strip() or f"Item {i}", e.get("duration") or 0])
+            return {"ok": True, "kind": "playlist", "url": url, "title": (info.get("title") or "Playlist").strip(),
+                    "uploader": (info.get("uploader") or info.get("channel") or "").strip(),
+                    "count": len(rows), "entries": rows,
+                    "total_duration": sum(r[2] or 0 for r in rows)}
+        by_h: dict[int, int] = {}
+        audio_size = 0
+        for f in info.get("formats") or []:
+            size = f.get("filesize") or f.get("filesize_approx") or 0
+            if f.get("vcodec") not in (None, "none") and (f.get("width") or f.get("height")):
+                h = min(f.get("width") or 10 ** 6, f.get("height") or 10 ** 6)
+                by_h[h] = max(by_h.get(h, 0), size)
+            elif f.get("acodec") not in (None, "none") and f.get("vcodec") in (None, "none"):
+                audio_size = max(audio_size, size)
+        sizes = {str(h): (sz + audio_size if sz else 0) for h, sz in by_h.items()}
+        return {"ok": True, "kind": "video", "url": url, "title": (info.get("title") or url).strip(),
+                "uploader": (info.get("uploader") or info.get("channel") or "").strip(),
+                "duration": info.get("duration") or 0, "thumb": info.get("thumbnail") or "",
+                "heights": sorted(by_h, reverse=True), "sizes": sizes}
+
+    def add_url(self, url: str, opts: Optional[dict] = None) -> dict:
+        """Queue a link. opts (from Review first) overrides the main-screen choices for this one
+        download: quality, audio_only, audio_format, audio_quality, embed_thumbnail, playlist,
+        skip (playlist entries to leave out)."""
+        url = (url or "").strip()
+        err = self._check_url(url)
+        if err:
+            return {"ok": False, "error": err}
         cb, cp = self._resolve_cookies(url)
         if cp and not os.path.isfile(cp):
             return {"ok": False, "error": f"Cookies file not found: {cp}. Fix it in Settings → Cookies."}
-        quality = self._effective_quality(self._session["quality"])
+        o = opts or {}
+        want_q = o.get("quality") if o.get("quality") in QUALITY_OPTIONS else self._session["quality"]
+        quality = self._effective_quality(want_q)
+        audio_only = bool(o["audio_only"]) if "audio_only" in o else self._session["audio_only"]
+        playlist = bool(o["playlist"]) if "playlist" in o else self._session["playlist"]
         job = DownloadJob(
-            url, quality, self._session["audio_only"], self._settings["download_dir"],
-            embed_thumbnail=self._settings["embed_thumbnail"],
-            cookies_browser=cb, cookies_path=cp, playlist=self._session["playlist"],
-            audio_format=self._settings["audio_format"], audio_quality=self._settings["audio_quality"],
+            url, quality, audio_only, self._settings["download_dir"],
+            embed_thumbnail=bool(o["embed_thumbnail"]) if "embed_thumbnail" in o else self._settings["embed_thumbnail"],
+            cookies_browser=cb, cookies_path=cp, playlist=playlist,
+            audio_format=o.get("audio_format") if o.get("audio_format") in AUDIO_FORMATS else self._settings["audio_format"],
+            audio_quality=o.get("audio_quality") if o.get("audio_quality") in AUDIO_QUALITIES else self._settings["audio_quality"],
         )
+        try:
+            job.skip_indexes = {int(i) for i in (o.get("skip") or [])}
+        except (TypeError, ValueError):
+            job.skip_indexes = set()
         with self._lock:
             self._jobs[job.id] = job
         self._job_queue.put(job)
@@ -2742,6 +2854,7 @@ class Api:
                                 job.item_urls[i] = url_i
                         if entries:
                             job.playlist_total = len(entries)
+                        job.apply_skips()
                     elif want_h:
                         got = min(info.get("width") or 0, info.get("height") or 0)
                         # 21:9 videos are a little shorter than their name (804 for "1080p"), so
