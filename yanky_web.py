@@ -64,9 +64,18 @@ UPDATE_BASE = os.environ.get("YANKY_UPDATE_BASE") or "https://raw.githubusercont
 UPDATE_FILES = ("yanky_web.py", "yanky_ui.html")
 UPDATE_EVERY = 20 * 3600       # automatic check at most this often
 
-VERSION = "1.7.3"
+VERSION = "1.8.0"
 
 CHANGELOG: list[dict] = [
+    {
+        "version": "1.8.0",
+        "date": "2026-12-05",
+        "notes": [
+            "Vertical layout: below about 760 px wide Yanky switches to one column (paste, quick options, log, then the queue), so it works as a narrow window snapped to the side of the screen. The window can now be as small as 380 px wide.",
+            "Popups, the review sheet and settings open as bottom sheets in narrow windows; settings becomes a list that opens each section, with a back button.",
+            "Wide windows are unchanged.",
+        ],
+    },
     {
         "version": "1.7.3",
         "date": "2026-12-05",
@@ -5004,7 +5013,7 @@ def _load_window_state() -> dict:
         x, y, w, h = (int(st[k]) for k in ("x", "y", "width", "height"))
     except Exception:
         return {}
-    if w < 900 or h < 600 or w > 10000 or h > 10000:
+    if w < 380 or h < 560 or w > 10000 or h > 10000:
         return {}
     b = _screen_bounds()
     if b and (x + 120 < b[0] or x > b[2] - 120 or y < b[1] - 10 or y > b[3] - 80):
@@ -5038,7 +5047,7 @@ class _WindowStateSaver:
             if getattr(w, "maximized", False) or getattr(w, "minimized", False):
                 return
             st = {"x": int(w.x), "y": int(w.y), "width": int(w.width), "height": int(w.height)}
-            if st["width"] >= 900 and st["height"] >= 600:
+            if st["width"] >= 380 and st["height"] >= 560:
                 _atomic_write_json(_WIN_STATE_FILE, st)
         except Exception:
             pass
@@ -5058,7 +5067,7 @@ def main() -> None:
     geom.update(_load_window_state())
     window = webview.create_window(
         "Yanky", url=ui_path, js_api=api,
-        min_size=(900, 600), background_color="#141519", **geom,
+        min_size=(380, 560), background_color="#141519", **geom,
     )
     _WindowStateSaver(window)
     api._attach_window(window)

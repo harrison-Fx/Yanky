@@ -1,16 +1,18 @@
 {
-  "version": "1.7.3",
+  "version": "1.8.0",
   "date": "2026-12-05",
   "notes": [
-    "Polish: custom checkboxes and radio buttons (gold, with a small tick animation), pressed and hover feedback on buttons, pills, rows and cards, a clearer keyboard focus ring, thin scrollbars, sheets that fade in, scrolling that stops at the edge of a list instead of moving the page, and gentle snapping in Settings and the queue. Respects the system's reduced-motion setting"
+    "Vertical layout: below about 760 px wide Yanky switches to one column (paste, quick options, log, then the queue), so it works as a narrow window snapped to the side of the screen. The window can now be as small as 380 px wide.",
+    "Popups, the review sheet and settings open as bottom sheets in narrow windows; settings becomes a list that opens each section, with a back button.",
+    "Wide windows are unchanged."
   ],
   "files": {
-    "yanky_web.py": "e839b0439dece1d008b634e854891ea4b2917aaec67f28a55eb2626e49db511c",
-    "yanky_ui.html": "eb6aceb93458270822012fca5ce9f287fa9ef9e2e22dbbf38e034f7b493d2d55"
+    "yanky_web.py": "ade5ee119639e879ef73749d8ccaa7204c8b9ccd0e2df7cd9d53a32b896564e0",
+    "yanky_ui.html": "e0feb4e0c4e7a89b0d80665d0fa8d69dda7ca6341fe871db511757e926401e3e"
   },
   "bundle": {
-    "yanky_web.py": "e839b0439dece1d008b634e854891ea4b2917aaec67f28a55eb2626e49db511c",
-    "yanky_ui.html": "eb6aceb93458270822012fca5ce9f287fa9ef9e2e22dbbf38e034f7b493d2d55",
+    "yanky_web.py": "ade5ee119639e879ef73749d8ccaa7204c8b9ccd0e2df7cd9d53a32b896564e0",
+    "yanky_ui.html": "e0feb4e0c4e7a89b0d80665d0fa8d69dda7ca6341fe871db511757e926401e3e",
     "yanky.ico": "092221d0de3d4abefcb5fb15b5758f9527e702d0ba12feed18053181e9b114ee",
     "yanky.png": "ea74920f8fc0c49160afc10aff995cdf8ec87b1447d59672d16317e3f859ad5b",
     "README.md": "d02a3d76c3780a9f15c19592a817a70493bef47978e55e72b9f813386206357e",
