@@ -1,13 +1,12 @@
 {
-  "version": "1.6.0",
+  "version": "1.6.1",
   "date": "2026-12-05",
   "notes": [
-    "Update button: Settings → About checks the project's GitHub page and updates Yanky in place",
-    "An \"Update to vX\" chip appears at the top when a new version exists (looked for once a day, never installed by itself)",
-    "Every download is checked against a published checksum, and the previous version is kept so you can go back"
+    "Welcome: the \"how do you like to work\" choice now has icons and a clear highlight, and you must pick one to continue",
+    "Fixed: Audio mode showed no options after choosing \"Just download things\""
   ],
   "files": {
-    "yanky_web.py": "6976cc75746e4725a612737647c698321722f68994e878d649825c524e5d6ece",
-    "yanky_ui.html": "d147b17e2b3c2cb359c5ce58f01d5ac60bea3f17cc322c55bb5a59190167cf7a"
+    "yanky_web.py": "64e2448f3733fcfd4df8bd1bdaed20b55fdbeba137adfdeed507d121c91dd108",
+    "yanky_ui.html": "23aff367a791fd6b224c2f72561ba92f155e6c6e9a5f8500d36b1d4f5f0b96cc"
   }
 }

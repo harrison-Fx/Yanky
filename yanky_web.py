@@ -63,9 +63,17 @@ UPDATE_BASE = os.environ.get("YANKY_UPDATE_BASE") or "https://raw.githubusercont
 UPDATE_FILES = ("yanky_web.py", "yanky_ui.html")
 UPDATE_EVERY = 20 * 3600       # automatic check at most this often
 
-VERSION = "1.6.0"
+VERSION = "1.6.1"
 
 CHANGELOG: list[dict] = [
+    {
+        "version": "1.6.1",
+        "date": "2026-12-05",
+        "notes": [
+            "Welcome: the \"how do you like to work\" choice now has icons and a clear highlight, and you must pick one to continue",
+            "Fixed: Audio mode showed no options after choosing \"Just download things\"",
+        ],
+    },
     {
         "version": "1.6.0",
         "date": "2026-12-05",
@@ -153,7 +161,7 @@ SETTING_SECTION = {
 NUDGE_AFTER = 3
 # "Just download things" / "I want control" on the second welcome screen
 STYLE_PRESETS = {
-    "simple":  {"paste_flow": "now",    "quick_parts": ["mode", "quality"]},
+    "simple":  {"paste_flow": "now",    "quick_parts": ["mode", "quality", "audio_format"]},
     "control": {"paste_flow": "review", "quick_parts": list(QUICK_PARTS)},
 }
 BROWSER_OPTIONS = ["None", "Chrome", "Firefox", "Edge", "Brave", "Opera", "Vivaldi"]
@@ -2057,6 +2065,9 @@ class Api:
         ]
         self._settings["cookie_profiles"] = list(self._settings["cookie_profiles"])
         self._settings["quick_parts"] = [k for k in QUICK_PARTS if k in self._settings.get("quick_parts", [])]
+        if self._settings["quick_parts"] == ["mode", "quality"]:
+            # the first "Just download things" preset left Audio mode with no options to show
+            self._settings["quick_parts"] = ["mode", "quality", "audio_format"]
         if self._settings["audio_format"] not in AUDIO_FORMATS:
             self._settings["audio_format"] = "mp3"
         if self._settings["audio_quality"] not in AUDIO_QUALITIES:

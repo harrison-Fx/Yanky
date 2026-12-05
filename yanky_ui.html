@@ -155,10 +155,15 @@ main{flex:1;min-height:0;display:flex;gap:14px;padding:14px 18px 18px}
 .dots{display:flex;gap:6px;align-items:center}
 .dots i{width:7px;height:7px;border-radius:50%;background:#3A3F49}
 .dots i.on{background:var(--gold);width:20px;border-radius:4px}
-.card-pick{display:flex;flex-direction:column;gap:6px;padding:14px;border-radius:10px;border:1px solid var(--line);background:var(--card);cursor:pointer;text-align:left;color:var(--text);font:inherit}
-.card-pick:hover{border-color:#4A4F5A}
-.card-pick.on{border-color:var(--gold);background:#231F17}
-.card-pick b{font-size:14px}.card-pick span{color:var(--muted);font-size:12px;line-height:1.5}
+.card-pick{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:18px 16px 16px;border-radius:12px;border:2px solid var(--line2);background:var(--card);cursor:pointer;text-align:left;color:var(--text);font:inherit;transition:border-color .12s,background .12s,transform .12s}
+.card-pick:hover{border-color:#6B5427;transform:translateY(-1px)}
+.card-pick .ic{width:48px;height:48px;border-radius:12px;display:flex;align-items:center;justify-content:center;background:#2B2F38;color:var(--text2)}
+.card-pick .tick{position:absolute;top:10px;right:10px;width:22px;height:22px;border-radius:50%;border:2px solid #4A4F5A;display:flex;align-items:center;justify-content:center;color:transparent}
+.card-pick.on{border-color:var(--gold);background:#2A2314;box-shadow:0 0 0 3px #F2B54B33}
+.card-pick.on .ic{background:var(--gold);color:#1A1405}
+.card-pick.on .tick{background:var(--gold);border-color:var(--gold);color:#1A1405}
+.card-pick b{font-size:15px}.card-pick span.d{color:var(--muted);font-size:12px;line-height:1.5}
+.pick-hint{text-align:center;font-size:12px;color:var(--gold-hi)}
 #quick{position:relative;z-index:3}
 .pop{position:fixed;z-index:30;width:280px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;box-shadow:0 10px 30px #0008;display:flex;flex-direction:column;gap:8px}
 .pop .check{font-size:13px}
@@ -335,6 +340,9 @@ const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
 const ICON = {
+  bolt: '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg>',
+  sliders: '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>',
+  tick: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>',
   pin: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 17v5M9 3h6l-1 7 4 3H6l4-3z"/></svg>',
   x: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>',
   pause: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg>',
@@ -695,6 +703,7 @@ function controls(key, compact) {
             ${st.audio_qualities.map(q => `<button class="pill ${s.audio_quality === q ? "on" : ""}" data-audio-quality="${q}">${q === "auto" ? "Auto" : q + "k"}</button>`).join("")}</div>` : ""}
           <div class="small muted">${conv ? "Converted from the site's audio, which is usually 128-160k: a higher bitrate can't add quality that isn't there." : "Saved exactly as the site served it: nothing is re-encoded, so nothing is lost."}</div></div>`;
       }
+      if (audio && !parts.has("audio_format")) h += `<div class="small muted">Saving as ${esc((st.audio_formats.find(f => f[0] === s.audio_format) || [0, s.audio_format])[1])}${s.audio_format === "original" ? "" : " · " + (s.audio_quality === "auto" ? "Auto" : s.audio_quality + "k")}. Show format options with Customize.</div>`;
       if (parts.has("playlist")) h += `<label class="check"><input type="checkbox" data-session="playlist" ${ss.playlist ? "checked" : ""}>Include playlist</label>`;
       if (!compact) h += `<div class="stack" style="gap:8px"><div class="eyebrow">When I paste a link</div>
           <label class="opt ${s.paste_flow === "now" ? "on" : ""}"><input type="radio" name="pf" data-setting="paste_flow" value="now" ${s.paste_flow === "now" ? "checked" : ""}><div><b>Download now</b><span>Starts right away with the options on the main screen. Best for videos you just want.</span></div></label>
@@ -1506,9 +1515,10 @@ function welcomeModal() {
     primary = missing.length ? "Continue anyway" : "Next";
   } else if (W.step === 2) {
     title = "How do you like to work?"; sub = "A starting point only. Everything is changeable later in Settings.";
-    body = `<div class="row" style="gap:12px;align-items:stretch">
-      <button class="card-pick grow ${W.style === "simple" ? "on" : ""}" data-wel="style" data-style="simple"><b>Just download things</b><span>Paste a link and it starts right away. Quality and Video | Audio stay on the main screen.</span></button>
-      <button class="card-pick grow ${W.style === "control" ? "on" : ""}" data-wel="style" data-style="control"><b>I want control</b><span>Paste a link, review quality, format and playlist items first. All quick options stay on the main screen.</span></button></div>`;
+    body = `<div class="row" style="gap:14px;align-items:stretch" role="radiogroup" aria-label="How do you like to work?">
+      <button class="card-pick grow ${W.style === "simple" ? "on" : ""}" role="radio" aria-checked="${W.style === "simple"}" data-wel="style" data-style="simple"><span class="tick">${ICON.tick}</span><span class="ic">${ICON.bolt}</span><b>Just download things</b><span class="d">Paste a link and it starts right away. Quality and Video | Audio stay on the main screen.</span></button>
+      <button class="card-pick grow ${W.style === "control" ? "on" : ""}" role="radio" aria-checked="${W.style === "control"}" data-wel="style" data-style="control"><span class="tick">${ICON.tick}</span><span class="ic">${ICON.sliders}</span><b>I want control</b><span class="d">Paste a link, review quality, format and playlist items first. All quick options stay on the main screen.</span></button></div>
+      <div class="pick-hint">${W.style ? "Good. You can change this any time in Settings." : "Pick one to continue."}</div>`;
     primary = "Next";
   } else {
     title = "Where should downloads go?"; sub = "Pick a folder, and paste a first link if you have one.";
@@ -1520,7 +1530,7 @@ function welcomeModal() {
     <div class="modal-head" style="flex-direction:column;align-items:flex-start;gap:2px;padding:18px 24px 12px"><span class="modal-title" style="font-size:17px">${title}</span><span class="small muted">${sub}</span></div>
     <div class="wel-body">${body}</div>
     <div class="modal-foot" style="padding:12px 24px">${dots}<a role="button" tabindex="0" data-wel="skip" class="small muted" style="cursor:pointer;margin-left:14px;text-decoration:underline">Skip setup</a><div class="grow"></div>
-      ${W.step > 1 ? `<button class="btn big" data-wel="back">Back</button>` : ""}<button class="btn big primary" data-wel="next">${primary}</button></div>
+      ${W.step > 1 ? `<button class="btn big" data-wel="back">Back</button>` : ""}<button class="btn big primary" data-wel="next" ${W.step === 2 && !W.style ? "disabled" : ""}>${primary}</button></div>
   </div></div>`;
 }
 async function welcomeDo(act, d) {
@@ -1531,6 +1541,7 @@ async function welcomeDo(act, d) {
   else if (act === "style") {
     W.style = d.style; const r = await call("apply_style", d.style); if (r?.ok) S.settings = r.settings; renderModal();
   } else if (act === "next") {
+    if (W.step === 2 && !W.style) return;
     if (W.step < 3) { W.step++; renderModal(); return; }
     const u = (W.url || "").trim(); closeModal();
     if (/^https?:\/\//.test(u)) { const err = await addUrls([u]); if (err) toast(err, true); }

@@ -306,7 +306,9 @@ def t_onboarding():
     st = api.apply_style("control")["settings"]
     check(st["paste_flow"] == "review" and st["quick_parts"] == ["mode", "quality", "audio_format", "playlist"] and "download" in st["pinned_categories"], "'I want control' preset")
     st = api.apply_style("simple")["settings"]
-    check(st["paste_flow"] == "now" and st["quick_parts"] == ["mode", "quality"], "'Just download things' preset")
+    check(st["paste_flow"] == "now" and st["quick_parts"] == ["mode", "quality", "audio_format"], "'Just download things' preset keeps Audio options visible")
+    json.dump({"quick_parts": ["mode", "quality"]}, open(os.path.join(c.tmp, "yanky_settings.json"), "w"))
+    check(c.mod.Api().get_state()["settings"]["quick_parts"] == ["mode", "quality", "audio_format"], "old preset that hid the Audio options is repaired on load")
     check(api.get_state()["settings"]["nudge"] == "", "no nudge at first")
     for v in ("m4a", "opus", "mp3"):
         api.set_setting("audio_format", v)
