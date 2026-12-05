@@ -474,6 +474,114 @@ def _atomic_write_json(path: str, data) -> None:
     os.replace(tmp, path)
 
 
+_CLASS_RULES = [
+    ("rate",      re.compile(r"HTTP Error 429|Too Many Requests|rate.?limit", re.I)),
+    ("tool",      re.compile(r"ffmpeg.*not found|ffprobe.*not found|No supported JavaScript runtime|"
+                             r"challenge solving failed|challenge solver script .* was skipped", re.I)),
+    ("auth",      re.compile(r"Sign in to confirm|not a bot|HTTP Error 403|age.?restricted|login required|"
+                             r"Private video|Video is private|members.only|Join this channel|"
+                             r"confirm your age|cookies.*(expired|invalid)", re.I)),
+    ("permanent", re.compile(r"Video unavailable|This video is unavailable|has been removed|account .*terminated|"
+                             r"copyright|not available in your country|blocked it|HTTP Error 404|HTTP Error 410|"
+                             r"Unsupported URL|does not exist|been deleted|No video formats found|"
+                             r"Requested format is not available", re.I)),
+    ("temp",      re.compile(r"HTTP Error 5\d\d|timed out|timeout|Connection (reset|aborted|refused|error)|"
+                             r"Temporary failure|Network is unreachable|getaddrinfo|Unable to download|"
+                             r"IncompleteRead|Remote end closed|SSL|EOF occurred|not found.*fragment|"
+                             r"Name or service not known|Read error|Max retries exceeded|Broken pipe", re.I)),
+]
+
+
+def classify_error(text: str) -> str:
+    """rate | tool | auth | permanent | temp. Unknown errors count as temp: they get retried a few times."""
+    for kind, rx in _CLASS_RULES:
+        if rx.search(text or ""):
+            return kind
+    return "temp"
+
+
+_SPEED_BPS_RE = re.compile(r"([\d.]+)\s*([KMGT]?)i?B/s", re.I)
+_FMT_PRINT_RE = re.compile(r"^YKFMT\|([^|]*)\|([^|]*)\|([^|]*)\|([^|]*)")
+
+
+def _speed_to_bps(text: str) -> float:
+    m = _SPEED_BPS_RE.search(text or "")
+    if not m:
+        return 0.0
+    return float(m.group(1)) * (1024 ** "BKMGT".index((m.group(2) or "B").upper()))
+
+
+def _fmt_speed(bps: float) -> str:
+    for unit in ("B", "KB", "MB", "GB"):
+        if bps < 1024 or unit == "GB":
+            return f"{bps:.1f}{unit}/s" if unit != "B" else f"{bps:.0f}B/s"
+        bps /= 1024
+    return ""
+
+
+def _fmt_eta(sec: float) -> str:
+    sec = int(max(0, sec))
+    h, rem = divmod(sec, 3600)
+    m, s = divmod(rem, 60)
+    return f"{h}:{m:02d}:{s:02d}" if h else f"{m}:{s:02d}"
+
+
+def _entry_url(e: dict) -> str:
+    """Link for one flat playlist entry, or '' when yt-dlp didn't give a usable one."""
+    e = e or {}
+    u = e.get("url") or e.get("webpage_url") or ""
+    if u.startswith("http"):
+        return u
+    if u and str(e.get("ie_key", "")).lower() == "youtube":
+        return f"https://www.youtube.com/watch?v={u}"
+    return ""
+
+
+class _Pool:
+    """Shared state of one playlist run: what is left, how many may run, and the circuit breaker."""
+
+    def __init__(self, todo: list[int], want: int) -> None:
+        self.lock = threading.Lock()
+        self.todo = collections.deque(todo)
+        self.want = want            # what the user asked for
+        self.allowed = want         # what is allowed right now (drops after rate limits)
+        self.stop_reason = ""       # set: everyone winds down and the job ends in error
+        self.stop_kind = ""
+        self.cool_until = 0.0
+        self.trips = 0
+        self.temp_streak = 0
+        self.auth_streak = 0
+        self.ok_streak = 0
+        self.offline = False
+        self.durations: list[float] = []
+
+    def stop(self, kind: str, reason: str) -> None:
+        with self.lock:
+            if not self.stop_reason:
+                self.stop_kind, self.stop_reason = kind, reason
+
+    def trip(self, seconds: float, once: bool = False) -> int:
+        """Rate limit / run of failures: cool everyone down and go back to one at a time.
+        once=True ignores the call while a cool-down is already running (0 = ignored), so several
+        workers hitting the same 429 together count as one alarm."""
+        with self.lock:
+            if once and time.time() < self.cool_until:
+                return 0
+            self.trips += 1
+            self.allowed = 1
+            self.cool_until = max(self.cool_until, time.time() + seconds)
+            self.ok_streak = 0
+            return self.trips
+
+    def success(self) -> None:
+        with self.lock:
+            self.temp_streak = self.auth_streak = 0
+            self.ok_streak += 1
+            if self.allowed < self.want and self.ok_streak >= 5:
+                self.allowed += 1
+                self.ok_streak = 0
+
+
 def _find_output_file(merge_output: Optional[str], destinations: list,
                       out_dir: str, quality: str) -> Optional[str]:
     """Find the real output file on disk (stdout decoding can mangle Unicode names)."""
@@ -740,24 +848,33 @@ def _ytdlp_base() -> list[str]:
 
 
 def build_command(job: "DownloadJob", verbose: bool = False, ffmpeg_location: str = "",
-                  extra_args: Optional[list[str]] = None) -> list[str]:
+                  extra_args: Optional[list[str]] = None, item: Optional[tuple] = None,
+                  item_url: Optional[str] = None, cookies_path: Optional[str] = None) -> list[str]:
+    """item=(index, pad) builds the command for ONE playlist entry (the parallel path):
+    numbered by us, no archive, a polite pause between requests and a machine-readable
+    line with the format that was really picked. cookies_path overrides the job's cookies."""
     fmt = format_for_quality(job.quality, job.audio_only)
     quality_tag = (
         "audio" if job.audio_only else
-        "%(height)sp" if job.quality == "Best" else
+        "%(height)sp" if (job.quality == "Best" or item) else
         job.quality
     )
-    if job.playlist:
+    if item:
+        outtmpl = os.path.join(job.out_dir, f"{item[0]:0{item[1]}d} - %(title)s [{quality_tag}].%(ext)s")
+    elif job.playlist:
         outtmpl = os.path.join(job.out_dir, f"%(playlist_index)s - %(title)s [{quality_tag}].%(ext)s")
     else:
         outtmpl = os.path.join(job.out_dir, f"%(title)s [{quality_tag}].%(ext)s")
 
-    playlist_flag = "--yes-playlist" if job.playlist else "--no-playlist"
+    playlist_flag = "--yes-playlist" if (job.playlist and not item) else "--no-playlist"
     cmd = _ytdlp_base() + ["--newline", playlist_flag, "-f", fmt, "-o", outtmpl] + RELIABILITY_ARGS
     if not job.audio_only and quality_height(job.quality):
         cmd += ["-S", f"res:{quality_height(job.quality)}"]
-    if job.playlist:
+    if job.playlist and not item:
         cmd += ["--download-archive", _archive_path(job)]
+    if item:
+        cmd += POLITE_ARGS + ["--no-quiet", "--print",
+                              "before_dl:YKFMT|%(width)s|%(height)s|%(acodec)s|%(abr)s"]
     if verbose:
         cmd.append("-v")
     if ffmpeg_location:
@@ -772,7 +889,10 @@ def build_command(job: "DownloadJob", verbose: bool = False, ffmpeg_location: st
     else:
         cmd += ["--merge-output-format", "mp4", "--concurrent-fragments", "4"]
 
-    if job.cookies_browser:
+    if cookies_path is not None:
+        if cookies_path:
+            cmd += ["--cookies", cookies_path]
+    elif job.cookies_browser:
         cmd += ["--cookies-from-browser", job.cookies_browser.lower()]
     elif job.cookies_path:
         cmd += ["--cookies", job.cookies_path]
@@ -780,7 +900,7 @@ def build_command(job: "DownloadJob", verbose: bool = False, ffmpeg_location: st
     if _is_twitter_url(job.url):
         cmd += ["--extractor-args", "twitter:api=legacy"]
 
-    cmd.append(job.url)
+    cmd.append(item_url or job.url)
     return cmd
 
 
@@ -833,6 +953,14 @@ class DownloadJob:
         self._cur_skip          = False
         self._cur_merged        = False
         self._cur_dests: list[str] = []
+        # Parallel path: index -> link of each entry, the running processes, and the pool
+        self.item_urls: dict[int, str] = {}
+        self.procs: set = set()
+        self.procs_lock = threading.Lock()
+        self.pool_note = ""
+        self._pool = None
+        self.last_file = None
+        self.bytes_done = 0
 
     # ---- playlist tracker -------------------------------------------------
     def item_counts(self) -> dict:
@@ -846,7 +974,10 @@ class DownloadJob:
         if not total:
             return self.percent
         c = self.item_counts()
-        part = self.percent / 100.0 if c["active"] else 0.0
+        if self.item_urls:   # parallel: every running item adds its own share
+            part = sum((it.get("p") or 0.0) / 100.0 for it in self.items.values() if it["s"] == "active")
+        else:
+            part = self.percent / 100.0 if c["active"] else 0.0
         return min(100.0, (c["done"] + part) / total * 100.0)
 
     def begin_item(self, idx: int) -> None:
@@ -876,6 +1007,8 @@ class DownloadJob:
         for it in self.items.values():
             if it["s"] != "done":
                 it["s"] = "pending"
+                for k in ("p", "e", "n", "sp"):
+                    it.pop(k, None)
         self._cur_item = 0
 
     @property
@@ -902,6 +1035,9 @@ class DownloadJob:
             "playlist_current": self.playlist_current, "playlist_total": self.playlist_total,
             "overall": round(self.overall_percent(), 1) if self.playlist else 0,
             "items": [[i, it["s"], it["t"]] for i, it in sorted(self.items.items())] if self.playlist else [],
+            "counts": self.item_counts() if self.playlist else None,
+            "parallel": bool(self.item_urls),
+            "pool_note": self.pool_note,
             "hint_label": self.hint_label, "hint_text": self.hint_text,
             "hint_cookies": self.hint_cookies, "final_size": self.final_size,
             "signin_target": self._signin_target(),
@@ -1601,7 +1737,8 @@ class Api:
                 "playlist": j.playlist, "title": j.title, "state": j.state,
                 "percent": j.percent, "final_path": j.final_path,
                 "already_downloaded": j.already_downloaded,
-                "items": {str(i): [it["s"], it["t"]] for i, it in j.items.items()},
+                "items": {str(i): [it["s"], it["t"], it.get("q", "")] for i, it in j.items.items()},
+                "item_urls": {str(i): u for i, u in j.item_urls.items()},
                 "playlist_total": j.playlist_total,
             } for j in self._jobs.values()]
         try:
@@ -1652,7 +1789,14 @@ class Api:
             for k, v in (item.get("items") or {}).items():
                 try:
                     job.items[int(k)] = {"s": "done" if v[0] == "done" else "pending", "t": v[1]}
+                    if len(v) > 2 and v[2]:
+                        job.items[int(k)]["q"] = v[2]
                 except (ValueError, IndexError, TypeError):
+                    pass
+            for k, u in (item.get("item_urls") or {}).items():
+                try:
+                    job.item_urls[int(k)] = str(u)
+                except (ValueError, TypeError):
                     pass
             state = item.get("state", "queued")
             job.state = "queued" if state in requeue else state
@@ -2389,11 +2533,16 @@ class Api:
 
     @staticmethod
     def _terminate_process(job: DownloadJob) -> None:
-        if job.process and job.process.poll() is None:
-            try:
-                job.process.terminate()
-            except Exception:
-                pass
+        with job.procs_lock:
+            procs = list(job.procs)
+        if job.process:
+            procs.append(job.process)
+        for pr in procs:
+            if pr.poll() is None:
+                try:
+                    pr.terminate()
+                except Exception:
+                    pass
 
     def _cancel_job(self, job: DownloadJob) -> None:
         if job.state in TERMINAL_STATES:
@@ -2531,6 +2680,9 @@ class Api:
                             it = job.items.setdefault(i, {"s": "pending", "t": None})
                             if not it["t"]:
                                 it["t"] = ((e or {}).get("title") or "").strip() or None
+                            url_i = _entry_url(e)
+                            if url_i:
+                                job.item_urls[i] = url_i
                         if entries:
                             job.playlist_total = len(entries)
                     elif want_h:
@@ -2586,6 +2738,9 @@ class Api:
                 job.cookies_path = ""
 
         try:
+            if job.playlist and job.item_urls:
+                self._run_playlist_pool(job)
+                return
             try:
                 cmd = build_command(job, verbose=self._settings["log_ytdlp_verbose"],
                                     ffmpeg_location=self._settings.get("ffmpeg_location", ""),
@@ -2668,6 +2823,421 @@ class Api:
                     os.remove(temp_cookies)
                 except Exception:
                     pass
+
+    # ======================================================================
+    # Internals: parallel playlist downloads
+    #
+    # One yt-dlp process per playlist item, up to `playlist_workers` at once.
+    # Each item is its own small job: it retries on its own (with back-off),
+    # a rate limit slows the whole pool down, a lost connection pauses it, and
+    # a run of failures stops it instead of grinding through hundreds of items.
+    # What is already saved is never fetched again.
+    # ======================================================================
+
+    RATE_COOLDOWN = 120        # seconds after a 429; doubles each time
+    BACKOFF = (5, 15, 45)      # waits between tries of one item (so 4 tries)
+    STAGGER = 1.5              # seconds between the first requests of each worker
+    NET_POLL = 5.0             # how often to look for the connection while it is down
+    NET_WAIT_MAX = 900         # give up waiting for the connection after 15 minutes
+    MAX_TRIPS = 4              # cool-downs before the playlist is stopped
+
+    @staticmethod
+    def _net_ok() -> bool:
+        """True when the internet is reachable (plain TCP connect, nothing is sent)."""
+        import socket
+        for host in (("1.1.1.1", 443), ("8.8.8.8", 443)):
+            try:
+                socket.create_connection(host, timeout=3).close()
+                return True
+            except OSError:
+                continue
+        return False
+
+    def _stopping(self, job: DownloadJob, pool: _Pool) -> bool:
+        return job.cancel_requested or job.pause_requested or bool(pool.stop_reason)
+
+    def _nap(self, job: DownloadJob, pool: _Pool, seconds: float) -> None:
+        end = time.time() + seconds
+        while time.time() < end and not self._stopping(job, pool):
+            time.sleep(min(0.25, max(0.0, end - time.time())))
+
+    def _pool_cookies(self, job: DownloadJob, n: int) -> tuple[list[str], bool, list[str]]:
+        """A private cookie file per worker (yt-dlp rewrites the file it is given, so sharing
+        one between processes would corrupt it). Browser cookies are read once, up front.
+        Returns (paths, forced_single, temp_files_to_delete)."""
+        made: list[str] = []
+        src = job.cookies_path if job.cookies_path and os.path.isfile(job.cookies_path) else ""
+        if not src and job.cookies_browser:
+            try:
+                from yt_dlp.cookies import extract_cookies_from_browser
+                jar = extract_cookies_from_browser(job.cookies_browser.lower())
+                fd, src = tempfile.mkstemp(suffix=".txt", prefix="yanky_ck_")
+                os.close(fd)
+                made.append(src)
+                jar.save(src, ignore_discard=True, ignore_expires=True)
+            except Exception as e:
+                self._job_log(job, f"⚠ Couldn't read {job.cookies_browser.capitalize()} cookies once up "
+                                   f"front ({e}). Downloading one item at a time instead.")
+                return ([""] * n, True, made)
+        if not src:
+            return ([""] * n, False, made)
+        paths = []
+        for _ in range(n):
+            fd, dst = tempfile.mkstemp(suffix=".txt", prefix="yanky_ck_")
+            os.close(fd)
+            shutil.copyfile(src, dst)
+            made.append(dst)
+            paths.append(dst)
+        return (paths, False, made)
+
+    def _pool_progress(self, job: DownloadJob, pool: _Pool) -> None:
+        c = job.item_counts()
+        total = job.playlist_total or len(job.items)
+        job.playlist_current = c["done"]
+        job.percent = job.overall_percent()
+        bps = sum(it.get("sp", 0.0) for it in job.items.values() if it["s"] == "active")
+        job.speed = _fmt_speed(bps) if bps else ""
+        left = c["pending"] + c["active"]
+        job.eta = ""
+        if len(pool.durations) >= 2 and left:
+            avg = sum(pool.durations) / len(pool.durations)
+            job.eta = _fmt_eta(left * avg / max(1, min(pool.allowed, left)))
+        if not pool.offline and job.state == "downloading":
+            job.status = (f"{c['done']} of {total} saved"
+                          + (f" · {c['active']} downloading" if c["active"] else "")
+                          + (f" · {c['failed']} failed" if c["failed"] else ""))
+
+    def _run_playlist_pool(self, job: DownloadJob) -> None:
+        total = job.playlist_total or len(job.items)
+        for i, it in job.items.items():
+            if it["s"] != "done" and i not in job.item_urls:
+                it["s"], it["e"] = "failed", "No link for this entry"
+        todo = [i for i in sorted(job.items) if job.items[i]["s"] in ("pending", "active") and i in job.item_urls]
+        for i in todo:
+            job.items[i]["s"] = "pending"
+        want = max(1, min(PLAYLIST_WORKERS_MAX, int(self._settings.get("playlist_workers", 3) or 1)))
+        want = max(1, min(want, len(todo))) if todo else 1
+        paths, single, made = self._pool_cookies(job, want if todo else 1)
+        if single:
+            want, paths = 1, [None]
+        pool = _Pool(todo, want)
+        job._pool = pool
+        job.pool_note = ""
+        pad = max(2, len(str(total)))
+        if todo:
+            self._job_log(job, f"Downloading {len(todo)} item(s), {want} at a time"
+                               f" ({total - len(todo)} already saved)")
+        try:
+            threads = []
+            for w in range(want):
+                t = threading.Thread(target=self._pool_worker, args=(job, pool, w, pad, paths[w]), daemon=True)
+                t.start()
+                threads.append(t)
+            for t in threads:
+                t.join()
+        finally:
+            for f in made:
+                try:
+                    os.remove(f)
+                except OSError:
+                    pass
+        job.speed = job.eta = ""
+        job.process = None
+        c = job.item_counts()
+        job.percent = job.overall_percent()
+        if job.cancel_requested:
+            job.state, job.status = "cancelled", "Cancelled"
+            self._job_log(job, "Cancelled, partial files of the running items removed")
+        elif job.pause_requested:
+            job.state, job.status = "paused", "Paused"
+            self._job_log(job, "Paused")
+        elif c["done"] == len(job.items) and job.items:
+            job.state, job.status, job.percent = "done", "Done", 100.0
+            job.final_path = job.last_file
+            job.final_size = _fmt_size(job.bytes_done) if job.bytes_done else ""
+            self._job_log(job, f"Done: {job.title} ({c['done']} items)")
+            self._notify("Download complete", job.title or job.url)
+        else:
+            job.state = "error"
+            left = len(job.items) - c["done"]
+            if pool.stop_kind == "auth":
+                job.hint_label, job.hint_cookies = "Sign-in needed", True
+                job.hint_text = ("The site asked these items to sign in. Sign in (Settings → Cookies), "
+                                 "then retry.")
+            elif pool.stop_kind == "tool":
+                for pat, hl, msg, ck in _ERROR_HINTS:
+                    if pat.search(pool.stop_reason):
+                        job.hint_label, job.hint_cookies = hl, ck
+                        job.hint_text = msg(job) if callable(msg) else msg
+                        break
+            elif pool.stop_kind == "rate":
+                job.hint_label = "Rate limited"
+            elif pool.stop_kind == "net":
+                job.hint_label = "Connection lost"
+            job.status = job.hint_label or f"{c['failed']} failed"
+            job.final_path = job.last_file
+            note = (f"{c['done']} of {len(job.items)} saved"
+                    + (f", {c['failed']} failed" if c["failed"] else "")
+                    + (f". {pool.stop_reason}" if pool.stop_reason else "")
+                    + f". Retry only fetches the remaining {left}.")
+            job.hint_text = f"{job.hint_text} {note}".strip() if job.hint_text else note
+            self._job_log(job, note)
+            if pool.stop_kind == "tool":
+                self._compute_requirements()
+            if pool.stop_kind == "auth":
+                self._maybe_auto_refresh(job)
+        self._save_queue()
+
+    def _pool_take(self, job: DownloadJob, pool: _Pool, wid: int) -> Optional[int]:
+        while True:
+            if self._stopping(job, pool):
+                return None
+            with pool.lock:
+                if not pool.todo:
+                    return None
+                if wid < pool.allowed and time.time() >= pool.cool_until:
+                    return pool.todo.popleft()
+            time.sleep(0.25)
+
+    def _pool_worker(self, job: DownloadJob, pool: _Pool, wid: int, pad: int, cookie_path) -> None:
+        self._nap(job, pool, wid * self.STAGGER)
+        while True:
+            idx = self._pool_take(job, pool, wid)
+            if idx is None:
+                return
+            try:
+                self._run_item(job, pool, idx, pad, cookie_path)
+            except Exception as e:   # one bad item must never take the pool down
+                it = job.items[idx]
+                it["s"], it["e"] = "failed", f"Internal error: {e}"
+                self._job_log(job, f"✕ item {idx}: internal error {e}")
+            self._pool_progress(job, pool)
+            self._save_queue_soon()
+
+    def _item_attempt(self, job: DownloadJob, pool: _Pool, idx: int, pad: int, cookie_path) -> dict:
+        """One yt-dlp run for one item. Returns what happened."""
+        it = job.items[idx]
+        res = {"rc": None, "errors": [], "dests": [], "merge": None, "fmt": None, "started": False}
+        cmd = build_command(job, verbose=self._settings["log_ytdlp_verbose"],
+                            ffmpeg_location=self._settings.get("ffmpeg_location", ""),
+                            extra_args=self._js_runtime()["args"], item=(idx, pad),
+                            item_url=job.item_urls[idx], cookies_path=cookie_path)
+        try:
+            proc = subprocess.Popen(
+                cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8",
+                errors="replace", bufsize=1, creationflags=_NO_WINDOW,
+                env=dict(os.environ, PYTHONIOENCODING="utf-8"))
+        except Exception as e:
+            res["errors"].append(f"Failed to start: {e}")
+            res["rc"] = -1
+            return res
+        res["started"] = True
+        with job.procs_lock:
+            job.procs.add(proc)
+        try:
+            for line in proc.stdout:
+                line = line.rstrip("\n")
+                if not line:
+                    continue
+                m = PERCENT_RE.search(line)
+                if m:
+                    it["p"] = float(m.group(1))
+                    sm = SPEED_RE.search(line)
+                    it["sp"] = _speed_to_bps(sm.group(1)) if sm else 0.0
+                    self._pool_progress(job, pool)
+                    continue
+                fm = _FMT_PRINT_RE.match(line)
+                if fm:
+                    res["fmt"] = fm.groups()
+                    continue
+                if self._settings["log_ytdlp_verbose"]:
+                    self._job_log(job, f"[{idx}] {line.strip()}")
+                if line.startswith("ERROR") or "ERROR:" in line[:40]:
+                    res["errors"].append(line.strip())
+                dm = DEST_RE.search(line)
+                if dm:
+                    dest = dm.group(1).strip().strip('"')
+                    res["dests"].append(dest)
+                    if not it.get("t"):
+                        it["t"] = _title_from_dest(dest) or None
+                mm = MERGER_RE.search(line)
+                if line.startswith(("[Merger]", "[ExtractAudio]")) and mm:
+                    res["merge"] = mm.group(1).strip()
+            proc.wait()
+            res["rc"] = proc.returncode
+        finally:
+            with job.procs_lock:
+                job.procs.discard(proc)
+        return res
+
+    @staticmethod
+    def _item_file(job: DownloadJob, idx: int, pad: int, res: dict) -> Optional[str]:
+        """The finished file of one item: what yt-dlp said, else the newest numbered file."""
+        for path in filter(None, [res.get("merge"), res["dests"][-1] if res["dests"] else None]):
+            if os.path.isfile(path) and os.path.getsize(path) > 0:
+                return path
+        prefix = f"{idx:0{pad}d} - "
+        try:
+            found = [e.path for e in os.scandir(job.out_dir)
+                     if e.name.startswith(prefix) and not _INTERMEDIATE_FILE_RE.search(e.name)
+                     and not e.name.endswith((".part", ".ytdl")) and e.stat().st_size > 0]
+            if found:
+                return max(found, key=os.path.getmtime)
+        except OSError:
+            pass
+        return None
+
+    def _remove_partials(self, res: dict) -> None:
+        for path in {p for d in res["dests"] for p in (d, d + ".part", d + ".ytdl")}:
+            try:
+                if os.path.exists(path):
+                    os.remove(path)
+            except OSError:
+                pass
+
+    def _item_label(self, job: DownloadJob, idx: int) -> str:
+        t = job.items[idx].get("t") or "untitled"
+        return f"{idx}/{job.playlist_total or len(job.items)} {t[:70]}"
+
+    def _run_item(self, job: DownloadJob, pool: _Pool, idx: int, pad: int, cookie_path) -> None:
+        it = job.items[idx]
+        started = time.time()
+        tries = 0
+        net_wait = 0.0
+        while True:
+            if self._stopping(job, pool):
+                it["s"], it["p"], it["sp"] = "pending", 0.0, 0.0
+                return
+            it["s"], it["p"], it["sp"] = "active", 0.0, 0.0
+            res = self._item_attempt(job, pool, idx, pad, cookie_path)
+            it["sp"] = 0.0
+
+            if job.cancel_requested or job.pause_requested:   # paused / cancelled mid-item
+                if job.cancel_requested:
+                    self._remove_partials(res)
+                it["s"], it["p"] = "pending", 0.0
+                return
+
+            path = self._item_file(job, idx, pad, res) if res["rc"] == 0 else None
+            if res["rc"] == 0 and path:
+                it["s"], it["p"] = "done", 100.0
+                it.pop("e", None)
+                job.last_file = path
+                try:
+                    job.bytes_done += os.path.getsize(path)
+                except OSError:
+                    pass
+                self._note_quality(job, it, res)
+                pool.durations.append(time.time() - started)
+                pool.success()
+                done = job.item_counts()["done"]
+                if self._settings["log_ytdlp_verbose"] or done % 10 == 0:
+                    self._job_log(job, f"✓ {done}/{job.playlist_total or len(job.items)} saved")
+                return
+
+            err = " ".join(res["errors"][-3:]) or (
+                "The download finished but its file is missing" if res["rc"] == 0 else f"Exited with code {res['rc']}")
+            kind = classify_error(err)
+            short = err[:160]
+
+            if kind == "rate":
+                n = pool.trip(self.RATE_COOLDOWN * (2 ** pool.trips), once=True)
+                if n == 0:                              # another worker already raised the alarm
+                    self._nap(job, pool, max(0.0, pool.cool_until - time.time()))
+                    continue
+                self._job_log(job, f"⚠ Rate limited at item {idx}: pausing {int(pool.cool_until - time.time())}s, "
+                                   f"then one at a time")
+                if n >= self.MAX_TRIPS:
+                    pool.stop("rate", "The site keeps rate limiting. Wait a while, then retry")
+                    it["s"] = "pending"
+                    return
+                job.pool_note = "Rate limited: slowed down"
+                self._nap(job, pool, max(0.0, pool.cool_until - time.time()))
+                continue
+            if kind == "tool":
+                it["s"], it["e"] = "failed", short
+                pool.stop("tool", short)
+                self._job_log(job, f"✕ {self._item_label(job, idx)}: {short}")
+                return
+            if kind == "auth":
+                it["s"], it["e"] = "failed", short
+                pool.auth_streak += 1
+                self._job_log(job, f"✕ {self._item_label(job, idx)}: sign-in/age check")
+                if pool.auth_streak >= 3 and not job.item_counts()["done"]:
+                    pool.stop("auth", "Sign in to the site, then retry")
+                return
+            if kind == "permanent":
+                it["s"], it["e"] = "failed", short
+                self._job_log(job, f"✕ {self._item_label(job, idx)}: {short}")
+                return
+
+            # temporary: first make sure it isn't just the connection
+            if not self._net_ok():
+                if not pool.offline:
+                    pool.offline = True
+                    job.status = "Waiting for network"
+                    self._job_log(job, "⚠ Connection lost: waiting for it to come back")
+                start = time.time()
+                while not self._net_ok() and not self._stopping(job, pool) \
+                        and net_wait + (time.time() - start) < self.NET_WAIT_MAX:
+                    self._nap(job, pool, self.NET_POLL)
+                net_wait += time.time() - start
+                if self._stopping(job, pool):
+                    it["s"] = "pending"
+                    return
+                if self._net_ok():
+                    if pool.offline:
+                        pool.offline = False
+                        self._job_log(job, "Connection is back: continuing")
+                    continue          # does not use up a try
+                pool.stop("net", "The connection didn't come back")
+                it["s"] = "pending"
+                return
+            tries += 1
+            it["n"] = tries
+            if tries > len(self.BACKOFF):
+                it["s"], it["e"] = "failed", short
+                self._job_log(job, f"✕ {self._item_label(job, idx)}: gave up after {tries} tries ({short})")
+                pool.temp_streak += 1
+                if pool.temp_streak >= 5:
+                    n = pool.trip(60 * pool.trips)
+                    self._job_log(job, "⚠ Five items in a row failed: slowing down")
+                    pool.temp_streak = 0
+                    if n >= self.MAX_TRIPS:
+                        pool.stop("net", "Too many items keep failing")
+                return
+            wait = self.BACKOFF[tries - 1]
+            self._job_log(job, f"↻ {self._item_label(job, idx)}: try {tries + 1} in {wait}s ({short[:80]})")
+            self._nap(job, pool, wait)
+
+    def _note_quality(self, job: DownloadJob, it: dict, res: dict) -> None:
+        """Remember what was really picked. A chip only exists when it differs from what was asked."""
+        fmt = res.get("fmt")
+        if not fmt:
+            return
+        w, h, acodec, abr = fmt
+        try:
+            got = min(int(w), int(h))
+        except (TypeError, ValueError):
+            got = 0
+        want = 0 if job.audio_only else quality_height(job.quality)
+        it["g"] = f"{got}p" if got else ""
+        if want and got and (got > want or got < want * 0.7):
+            it["q"] = f"{got}p"
+        if job.audio_only:
+            it["ac"], it["ab"] = acodec, abr
+
+    def get_job_items(self, job_id: int) -> dict:
+        """Everything the items overlay needs for one playlist: [index, state, title, percent,
+        quality chip, error, tries] per item, plus the counts."""
+        with self._lock:
+            job = self._jobs.get(int(job_id))
+        if not job:
+            return {"ok": False}
+        rows = [[i, it["s"], it.get("t"), round(it.get("p") or 0.0, 1), it.get("q", ""),
+                 it.get("e", ""), it.get("n", 0)] for i, it in sorted(job.items.items())]
+        return {"ok": True, "items": rows, "counts": job.item_counts(), "total": job.playlist_total,
+                "state": job.state, "note": job.pool_note}
 
     def _read_output(self, job: DownloadJob, process: subprocess.Popen) -> None:
         last_logged = self._last_progress_log.get(job.id, -10)

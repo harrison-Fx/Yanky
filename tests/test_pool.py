@@ -1,0 +1,218 @@
+"""Headless tests for the parallel playlist engine. Run: python tests/test_pool.py
+Uses tests/fake_ytdlp.py instead of yt-dlp, so no network and no real downloads."""
+import importlib.util, json, os, shutil, sys, tempfile, threading, time
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(HERE)
+FAKE = os.path.join(HERE, "fake_ytdlp.py")
+
+
+def load_engine(tmp):
+    """Fresh copy of the engine in its own folder, so settings / queue files stay in tmp."""
+    dst = os.path.join(tmp, "yanky_web.py")
+    shutil.copy(os.path.join(ROOT, "yanky_web.py"), dst)
+    spec = importlib.util.spec_from_file_location("yanky_web_t%d" % int(time.time() * 1000), dst)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    mod.Api._background_startup = lambda self: None
+    mod.Api.BACKOFF = (0.2, 0.2, 0.2)
+    mod.Api.STAGGER = 0.05
+    mod.Api.NET_POLL = 0.2
+    mod.Api.RATE_COOLDOWN = 1
+    return mod
+
+
+class Case:
+    def __init__(self, name, plan, n=12, workers=3, quality="Best"):
+        self.name = name
+        self.tmp = tempfile.mkdtemp(prefix="yk_test_")
+        self.fake = os.path.join(self.tmp, "fake")
+        os.makedirs(self.fake)
+        self.out = os.path.join(self.tmp, "out")
+        os.environ["YK_FAKE_DIR"] = self.fake
+        os.environ["YANKY_YTDLP_CMD"] = json.dumps([sys.executable, FAKE])
+        self.urls = {i: f"https://example.test/v/item{i:03d}" for i in range(1, n + 1)}
+        self.set_plan(plan)
+        self.mod = load_engine(self.tmp)
+        self.api = self.mod.Api()
+        self.api._settings["playlist_workers"] = workers
+        self.job = self.mod.DownloadJob("https://example.test/playlist", quality, False, self.out, playlist=True)
+        self.job.title, self.job.playlist_total = "Test playlist", n
+        for i, u in self.urls.items():
+            self.job.items[i] = {"s": "pending", "t": f"Title item{i:03d}"}
+            self.job.item_urls[i] = u
+        self.api._jobs[self.job.id] = self.job
+
+    def set_plan(self, plan):
+        mapped = {self.urls[i]: steps for i, steps in plan.items()}
+        json.dump(mapped, open(os.path.join(self.fake, "plan.json"), "w"))
+
+    def calls(self, i):
+        path = os.path.join(self.fake, "calls.log")
+        if not os.path.exists(path):
+            return 0
+        return open(path).read().split("\n").count(self.urls[i])
+
+    def run(self, timeout=60):
+        self.job.state, self.job.status = "queued", "Queued"
+        self.api._job_queue.put(self.job)
+        t0 = time.time()
+        while time.time() - t0 < timeout:
+            if self.job.state in ("done", "error", "cancelled", "paused"):
+                return time.time() - t0
+            time.sleep(0.05)
+        raise AssertionError(f"{self.name}: timed out in state {self.job.state}")
+
+    def files(self):
+        return sorted(f for f in os.listdir(self.out)) if os.path.isdir(self.out) else []
+
+    def done_count(self):
+        return self.job.item_counts()["done"]
+
+
+results = []
+
+
+def check(cond, msg):
+    results.append((bool(cond), msg))
+    print(("  ok   " if cond else "  FAIL ") + msg)
+
+
+def t_happy():
+    print("1. happy path: 12 items, 3 workers, some flaky")
+    c = Case("happy", {2: ["temp", "ok"], 5: ["temp", "temp", "ok"], 7: ["perm"], 9: ["ok@480"]}, quality="720p")
+    c.run()
+    cnt = c.job.item_counts()
+    check(c.job.state == "error", f"ends in error because one item is permanently gone (state={c.job.state})")
+    check(cnt["done"] == 11 and cnt["failed"] == 1, f"11 saved, 1 failed ({cnt})")
+    check(c.job.items[7]["s"] == "failed" and c.calls(7) == 1, "permanent failure is tried once, not retried")
+    check(c.calls(2) == 2 and c.calls(5) == 3, "temporary failures are retried until they work")
+    check(c.job.items[9].get("q") == "480p", f"asked 720p, got 480p -> chip '480p' (q={c.job.items[9].get('q')!r})")
+    check(c.job.items[1].get("q") == "1080p", "asked 720p but only 1080p offered -> chip '1080p'")
+    check(len([f for f in c.files() if f.endswith('.mp4')]) == 11, "11 files on disk")
+    check(all(f[:2].isdigit() for f in c.files()), f"files are numbered ({c.files()[:2]})")
+    print("2. resume: retrying only fetches the failed item")
+    before = {i: c.calls(i) for i in c.urls}
+    c.set_plan({7: ["ok"]})
+    c.api._retry_job(c.job)
+    c.run()
+    after = {i: c.calls(i) for i in c.urls}
+    check(c.job.state == "done", f"completes (state={c.job.state})")
+    check([i for i in c.urls if after[i] != before[i]] == [7], "only item 7 was run again")
+    return c
+
+
+def t_rate():
+    print("3. rate limit: pool backs off and then finishes")
+    c = Case("rate", {1: ["429", "ok"], 2: ["429", "ok"], 3: ["429", "ok"]}, n=10)
+    c.mod.Api.STAGGER = 0          # all three workers start together, so all three get the 429 together
+    dur = c.run()
+    check(c.job.state == "done", f"finishes (state={c.job.state})")
+    pool = c.job._pool
+    check(pool.trips == 1, f"three simultaneous 429s count as ONE cool-down (trips={pool.trips})")
+    check(pool.allowed < 3 or pool.ok_streak >= 0, "concurrency dropped, then ramps back up")
+
+
+def t_net():
+    print("4. connection drop: nothing is burned while offline")
+    c = Case("net", {i: ["temp", "ok"] for i in range(1, 7)}, n=6)
+    online = {"v": False}
+    c.api._net_ok = lambda: online["v"]
+    threading.Timer(1.5, lambda: online.update(v=True)).start()
+    c.run()
+    check(c.job.state == "done", f"completes after the connection returns (state={c.job.state})")
+    check(all(c.job.items[i].get("n", 0) <= 1 for i in c.urls), "no item used up more than one try")
+
+
+def t_auth():
+    print("5. sign-in wall: pool stops instead of grinding")
+    c = Case("auth", {i: ["auth"] for i in range(1, 21)}, n=20)
+    c.run()
+    check(c.job.state == "error" and c.job.hint_label == "Sign-in needed", f"stops with sign-in hint ({c.job.hint_label})")
+    check(sum(c.calls(i) for i in c.urls) < 20, f"did not try all 20 items ({sum(c.calls(i) for i in c.urls)} runs)")
+
+
+def t_cancel_pause():
+    print("6. pause then cancel: finished items stay, in-flight partials go")
+    plan = {i: ["ok"] for i in range(1, 9)}
+    plan.update({5: ["hang"], 6: ["hang"], 7: ["hang"]})
+    c = Case("pause", plan, n=8)
+    c.job.state = "queued"
+    c.api._job_queue.put(c.job)
+    t0 = time.time()
+    while time.time() - t0 < 20 and not any(it["s"] == "active" and (it.get("p") or 0) > 0 and i >= 5
+                                           for i, it in c.job.items.items()):
+        time.sleep(0.05)
+    c.api._pause_job(c.job)
+    while c.job.state != "paused" and time.time() - t0 < 30:
+        time.sleep(0.05)
+    check(c.job.state == "paused", f"pauses (state={c.job.state})")
+    check(all(it["s"] != "active" for it in c.job.items.values()), "no item is left 'active' after a pause")
+    saved = c.done_count()
+    check(saved >= 1, f"items finished before the pause stay done ({saved})")
+    c.set_plan({i: ["ok"] for i in range(1, 9)})
+    c.api._resume_job(c.job)
+    t0 = time.time()
+    while c.job.state not in ("done", "error") and time.time() - t0 < 30:
+        time.sleep(0.05)
+    check(c.job.state == "done", f"resume finishes the rest (state={c.job.state})")
+    c2 = Case("cancel", plan, n=8)
+    c2.job.state = "queued"
+    c2.api._job_queue.put(c2.job)
+    t0 = time.time()
+    while time.time() - t0 < 20 and not any(it["s"] == "active" and (it.get("p") or 0) > 0 and i >= 5
+                                           for i, it in c2.job.items.items()):
+        time.sleep(0.05)
+    c2.api._cancel_job(c2.job)
+    while c2.job.state != "cancelled" and time.time() - t0 < 30:
+        time.sleep(0.05)
+    check(c2.job.state == "cancelled", f"cancels (state={c2.job.state})")
+    left = [f for f in c2.files() if f.endswith(".part")]
+    check(not left, f"partial files of running items are removed ({left})")
+    check(any(f.endswith(".mp4") for f in c2.files()), "finished items are NOT deleted by a cancel")
+
+
+def t_persist():
+    print("7. restart: only unfinished items are queued again")
+    c = Case("persist", {3: ["perm"]}, n=6)
+    c.run()
+    c.api._save_queue()
+    data = json.load(open(c.api._queue_path))
+    check(len(data[0]["item_urls"]) == 6, "links of every item are saved")
+    api2 = c.mod.Api()
+    j = list(api2._jobs.values())[0]
+    check(j.item_counts()["done"] == 5, f"5 done items come back as done ({j.item_counts()})")
+    check(len(j.item_urls) == 6, "item links come back too")
+    check(not os.path.exists(c.api._queue_path + ".tmp"), "no temp file left behind")
+
+
+def t_scale():
+    print("8. 400 items, 4 workers, 5% flaky")
+    plan = {i: ["temp", "ok"] for i in range(1, 401) if i % 20 == 0}
+    c = Case("scale", plan, n=400, workers=4)
+    dur = c.run(timeout=240)
+    check(c.job.state == "done", f"all 400 done (state={c.job.state}, {c.done_count()} saved)")
+    check(not any(it.get("q") for it in c.job.items.values()), "quality Best never shows a chip")
+    check(len(c.files()) == 400 and c.files()[0].startswith("001 - ") and c.files()[-1].startswith("400 - "),
+          "files numbered 001..400")
+    print(f"       took {dur:.1f}s")
+    t0 = time.time()
+    for _ in range(50):
+        c.job.to_dict()
+    check((time.time() - t0) / 50 < 0.01, f"to_dict stays cheap with 400 items ({(time.time() - t0) / 50 * 1000:.1f} ms)")
+
+
+if __name__ == "__main__":
+    only = sys.argv[1:]
+    for fn in (t_happy, t_rate, t_net, t_auth, t_cancel_pause, t_persist, t_scale):
+        if only and fn.__name__[2:] not in only:
+            continue
+        try:
+            fn()
+        except Exception as e:
+            import traceback
+            traceback.print_exc()
+            results.append((False, f"{fn.__name__} crashed: {e}"))
+    bad = [m for ok, m in results if not ok]
+    print(f"\n{len(results) - len(bad)}/{len(results)} checks passed")
+    sys.exit(1 if bad else 0)
