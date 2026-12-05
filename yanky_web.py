@@ -64,9 +64,17 @@ UPDATE_BASE = os.environ.get("YANKY_UPDATE_BASE") or "https://raw.githubusercont
 UPDATE_FILES = ("yanky_web.py", "yanky_ui.html")
 UPDATE_EVERY = 20 * 3600       # automatic check at most this often
 
-VERSION = "1.6.2"
+VERSION = "1.6.3"
 
 CHANGELOG: list[dict] = [
+    {
+        "version": "1.6.3",
+        "date": "2026-12-05",
+        "notes": [
+            "Lighter on your PC: the log is written once a second instead of on every line, and the window polls less when idle",
+            "A damaged or hand-edited settings, queue or cache file can no longer stop Yanky from opening",
+        ],
+    },
     {
         "version": "1.6.2",
         "date": "2026-12-05",
@@ -2086,6 +2094,8 @@ class Api:
                 saved = json.load(f)
         except Exception:
             return
+        if not isinstance(saved, dict):
+            return
         for k, default in SETTINGS_DEFAULTS.items():
             if k in saved and isinstance(saved[k], type(default)):
                 self._settings[k] = saved[k]
@@ -2098,6 +2108,9 @@ class Api:
         if self._settings["quick_parts"] == ["mode", "quality"]:
             # the first "Just download things" preset left Audio mode with no options to show
             self._settings["quick_parts"] = ["mode", "quality", "audio_format"]
+        if self._settings["paste_flow"] not in ("now", "review"):
+            self._settings["paste_flow"] = "now"
+        self._settings["playlist_workers"] = max(1, min(PLAYLIST_WORKERS_MAX, self._settings["playlist_workers"]))
         if self._settings["audio_format"] not in AUDIO_FORMATS:
             self._settings["audio_format"] = "mp3"
         if self._settings["audio_quality"] not in AUDIO_QUALITIES:
@@ -2202,58 +2215,67 @@ class Api:
             return
         requeue = {"queued", "resolving", "downloading"}
         labels = {"done": "Done", "error": "Error", "cancelled": "Cancelled", "paused": "Paused"}
+        if not isinstance(saved, list):
+            self._log("The saved queue wasn't readable, so it was ignored.")
+            return
         for item in saved:
-            if not item.get("url"):
-                continue
-            cb = item.get("cookies_browser", "")
-            job = DownloadJob(
-                url=item["url"], quality=item.get("quality", "Best"),
-                audio_only=item.get("audio_only", False),
-                out_dir=item.get("out_dir", self._settings["download_dir"]),
-                embed_thumbnail=item.get("embed_thumbnail", False),
-                cookies_browser="" if cb == "None" else cb,
-                cookies_path=item.get("cookies_path", ""),
-                playlist=item.get("playlist", False),
-                audio_format=item.get("audio_format", "mp3"), audio_quality=item.get("audio_quality", "auto"),
-            )
-            job.title              = item.get("title")
-            job.already_downloaded = item.get("already_downloaded", False)
-            job.percent            = item.get("percent", 0.0)
-            job.final_path         = item.get("final_path")
-            job.playlist_total     = item.get("playlist_total", 0)
-            for k, v in (item.get("items") or {}).items():
-                try:
-                    job.items[int(k)] = {"s": v[0] if v[0] in ("done", "skipped") else "pending", "t": v[1]}
-                    if len(v) > 2 and v[2]:
-                        job.items[int(k)]["q"] = v[2]
-                    if len(v) > 3 and v[3]:
-                        job.items[int(k)]["f"] = v[3]
-                except (ValueError, IndexError, TypeError):
-                    pass
-            for k, u in (item.get("item_urls") or {}).items():
-                try:
-                    job.item_urls[int(k)] = str(u)
-                except (ValueError, TypeError):
-                    pass
-            state = item.get("state", "queued")
-            job.state = "queued" if state in requeue else state
-            if job.state == "done":
-                if job.already_downloaded:
-                    job.status = "Already downloaded"
-                else:
-                    job.status = "Done"
-                    if job.final_path:
-                        try:
-                            job.final_size = _fmt_size(os.path.getsize(job.final_path))
-                        except OSError:
-                            pass
+            try:
+                self._restore_job(item, requeue, labels)
+            except Exception as e:      # one bad entry must never stop Yanky from opening
+                self._log(f"Skipped an unreadable queue entry ({type(e).__name__}).")
+
+    def _restore_job(self, item, requeue: set, labels: dict) -> None:
+        if not isinstance(item, dict) or not item.get("url"):
+            return
+        cb = item.get("cookies_browser", "")
+        job = DownloadJob(
+            url=item["url"], quality=item.get("quality", "Best"),
+            audio_only=item.get("audio_only", False),
+            out_dir=item.get("out_dir", self._settings["download_dir"]),
+            embed_thumbnail=item.get("embed_thumbnail", False),
+            cookies_browser="" if cb == "None" else cb,
+            cookies_path=item.get("cookies_path", ""),
+            playlist=item.get("playlist", False),
+            audio_format=item.get("audio_format", "mp3"), audio_quality=item.get("audio_quality", "auto"),
+        )
+        job.title              = item.get("title")
+        job.already_downloaded = item.get("already_downloaded", False)
+        job.percent            = item.get("percent", 0.0)
+        job.final_path         = item.get("final_path")
+        job.playlist_total     = item.get("playlist_total", 0)
+        for k, v in (item.get("items") or {}).items():
+            try:
+                job.items[int(k)] = {"s": v[0] if v[0] in ("done", "skipped") else "pending", "t": v[1]}
+                if len(v) > 2 and v[2]:
+                    job.items[int(k)]["q"] = v[2]
+                if len(v) > 3 and v[3]:
+                    job.items[int(k)]["f"] = v[3]
+            except (ValueError, IndexError, TypeError):
+                pass
+        for k, u in (item.get("item_urls") or {}).items():
+            try:
+                job.item_urls[int(k)] = str(u)
+            except (ValueError, TypeError):
+                pass
+        state = item.get("state", "queued")
+        job.state = "queued" if state in requeue else state
+        if job.state == "done":
+            if job.already_downloaded:
+                job.status = "Already downloaded"
             else:
-                job.status = labels.get(job.state, "Queued")
-            with self._lock:
-                self._jobs[job.id] = job
-            if job.state == "queued":
-                self._job_queue.put(job)
-                self._log(f"Restored: {job.title or job.url}")
+                job.status = "Done"
+                if job.final_path:
+                    try:
+                        job.final_size = _fmt_size(os.path.getsize(job.final_path))
+                    except OSError:
+                        pass
+        else:
+            job.status = labels.get(job.state, "Queued")
+        with self._lock:
+            self._jobs[job.id] = job
+        if job.state == "queued":
+            self._job_queue.put(job)
+            self._log(f"Restored: {job.title or job.url}")
 
     # ======================================================================
     # Internals: cookies, quality, ffmpeg, pip

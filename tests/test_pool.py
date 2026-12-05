@@ -424,6 +424,35 @@ def t_log():
     check(open(path, encoding="utf-8").read() == "", "clear empties the file")
 
 
+def t_corrupt():
+    print("15. damaged state files never stop Yanky opening")
+    bad = 0
+    junk_list = ["{not json", "[]", "null", "5", '"x"', "[1,2,{}]",
+                 '{"quick_parts": 5, "playlist_workers": 99, "paste_flow": "zzz"}',
+                 '[{"url":"https://a.test/x","items":5,"state":"downloading"},{"url":3},null]']
+    for name in ("yanky_queue.json", "yanky_settings.json", "yanky_cache.json"):
+        for junk in junk_list:
+            tmp = tempfile.mkdtemp()
+            open(os.path.join(tmp, name), "w").write(junk)
+            try:
+                mod = load_engine(tmp)
+                api = mod.Api()
+                st = api.get_state()
+                api.poll(0, -1, -1)
+                if name.endswith("settings.json") and "paste_flow" in junk:
+                    assert st["settings"]["paste_flow"] == "now" and st["settings"]["playlist_workers"] == 4
+            except Exception as e:
+                bad += 1
+                print("       broke on", name, junk[:30], type(e).__name__, e)
+            shutil.rmtree(tmp, ignore_errors=True)
+    check(bad == 0, f"24 damaged-file cases all start cleanly ({bad} broke)")
+    tmp = tempfile.mkdtemp()
+    json.dump([{"url": "https://a.test/ok", "state": "done", "title": "Good one"}, {"url": "https://a.test/bad", "items": 5}],
+              open(os.path.join(tmp, "yanky_queue.json"), "w"))
+    api = load_engine(tmp).Api()
+    check([j.title for j in api._jobs.values() if j.state == "done"] == ["Good one"], "a bad entry is skipped, good ones still come back")
+
+
 def t_persist():
     print("7. restart: only unfinished items are queued again")
     c = Case("persist", {3: ["perm"]}, n=6)
@@ -456,7 +485,7 @@ def t_scale():
 
 if __name__ == "__main__":
     only = sys.argv[1:]
-    for fn in (t_happy, t_rate, t_net, t_auth, t_cancel_pause, t_items, t_audio, t_review, t_onboarding, t_update, t_log, t_persist, t_scale):
+    for fn in (t_happy, t_rate, t_net, t_auth, t_cancel_pause, t_items, t_audio, t_review, t_onboarding, t_update, t_log, t_corrupt, t_persist, t_scale):
         if only and fn.__name__[2:] not in only:
             continue
         try:

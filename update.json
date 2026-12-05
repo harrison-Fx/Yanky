@@ -1,11 +1,12 @@
 {
-  "version": "1.6.2",
+  "version": "1.6.3",
   "date": "2026-12-05",
   "notes": [
-    "A \"new version available\" window pops up once per version, on the home screen, with Update now / Later"
+    "Lighter on your PC: the log is written once a second instead of on every line, and the window polls less when idle",
+    "A damaged or hand-edited settings, queue or cache file can no longer stop Yanky from opening"
   ],
   "files": {
-    "yanky_web.py": "8027f48facc83e8b9a45d5b86eaf1cf799ef6046ffe87c4d2ce4e0e775007c41",
-    "yanky_ui.html": "d7f87c735e8557b4e77f03da85c3fe2414bda1b311cd537622b9dce55c9d8a5e"
+    "yanky_web.py": "077e4b0f123c160ee2b2050679e4d4540bb2cb36b5e056c9bd898df111e0f01f",
+    "yanky_ui.html": "adab0f008da1bb1c4cdb73f63e0a3aee5fa7b6ad14d8b18be7ac9bffe318a125"
   }
 }
