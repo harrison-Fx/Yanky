@@ -24,6 +24,7 @@ import glob
 import hashlib
 import importlib
 import importlib.metadata
+import functools
 import importlib.util
 import json
 import os
@@ -532,6 +533,14 @@ def _atomic_write_json(path: str, data) -> None:
     os.replace(tmp, path)
 
 
+def _atomic_write_text(path: str, text: str) -> None:
+    """Whole-file text write via a temp file, so a crash can't leave a half-written log."""
+    tmp = path + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        f.write(text)
+    os.replace(tmp, path)
+
+
 _CLASS_RULES = [
     ("rate",      re.compile(r"HTTP Error 429|Too Many Requests|rate.?limit", re.I)),
     ("tool",      re.compile(r"ffmpeg.*not found|ffprobe.*not found|No supported JavaScript runtime|"
@@ -739,6 +748,7 @@ DOMAIN_ALIASES: dict[str, str] = {
 _MAX_COOKIE_FILE = 5 * 1024 * 1024
 
 
+@functools.lru_cache(maxsize=1024)
 def _registrable(host: str) -> str:
     """'www.music.youtube.com' -> 'youtube.com', 'bbc.co.uk' stays 'bbc.co.uk'."""
     host = (host or "").lower().strip().strip(".").removeprefix("www.")
@@ -753,6 +763,7 @@ def _canon_domain(host: str) -> str:
     return DOMAIN_ALIASES.get(reg, reg)
 
 
+@functools.lru_cache(maxsize=1024)
 def _site_for_domain(domain: str) -> Optional[str]:
     canon = _canon_domain(domain)
     for key, site in SIGNIN_SITES.items():
@@ -761,6 +772,7 @@ def _site_for_domain(domain: str) -> Optional[str]:
     return None
 
 
+@functools.lru_cache(maxsize=2048)
 def _host_of(url: str) -> str:
     try:
         return urlparse(url).netloc.lower().split("@")[-1].split(":")[0]
@@ -1088,7 +1100,7 @@ class DownloadJob:
     def end_item(self, final: bool, rc: int = 0) -> None:
         """Settle the item that was running. Moving on to the next item means it finished
         or failed; at the end of the process only a clean exit (or a merge) counts as done."""
-        idx, it = self._cur_item, self.items.get(self._cur_item)
+        it = self.items.get(self._cur_item)
         self._cur_item = 0
         if not it or it["s"] == "done" or it["s"] != "active":
             return
@@ -1187,7 +1199,8 @@ class Api:
 
         self._log_seq = 0
         self._log_entries: collections.deque = collections.deque(maxlen=600)
-        self._log_file_lines: list[str] = []
+        self._log_file_lines: collections.deque = collections.deque(maxlen=_LOG_MAX_LINES)   # newest first
+        self._log_dirty = False
         self._log_lock = threading.Lock()
 
         # Session-only quick choices (not saved, same as the tkinter version)
@@ -1882,7 +1895,7 @@ class Api:
     def clear_log(self) -> dict:
         with self._log_lock:
             self._log_entries.clear()
-            self._log_file_lines = []
+            self._log_file_lines.clear()
             try:
                 with open(self._log_path, "w", encoding="utf-8"):
                     pass
@@ -2100,10 +2113,10 @@ class Api:
     def _load_log_history(self) -> None:
         try:
             with open(self._log_path, "r", encoding="utf-8") as f:
-                self._log_file_lines = f.readlines()[:_LOG_MAX_LINES]
+                self._log_file_lines = collections.deque(f.readlines()[:_LOG_MAX_LINES], maxlen=_LOG_MAX_LINES)
         except Exception:
-            self._log_file_lines = []
-        for line in reversed(self._log_file_lines[:150]):
+            self._log_file_lines = collections.deque(maxlen=_LOG_MAX_LINES)
+        for line in reversed(list(self._log_file_lines)[:150]):
             self._push_log_entry(line.rstrip("\n"), history=True)
         self._log("---- new session ----")
 
@@ -2127,13 +2140,23 @@ class Api:
         line = f"[{timestamp}] {message}"
         with self._log_lock:
             self._push_log_entry(line)
-            self._log_file_lines.insert(0, line + "\n")
-            del self._log_file_lines[_LOG_MAX_LINES:]
-            try:
-                with open(self._log_path, "w", encoding="utf-8") as f:
-                    f.writelines(self._log_file_lines)
-            except Exception:
-                pass
+            self._log_file_lines.appendleft(line + "\n")
+            if self._log_dirty:
+                return
+            self._log_dirty = True
+        # Many lines arrive per second while playlists download: write the file once a second, not once a line
+        t = threading.Timer(1.0, self._flush_log)
+        t.daemon = True
+        t.start()
+
+    def _flush_log(self) -> None:
+        with self._log_lock:
+            self._log_dirty = False
+            lines = list(self._log_file_lines)
+        try:
+            _atomic_write_text(self._log_path, "".join(lines))
+        except Exception:
+            pass
 
     def _job_log(self, job: DownloadJob, message: str) -> None:
         self._log(f"#{job.id} {message}")
@@ -3888,6 +3911,7 @@ class Api:
 
     def _shutdown(self) -> None:
         self._quitting = True
+        self._flush_log()
         with self._lock:
             jobs = list(self._jobs.values())
         for job in jobs:

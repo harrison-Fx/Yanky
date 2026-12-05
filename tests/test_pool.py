@@ -400,6 +400,30 @@ def t_update():
               "update.json is current (run tools/make_update.py)")
 
 
+def t_log():
+    print("14. log: batched writes, newest first, capped, flushed on exit")
+    c = Case("log", {1: ["ok"]}, n=1, workers=1)
+    api, mod = c.api, c.mod
+    path = api._log_path
+    t0 = time.time()
+    for i in range(500):
+        api._log(f"line {i}")
+    check(time.time() - t0 < 1.0, f"500 log lines are cheap ({time.time() - t0:.2f}s)")
+    api._flush_log()
+    lines = open(path, encoding="utf-8").read().splitlines()
+    check(lines[0].endswith("line 499") and lines[499].endswith("line 0"), "file is newest first and complete after a flush")
+    time.sleep(1.4)
+    check(not os.path.exists(path + ".tmp"), "no temp file left behind")
+    for i in range(mod._LOG_MAX_LINES + 50):
+        api._log(f"more {i}")
+    api._flush_log()
+    check(len(open(path, encoding="utf-8").read().splitlines()) == mod._LOG_MAX_LINES, "log stays capped")
+    api2 = mod.Api()
+    check(any("more" in e["text"] for e in api2._log_entries), "log history is read back at start-up")
+    api.clear_log()
+    check(open(path, encoding="utf-8").read() == "", "clear empties the file")
+
+
 def t_persist():
     print("7. restart: only unfinished items are queued again")
     c = Case("persist", {3: ["perm"]}, n=6)
@@ -432,7 +456,7 @@ def t_scale():
 
 if __name__ == "__main__":
     only = sys.argv[1:]
-    for fn in (t_happy, t_rate, t_net, t_auth, t_cancel_pause, t_items, t_audio, t_review, t_onboarding, t_update, t_persist, t_scale):
+    for fn in (t_happy, t_rate, t_net, t_auth, t_cancel_pause, t_items, t_audio, t_review, t_onboarding, t_update, t_log, t_persist, t_scale):
         if only and fn.__name__[2:] not in only:
             continue
         try:
