@@ -2,8 +2,9 @@
 
 A simple downloader for YouTube, X, Instagram and the other sites
 [yt-dlp](https://github.com/yt-dlp/yt-dlp) supports. Paste a link, pick a
-quality, done. It has a download queue, pause/resume, MP3 mode, playlists,
-and a built-in sign-in for videos that need you to be logged in.
+quality, done. It has a download queue, pause/resume, an Audio mode, playlists
+that download several items at once, and a built-in sign-in for videos that need
+you to be logged in.
 
 Windows only.
 
@@ -15,7 +16,7 @@ Windows only.
    - First launch: Yanky offers to install `pywebview` (it draws the window), then shows a
      **Welcome** check. Press each **Install** button it shows: yt-dlp, ffmpeg (for HD and
      MP3) and Deno (YouTube needs it). Each one takes about a minute.
-3. Paste a link and press **Add**.
+3. Paste a link and press **Download** (or **Review**, if you picked that during the welcome steps).
 4. Optional: Settings → **About & changelog** → **Create desktop shortcut** puts Yanky on
    your desktop with its icon.
 
@@ -29,6 +30,40 @@ Prefer the terminal? `pip install -r requirements.txt`, then `python yanky_web.p
 **Windows asks "Do you want to run this file?" or shows SmartScreen:** that's normal for a
 .bat that came in a zip from the internet. Choose *Run* / *More info → Run anyway*. To skip it,
 right-click the zip → *Properties* → tick *Unblock* before extracting.
+
+## What it does
+
+- **Video or Audio.** One switch on the main screen. Audio saves MP3, M4A, Opus, FLAC or WAV,
+  or the site's own audio untouched ("Original").
+- **Review first (optional).** Shows the title, length, the qualities the video really offers and
+  a size estimate before anything downloads. Playlists get a list to untick. Turn it on or off
+  under Settings → Downloads → *When I paste a link*.
+- **Playlists.** Items download 1 to 4 at a time (3 by default). Each playlist goes in its own
+  folder, named after the playlist, and files keep their numbers. Open **Items** on a playlist
+  to pause, skip, retry or re-download single items. If a site rate-limits Yanky it slows down,
+  waits, and carries on one at a time instead of failing the lot.
+- **Your layout.** **Customize** on the main screen picks which options sit there, and a first-run
+  welcome sets a sensible starting point.
+- **Private or deleted videos.** See *Finding archived copies* below.
+
+## Finding archived copies
+
+When a YouTube video fails because it is private or was deleted, Yanky shows a **Find archived
+copies** button (on the failed item, the failed card, or the Review sheet). Playlists also get one
+button that checks all their gone items, one at a time.
+
+- It uses the free [Find YouTube Video](https://findyoutubevideo.thetechrobo.ca/) service by
+  [TheTechRobo](https://github.com/TheTechRobo/youtubevideofinder) (Apache 2.0), which asks archive
+  sites such as the Internet Archive whether they hold a copy. Yanky only calls its public web
+  API and includes none of its code.
+- It only looks when you press the button. The only thing sent is the video ID (the service sees
+  your IP address, like any website). **Nothing is ever downloaded from an archive**: links open in
+  your browser.
+- **Treat results with care.** A video can disappear because its channel was hijacked, and a copy
+  can be a different upload. Yanky reports what the service says (*Video copy*, *Info only*,
+  *Comments*) and can't confirm a copy is the original.
+- Settings → Downloads → *Archive lookup* switches it off, skips the explanation screen, and
+  controls whether results are remembered between sessions (found: 30 days, nothing found: 1 day).
 
 ## Updating
 
@@ -56,7 +91,9 @@ Next to `yanky_web.py`, as you use it:
 | `yanky_settings.json` | Your settings |
 | `yanky_queue.json` | The download queue |
 | `yanky.log` | The log |
-| `yanky_cache.json` | Saved results of the startup check |
+| `yanky_cache.json` | Saved results of the startup check, update check and tips |
+| `yanky_archive.json` | Saved archive lookups (video IDs and what the archives reported). Settings can clear it |
+| `update_backup\` | The version before the last update, for "Go back to it" |
 | `cookies\` | Your encrypted sign-ins |
 | `archives\` | Which playlist items are already saved, so a retry skips them |
 | `webdata\` | The sign-in window's browser data |
@@ -72,7 +109,19 @@ To reset Yanky, close it and delete those files and folders.
 
 - **A download fails**: the job card says why and usually has a button to fix it
   (*Sign in*, *Fix it…*, *Retry*). The log on the left shows the details.
+- **Playlist items fail with "private" or "removed"**: those videos are gone from YouTube.
+  Use **Find archived copies** to see whether an archive has them.
 - **YouTube suddenly stops working**: update yt-dlp (Settings → yt-dlp & updates).
   Sites change often, and updating fixes most sudden errors.
 - **Nothing happens when starting**: run `python yanky_web.py --console --debug`
   in a terminal in this folder to see the error.
+
+## For developers
+
+`python tests/test_pool.py` runs the engine tests (parallel playlists, rate limits, review, updates,
+folders, archive lookup, and more). They use a fake yt-dlp and local stand-ins for GitHub and the
+lookup service, so they need no network. To publish a release: bump `VERSION` and add a changelog
+entry in `yanky_web.py`, run `python tools/make_update.py` (writes `update.json`), run the tests,
+then commit and push.
+
+Yanky is MIT licensed (see `LICENSE`).
