@@ -57,9 +57,19 @@ _APP_DIR: str = (
 )
 _FROZEN = bool(getattr(sys, "frozen", False))
 
-VERSION = "1.4.0"
+VERSION = "1.5.0"
 
 CHANGELOG: list[dict] = [
+    {
+        "version": "1.5.0",
+        "date": "2026-12-05",
+        "notes": [
+            "Playlists download several items at once, with retries, back-off and rate-limit handling",
+            "A flaky connection pauses and resumes the playlist instead of failing items",
+            "Every download retries stalled connections and fragments; the queue file can't be left half-written",
+            "Your PC no longer goes to sleep in the middle of a download",
+        ],
+    },
     {
         "version": "1.4.0",
         "date": "2026-12-05",
@@ -141,6 +151,7 @@ SETTINGS_DEFAULTS: dict = {
     "log_show_cookies":      True,
     "log_show_states":       False,
     "pinned_categories":     ["download"],
+    "playlist_workers":      3,
 }
 
 # Packages the UI is allowed to ask pip to install / remove.
@@ -164,6 +175,17 @@ _WINGET_ALLOWED = {
 }
 
 TERMINAL_STATES = ("done", "error", "cancelled")
+
+# Passed to every yt-dlp run: stalled sockets and flaky fragments retry with growing waits
+# instead of failing the whole download on the first hiccup.
+RELIABILITY_ARGS = [
+    "--retries", "10", "--fragment-retries", "10", "--extractor-retries", "3",
+    "--retry-sleep", "http:exp=1:30", "--retry-sleep", "fragment:exp=1:30",
+    "--socket-timeout", "30",
+]
+# Added for playlist items so a long run looks less like a scraper to the site
+POLITE_ARGS = ["--sleep-interval", "1", "--max-sleep-interval", "4"]
+PLAYLIST_WORKERS_MAX = 4
 _LOG_MAX_LINES  = 2000  # log file is capped at this many lines (newest first)
 _NO_WINDOW = subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0
 
@@ -427,6 +449,31 @@ def _fmt_size(n: float) -> str:
     return f"{n / 1024:.1f} TB"
 
 
+def _keep_awake(on: bool) -> None:
+    """Ask Windows not to sleep while downloads run (per calling thread)."""
+    if os.name != "nt":
+        return
+    try:
+        ES_CONTINUOUS, ES_SYSTEM_REQUIRED = 0x80000000, 0x00000001
+        ctypes.windll.kernel32.SetThreadExecutionState(
+            ES_CONTINUOUS | ES_SYSTEM_REQUIRED if on else ES_CONTINUOUS)
+    except Exception:
+        pass
+
+
+def _atomic_write_json(path: str, data) -> None:
+    """Write JSON so a crash or power cut can never leave a half-written file."""
+    tmp = path + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(data, f, indent=2)
+        f.flush()
+        try:
+            os.fsync(f.fileno())
+        except OSError:
+            pass
+    os.replace(tmp, path)
+
+
 def _find_output_file(merge_output: Optional[str], destinations: list,
                       out_dir: str, quality: str) -> Optional[str]:
     """Find the real output file on disk (stdout decoding can mangle Unicode names)."""
@@ -681,6 +728,17 @@ def _title_from_dest(dest: str) -> str:
     return name.strip()
 
 
+def _ytdlp_base() -> list[str]:
+    """How to launch yt-dlp. YANKY_YTDLP_CMD (a JSON list) swaps in a stand-in for the tests."""
+    raw = os.environ.get("YANKY_YTDLP_CMD")
+    if raw:
+        try:
+            return [str(x) for x in json.loads(raw)]
+        except (ValueError, TypeError):
+            pass
+    return [sys.executable, "-m", "yt_dlp"]
+
+
 def build_command(job: "DownloadJob", verbose: bool = False, ffmpeg_location: str = "",
                   extra_args: Optional[list[str]] = None) -> list[str]:
     fmt = format_for_quality(job.quality, job.audio_only)
@@ -695,7 +753,7 @@ def build_command(job: "DownloadJob", verbose: bool = False, ffmpeg_location: st
         outtmpl = os.path.join(job.out_dir, f"%(title)s [{quality_tag}].%(ext)s")
 
     playlist_flag = "--yes-playlist" if job.playlist else "--no-playlist"
-    cmd = [sys.executable, "-m", "yt_dlp", "--newline", playlist_flag, "-f", fmt, "-o", outtmpl]
+    cmd = _ytdlp_base() + ["--newline", playlist_flag, "-f", fmt, "-o", outtmpl] + RELIABILITY_ARGS
     if not job.audio_only and quality_height(job.quality):
         cmd += ["-S", f"res:{quality_height(job.quality)}"]
     if job.playlist:
@@ -866,6 +924,8 @@ class Api:
         self._tray = None
         self._quitting = False
         self._lock = threading.RLock()
+        self._save_lock = threading.Lock()
+        self._save_pending = False
         self._jobs: "collections.OrderedDict[int, DownloadJob]" = collections.OrderedDict()
         self._job_queue: queue.Queue = queue.Queue()
         self._last_progress_log: dict[int, float] = {}
@@ -1487,8 +1547,7 @@ class Api:
     def _save_settings(self) -> None:
         self._settings_rev += 1
         try:
-            with open(self._settings_path, "w", encoding="utf-8") as f:
-                json.dump({k: self._settings[k] for k in SETTINGS_DEFAULTS}, f, indent=2)
+            _atomic_write_json(self._settings_path, {k: self._settings[k] for k in SETTINGS_DEFAULTS})
         except Exception:
             pass
 
@@ -1546,10 +1605,23 @@ class Api:
                 "playlist_total": j.playlist_total,
             } for j in self._jobs.values()]
         try:
-            with open(self._queue_path, "w", encoding="utf-8") as f:
-                json.dump(items, f, indent=2)
+            _atomic_write_json(self._queue_path, items)
         except Exception:
             pass
+
+    def _save_queue_soon(self) -> None:
+        """Coalesced save for the many small updates a playlist makes (at most one a second)."""
+        with self._save_lock:
+            if self._save_pending:
+                return
+            self._save_pending = True
+
+        def later() -> None:
+            time.sleep(1.0)
+            with self._save_lock:
+                self._save_pending = False
+            self._save_queue()
+        threading.Thread(target=later, daemon=True).start()
 
     def _load_queue(self) -> None:
         try:
@@ -2414,7 +2486,11 @@ class Api:
             job = self._job_queue.get()
             try:
                 if job.state == "queued" and job.id in self._jobs:
-                    self._run_job(job)
+                    _keep_awake(True)
+                    try:
+                        self._run_job(job)
+                    finally:
+                        _keep_awake(False)
                     self._save_queue()
             except Exception as e:
                 job.state, job.status = "error", "Error"
