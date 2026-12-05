@@ -64,9 +64,19 @@ UPDATE_BASE = os.environ.get("YANKY_UPDATE_BASE") or "https://raw.githubusercont
 UPDATE_FILES = ("yanky_web.py", "yanky_ui.html")
 UPDATE_EVERY = 20 * 3600       # automatic check at most this often
 
-VERSION = "1.8.0"
+VERSION = "1.8.1"
 
 CHANGELOG: list[dict] = [
+    {
+        "version": "1.8.1",
+        "date": "2026-12-06",
+        "notes": [
+            "Split progress: a video that comes as separate video and audio streams now shows one bar in two parts (blue video, yellow audio, sized by their real byte share) with an overall percentage, so the bar no longer jumps back to 0% when the audio starts.",
+            "A dot at the end of the bar pulses in the colour of the current step: blue for video, yellow for audio, purple while merging.",
+            "While merging, the two parts close into one soft white bar and a purple fill runs across it. yt-dlp doesn't report merge progress, so that fill is an estimate that finishes when the merge does.",
+            "Single-stream downloads, audio-only downloads and playlists keep their usual bar.",
+        ],
+    },
     {
         "version": "1.8.0",
         "date": "2026-12-05",
@@ -596,11 +606,20 @@ QUALITY_RE  = re.compile(r"\[(\d+p)\]")
 DEST_RE     = re.compile(r"Destination:\s*(.+)$")
 MERGER_RE   = re.compile(r'\[(?:Merger|ExtractAudio)\] (?:Merging formats into|Destination:) "?(.+?)"?$')
 PLAYLIST_RE = re.compile(r"\[download\] Downloading item (\d+) of (\d+)")
+FORMATS_RE  = re.compile(r"Downloading \d+ format\(s\):\s*(\S+)")   # "137+140" means video and audio are fetched separately
+_SIZE_BYTES_RE = re.compile(r"([\d.]+)\s*([KMGT]?)i?B", re.I)
 _INTERMEDIATE_FILE_RE = re.compile(r'\.\w{2,6}\.\w{2,4}$')
 
 
 def _to_si(s: str) -> str:
     return s.replace("GiB", "GB").replace("MiB", "MB").replace("KiB", "KB")
+
+
+def _size_to_bytes(text: str) -> float:
+    m = _SIZE_BYTES_RE.search(text or "")
+    if not m:
+        return 0.0
+    return float(m.group(1)) * (1024 ** "BKMGT".index((m.group(2) or "B").upper()))
 
 
 def _fmt_size(n: float) -> str:
@@ -1320,6 +1339,11 @@ class DownloadJob:
         self.size               = ""
         self.speed              = ""
         self.eta                = ""
+        self._two               = False   # video and audio come as two streams that get merged
+        self._stage             = ""      # video / audio / merge, only while _two
+        self._vp = self._ap     = 0.0     # percent of each stream
+        self._vb = self._ab     = 0.0     # bytes of each stream (0 until yt-dlp says)
+        self._merge_t0          = 0.0
         self.hint_label         = ""
         self.hint_text          = ""
         self.err_text           = ""     # yt-dlp's last ERROR line of a single video (for the archive lookup)
@@ -1449,9 +1473,31 @@ class DownloadJob:
         size = self.hold_sizes.get(str(h)) if h else 0
         return _fmt_size(size) if size else ""
 
+    def seg_info(self) -> Optional[dict]:
+        """Progress split into video / audio / merge for downloads that fetch two streams (None otherwise)."""
+        if not (self._two and self._stage) or self.playlist or self.audio_only:
+            return None
+        if self._ab and self._vb:
+            wv = self._vb / (self._vb + self._ab)
+        elif self._vb:
+            wv = 0.94                      # audio size isn't known until it starts: it's usually a few percent
+        else:
+            wv = 0.94
+        wv = min(0.97, max(0.5, wv))
+        merging = self._stage == "merge"
+        total = self._vb + self._ab
+        age = max(0.0, time.time() - self._merge_t0) if merging and self._merge_t0 else 0.0
+        return {
+            "stage": self._stage, "v": round(self._vp, 1), "a": round(self._ap, 1), "wv": round(wv, 3),
+            "overall": 99.0 if merging else min(98.0, round(wv * self._vp + (1 - wv) * self._ap, 1)),  # 100% is for the finished file
+            # yt-dlp doesn't report the merge, so the bar gets an estimate: how long copying this much usually takes
+            "merge_age": round(age, 1), "merge_est": round(max(1.5, total / (120 * 1024 * 1024) + 1.0), 1),
+        }
+
     def to_dict(self) -> dict:
         return {
             "id": self.id, "url": self.url, "title": self.title, "state": self.state,
+            "seg": self.seg_info() if self.state in ("downloading", "paused") else None,
             "status": self.status, "percent": round(self.percent, 1), "size": self.size,
             "speed": self.speed, "eta": self.eta, "tag": self.tag, "playlist": self.playlist,
             "playlist_current": self.playlist_current, "playlist_total": self.playlist_total,
@@ -4696,6 +4742,7 @@ class Api:
         last_logged = self._last_progress_log.get(job.id, -10)
         job._merge_output = None
         job._yk_file, job._yk_height, job._yk_ext = None, 0, ""
+        job._two, job._stage, job._vp, job._ap, job._vb, job._ab, job._merge_t0 = False, "", 0.0, 0.0, 0.0, 0.0, 0.0
         for line in process.stdout:
             line = line.rstrip("\n")
             if not line:
@@ -4716,10 +4763,26 @@ class Api:
                 self._job_log(job, line.strip())
                 continue
 
+            fm = FORMATS_RE.search(line)
+            if fm and not job.playlist and not job.audio_only:
+                job._two = "+" in fm.group(1)
+                job._stage = "video" if job._two else ""
+                job._vp = job._ap = job._vb = job._ab = 0.0
+
             m = PERCENT_RE.search(line)
             if m:
                 job.percent = float(m.group(1))
                 sz, sm = SIZE_RE.search(line), SPEED_RE.search(line)
+                if job._two and not job.playlist:
+                    audio = len(job.destinations) >= 2
+                    if audio:
+                        job._vp, job._ap, job._stage = 100.0, job.percent, "audio"
+                        if sz:
+                            job._ab = _size_to_bytes(sz.group(1))
+                    else:
+                        job._vp, job._stage = job.percent, "video"
+                        if sz:
+                            job._vb = _size_to_bytes(sz.group(1))
                 if sz:
                     job.size = _to_si(sz.group(1))
                 if sm:
@@ -4769,6 +4832,9 @@ class Api:
             if line.startswith(("[Merger]", "[ExtractAudio]")):
                 job._cur_merged = True
                 job.status = "Processing"
+                if job._two and line.startswith("[Merger]"):
+                    job._vp = job._ap = 100.0
+                    job._stage, job._merge_t0 = "merge", time.time()
                 mm = MERGER_RE.search(line)
                 if mm:
                     job._merge_output = mm.group(1).strip()

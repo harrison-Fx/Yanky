@@ -367,6 +367,22 @@ input[type=checkbox]:disabled,input[type=radio]:disabled{opacity:.4;cursor:defau
   .pop{left:0!important;right:0;top:auto!important;bottom:0;width:auto;max-height:80vh!important;border-radius:14px 14px 0 0}
   .rv-body{padding:14px}
 }
+/* --- split progress: video / audio / merge (v1.8.1) --- */
+.sg-row{display:flex;align-items:center;gap:8px}
+.sgbar{flex:1;min-width:0;height:8px;position:relative;display:flex;gap:3px;border-radius:4px;overflow:hidden;transition:gap .5s ease}
+.sgbar .s{position:relative;overflow:hidden;background:#2B2E35;border-radius:4px;transition:flex-grow .4s ease,border-radius .5s ease}
+.sgbar .s>i{position:absolute;top:0;bottom:0;left:0;display:block;transition:width .3s,background-color .6s}
+.sgbar .sv>i{background:#6FA8DC}.sgbar .sa>i{background:#E9B949}
+.sgbar .pf{position:absolute;left:0;top:0;bottom:0;width:0;background:#A78BDA;transition:width .8s ease-out}
+.sgbar.merge{gap:0}
+.sgbar.merge .sv{border-radius:4px 0 0 4px}.sgbar.merge .sa{border-radius:0 4px 4px 0}
+.sgbar.merge .s>i{background:#DCDFE7}
+.sg-dot{width:12px;height:12px;border-radius:50%;flex:none;background:currentColor;color:#6FA8DC;animation:sgpl 1.2s ease-in-out infinite;transition:color .4s}
+.st-audio .sg-dot{color:#E9B949}.st-merge .sg-dot{color:#A78BDA}
+@keyframes sgpl{0%,100%{box-shadow:0 0 0 0 color-mix(in srgb,currentColor 55%,transparent);transform:scale(.9)}50%{box-shadow:0 0 0 5px color-mix(in srgb,currentColor 0%,transparent);transform:scale(1.1)}}
+.job-meta .sg-v{color:#6FA8DC}.job-meta .sg-a{color:#E9B949}.job-meta .sg-m{color:#A78BDA}
+.job-meta .sg-pct{margin-left:auto;color:var(--text);font-weight:600}
+@media (prefers-reduced-motion:reduce){.sg-dot{animation:none!important}}
 </style>
 </head>
 <body>
@@ -1319,6 +1335,41 @@ async function onAction(b) {
 /* ------------------------------------------------------------------ */
 const cardCache = new Map();
 
+/* split progress (video / audio / merge); values are patched in place so the pulse never restarts */
+function segVals(g) {
+  const m = g.stage === "merge";
+  const vp = m ? 100 : g.v, ap = m ? 100 : g.a;
+  const fill = m ? Math.min(92, 92 * (1 - Math.exp(-g.merge_age / g.merge_est))) : 0;
+  return {m, vp, ap, fill, wv: g.wv * 100, wa: (1 - g.wv) * 100};
+}
+function segMeta(j) {
+  const g = j.seg, ps = (v) => Math.round(v);
+  let lead;
+  if (g.stage === "merge") lead = `<span class="sg-m">Merging video and audio…</span>`;
+  else if (g.stage === "audio") lead = `<span>Video done</span><span class="sg-a">Audio ${ps(g.a)}%</span>`;
+  else lead = `<span class="sg-v">Video ${ps(g.v)}%</span><span>Audio waiting</span>`;
+  const rest = g.stage === "merge" ? "" : `${j.speed ? `<span>${esc(j.speed)}</span>` : ""}${j.eta ? `<span>ETA ${esc(j.eta)}</span>` : ""}`;
+  return `${lead}${rest}<span class="sg-pct">${ps(g.overall)}%</span>`;
+}
+function patchSeg(el, j) {
+  const art = el.firstElementChild, g = j.seg, v = segVals(g);
+  if (!art || !art.querySelector(".sgbar")) return false;
+  art.classList.remove("st-video", "st-audio", "st-merge"); art.classList.add("st-" + g.stage);
+  const bar = art.querySelector(".sgbar"); bar.classList.toggle("merge", v.m);
+  const sv = bar.querySelector(".sv"), sa = bar.querySelector(".sa");
+  sv.style.flexGrow = v.wv; sa.style.flexGrow = v.wa;
+  sv.firstElementChild.style.width = v.vp + "%"; sa.firstElementChild.style.width = v.ap + "%";
+  bar.querySelector(".pf").style.width = v.fill + "%";
+  art.querySelector(".job-meta").innerHTML = segMeta(j);
+  return true;
+}
+function segBarHtml(j) {
+  const g = j.seg, v = segVals(g);
+  return `<div class="sg-row"><div class="sgbar ${v.m ? "merge" : ""}" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(g.overall)}" aria-label="Download progress">
+    <div class="s sv" style="flex:${v.wv} 1 0"><i style="width:${v.vp}%"></i></div><div class="s sa" style="flex:${v.wa} 1 0"><i style="width:${v.ap}%"></i></div><div class="pf" style="width:${v.fill}%"></div></div>
+    <span class="sg-dot" aria-hidden="true"></span></div>`;
+}
+
 function plTotal(j) { const c = j.counts; return c ? c.done + c.failed + c.active + c.pending + c.paused + c.skipped : 0; }
 function plBtn(j) {
   if (!j.playlist || !plTotal(j)) return "";
@@ -1491,6 +1542,14 @@ function jobCard(j) {
   const ibtn = (action, icon, label) => `<button class="btn icon-btn" data-job="${j.id}" data-act="${action}" aria-label="${label}" title="${label}">${icon}</button>`;
   const item = j.playlist_total ? `Item ${j.playlist_current}/${j.playlist_total}` : "";
 
+  if (j.state === "downloading" && j.seg) {
+    return `<article class="job active seg st-${j.seg.stage}">
+      <div class="row"><span class="job-title grow ellipsis" title="${title}">${title}</span>${tag}
+        ${ibtn("pause", ICON.pause, "Pause")}${ibtn("cancel", ICON.x, "Cancel")}</div>
+      ${segBarHtml(j)}
+      <div class="job-meta">${segMeta(j)}</div>
+    </article>`;
+  }
   if (j.state === "downloading" || j.state === "resolving") {
     const plBar = j.playlist && plTotal(j) > 0 && j.state === "downloading";
     const indet = j.state === "resolving" || (j.percent === 0 && !j.size);
@@ -1519,8 +1578,8 @@ function jobCard(j) {
   if (j.state === "paused") {
     return `<article class="job">
       <div class="row"><span class="job-title grow ellipsis" title="${title}">${title}</span>${tag}${btn("resume", ICON.play + "Resume")}${ibtn("cancel", ICON.x, "Cancel")}</div>
-      ${j.playlist && j.overall ? `<div class="bar idle"><div style="width:${j.overall}%"></div></div>` : j.percent ? `<div class="bar idle"><div style="width:${j.percent}%"></div></div>` : ""}
-      <div class="job-meta"><span>Paused${j.playlist && j.overall ? " at " + j.overall.toFixed(0) + "% of playlist" : j.percent ? " at " + j.percent.toFixed(0) + "%" : ""}</span>${item ? `<span>${item}</span>` : ""}${j.size ? `<span>${esc(j.size)}</span>` : ""}</div>
+      ${j.playlist && j.overall ? `<div class="bar idle"><div style="width:${j.overall}%"></div></div>` : j.seg ? `<div class="bar idle"><div style="width:${j.seg.overall}%"></div></div>` : j.percent ? `<div class="bar idle"><div style="width:${j.percent}%"></div></div>` : ""}
+      <div class="job-meta"><span>Paused${j.playlist && j.overall ? " at " + j.overall.toFixed(0) + "% of playlist" : j.seg ? " at " + Math.round(j.seg.overall) + "%" : j.percent ? " at " + j.percent.toFixed(0) + "%" : ""}</span>${item ? `<span>${item}</span>` : ""}${j.size ? `<span>${esc(j.size)}</span>` : ""}</div>
       ${plBtn(j)}
     </article>`;
   }
@@ -1574,10 +1633,12 @@ function renderQueue() {
     const id = String(j.id), html = jobCard(j);
     let el = byId.get(id);
     if (!el) { el = document.createElement("div"); el.dataset.id = id; }
-    if (cardCache.get(id) !== html) {
-      // keep the element if only the bar width changed, to avoid hover flicker
-      el.innerHTML = html; cardCache.set(id, html);
-    }
+    // a split-progress card only redraws when something besides its live numbers changes; the numbers are patched in place
+    const key = j.state === "downloading" && j.seg
+      ? jobCard({...j, speed: "", eta: "", percent: 0, seg: {...j.seg, stage: "video", v: 0, a: 0, wv: .94, overall: 0, merge_age: 0}}) : html;
+    if (cardCache.get(id) !== key) {
+      el.innerHTML = html; cardCache.set(id, key);
+    } else if (j.state === "downloading" && j.seg) patchSeg(el, j);
     const want = prev ? prev.nextSibling : q.firstChild;
     if (el !== want) q.insertBefore(el, want);
     prev = el;

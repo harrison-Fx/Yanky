@@ -1,18 +1,19 @@
 {
-  "version": "1.8.0",
-  "date": "2026-12-05",
+  "version": "1.8.1",
+  "date": "2026-12-06",
   "notes": [
-    "Vertical layout: below about 760 px wide Yanky switches to one column (paste, quick options, log, then the queue), so it works as a narrow window snapped to the side of the screen. The window can now be as small as 380 px wide.",
-    "Popups, the review sheet and settings open as bottom sheets in narrow windows; settings becomes a list that opens each section, with a back button.",
-    "Wide windows are unchanged."
+    "Split progress: a video that comes as separate video and audio streams now shows one bar in two parts (blue video, yellow audio, sized by their real byte share) with an overall percentage, so the bar no longer jumps back to 0% when the audio starts.",
+    "A dot at the end of the bar pulses in the colour of the current step: blue for video, yellow for audio, purple while merging.",
+    "While merging, the two parts close into one soft white bar and a purple fill runs across it. yt-dlp doesn't report merge progress, so that fill is an estimate that finishes when the merge does.",
+    "Single-stream downloads, audio-only downloads and playlists keep their usual bar."
   ],
   "files": {
-    "yanky_web.py": "ade5ee119639e879ef73749d8ccaa7204c8b9ccd0e2df7cd9d53a32b896564e0",
-    "yanky_ui.html": "e0feb4e0c4e7a89b0d80665d0fa8d69dda7ca6341fe871db511757e926401e3e"
+    "yanky_web.py": "ef34a26947c8001ff08adeba2e58ea951210d1ba35b5a6714a9186b94319996c",
+    "yanky_ui.html": "979705ebf74315acff6555e457ea68f75c8643f2420b38a030247b790d093e87"
   },
   "bundle": {
-    "yanky_web.py": "ade5ee119639e879ef73749d8ccaa7204c8b9ccd0e2df7cd9d53a32b896564e0",
-    "yanky_ui.html": "e0feb4e0c4e7a89b0d80665d0fa8d69dda7ca6341fe871db511757e926401e3e",
+    "yanky_web.py": "ef34a26947c8001ff08adeba2e58ea951210d1ba35b5a6714a9186b94319996c",
+    "yanky_ui.html": "979705ebf74315acff6555e457ea68f75c8643f2420b38a030247b790d093e87",
     "yanky.ico": "092221d0de3d4abefcb5fb15b5758f9527e702d0ba12feed18053181e9b114ee",
     "yanky.png": "ea74920f8fc0c49160afc10aff995cdf8ec87b1447d59672d16317e3f859ad5b",
     "README.md": "d02a3d76c3780a9f15c19592a817a70493bef47978e55e72b9f813386206357e",

@@ -368,6 +368,39 @@ def t_review():
     api6._probe_info = _boom
     api6._probe_info = lambda url, nopl, cp, flat, referer="": (_ for _ in ()).throw(RuntimeError("ERROR: Unsupported URL: https://example.org/page"))
     check(api6.preview_url("https://example.org/page").get("page") is True, "an unsupported page is flagged so Yanky can offer to scan it")
+    print("10f. split progress")
+    tmp7 = tempfile.mkdtemp(prefix="yk_seg_"); m7 = load_engine(tmp7); api7 = m7.Api()
+    def run_seg(lines, audio_only=False, playlist=False):
+        sj = m7.DownloadJob("https://example.test/v/seg", "Best", audio_only, tmp7, playlist=playlist)
+        snaps = []
+        class P:
+            @property
+            def stdout(self_):
+                for ln in lines:
+                    yield ln + "\n"
+                    snaps.append(sj.seg_info())
+        api7._read_output(sj, P())
+        return sj, snaps
+    two = ["[info] abc: Downloading 1 format(s): 137+140",
+           "[download] Destination: /x/a.f137.mp4", "[download]  50.0% of  94.00MiB at 4.00MiB/s ETA 00:10", "[download] 100% of  94.00MiB in 00:20",
+           "[download] Destination: /x/a.f140.m4a", "[download]  50.0% of   6.00MiB at 1.00MiB/s ETA 00:03", "[download] 100% of   6.00MiB in 00:06",
+           '[Merger] Merging formats into "/x/a.mp4"']
+    sj, sn = run_seg(two)
+    check(sn[0]["stage"] == "video" and sn[0]["overall"] == 0, "two streams are noticed from the format line")
+    check(sn[2]["stage"] == "video" and sn[2]["v"] == 50 and 46 < sn[2]["overall"] < 48, f"video at 50% is about 47% overall ({sn[2]['overall']})")
+    check(sn[5]["stage"] == "audio" and sn[5]["v"] == 100 and sn[5]["a"] == 50, "audio starts after video, which stays full")
+    check(abs(sn[5]["wv"] - 0.94) < 0.001 and 96 < sn[5]["overall"] < 98, "the bar widths follow the real byte share")
+    check(sn[-1]["stage"] == "merge" and sn[-1]["overall"] == 99 and sn[-1]["merge_est"] >= 1.5, "merge shows 99% and an estimate")
+    overall = [x["overall"] for x in sn]
+    check(overall == sorted(overall), f"overall never goes backwards ({overall})")
+    sj, sn = run_seg(["[info] abc: Downloading 1 format(s): 18", "[download] Destination: /x/a.mp4", "[download]  50.0% of 10.00MiB at 1.00MiB/s ETA 00:05"])
+    check(all(x is None for x in sn), "a single-stream download keeps the plain bar")
+    sj, sn = run_seg(["[info] abc: Downloading 1 format(s): 251", "[download] Destination: /x/a.webm", "[download]  50.0% of 3.00MiB at 1.00MiB/s ETA 00:01"], audio_only=True)
+    check(all(x is None for x in sn), "audio-only downloads keep the plain bar")
+    sj, sn = run_seg(two, playlist=True)
+    check(all(x is None for x in sn), "playlists keep their own progress")
+    sj, sn = run_seg(["[info] a: Downloading 1 format(s): 137+140", "[download] Destination: /x/a.f137.mp4", "[download]  10.0% of ~ 50.00MiB at 1.00MiB/s ETA 00:40"])
+    check(sn[-1]["stage"] == "video" and sn[-1]["wv"] == 0.94, "an unknown audio size uses the usual share until it is known")
     print("11. review first: unticked items are skipped, preview, per-download options")
     plan = {i: ["ok"] for i in range(1, 7)}
     c = Case("review", plan, n=6, workers=2)
