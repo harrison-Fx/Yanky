@@ -64,9 +64,16 @@ UPDATE_BASE = os.environ.get("YANKY_UPDATE_BASE") or "https://raw.githubusercont
 UPDATE_FILES = ("yanky_web.py", "yanky_ui.html")
 UPDATE_EVERY = 20 * 3600       # automatic check at most this often
 
-VERSION = "1.6.9"
+VERSION = "1.7.0"
 
 CHANGELOG: list[dict] = [
+    {
+        "version": "1.7.0",
+        "date": "2026-12-05",
+        "notes": [
+            "The in-app updater now replaces whichever code files the update feed lists (still checked against their SHA-256 and compiled first), and Restore previous puts back, or removes, exactly those. No visible change: it lets future versions add files without a new installer",
+        ],
+    },
     {
         "version": "1.6.9",
         "date": "2026-12-05",
@@ -1636,15 +1643,41 @@ class Api:
         return bool(self._settings.get("auto_update_check")) and \
             time.time() - (self._cache.get("update_checked_at") or 0) > UPDATE_EVERY
 
+    @staticmethod
+    def _feed_names(files: dict) -> Optional[list]:
+        """The files an update may replace: what the feed lists, if each is a plain code file name.
+        The engine and the window must always be among them. None means the feed isn't acceptable."""
+        names = list(files or {})
+        for n in names:
+            if (not isinstance(n, str) or n != os.path.basename(n) or n.startswith(".")
+                    or not n.endswith((".py", ".html")) or not isinstance(files[n], str)):
+                return None
+        if not all(n in names for n in UPDATE_FILES):
+            return None
+        return names
+
     def _swap_files(self, new_files: dict, label: str) -> None:
-        """Put new_files {name: bytes} into the code folder, keeping what was there in the update_backup folder."""
+        """Put new_files {name: bytes} into the code folder, keeping what was there in the update_backup folder.
+        A manifest records which files existed (to be put back) and which are new (to be removed on restore)."""
         bdir = self._backup_dir()
         os.makedirs(bdir, exist_ok=True)
-        for name in UPDATE_FILES:
-            shutil.copy2(os.path.join(_CODE_DIR, name), os.path.join(bdir, name + ".bak")) \
-                if os.path.isfile(os.path.join(_CODE_DIR, name)) else None
+        for old in glob.glob(os.path.join(bdir, "*.bak")):
+            try:
+                os.remove(old)
+            except OSError:
+                pass
+        had, added = [], []
+        for name in new_files:
+            src = os.path.join(_CODE_DIR, name)
+            if os.path.isfile(src):
+                shutil.copy2(src, os.path.join(bdir, name + ".bak"))
+                had.append(name)
+            else:
+                added.append(name)
         with open(os.path.join(bdir, "version.txt"), "w", encoding="utf-8") as f:
             f.write(label)
+        with open(os.path.join(bdir, "files.json"), "w", encoding="utf-8") as f:
+            json.dump({"had": had, "added": added}, f)
         for name, blob in new_files.items():
             dst = os.path.join(_CODE_DIR, name)
             with open(dst + ".new", "wb") as f:
@@ -1666,7 +1699,7 @@ class Api:
         threading.Timer(0.6, self._quit_app).start()
 
     def install_update(self) -> dict:
-        """Download, verify, swap the two files in, restart. Nothing is replaced unless every check passes."""
+        """Download, verify, swap the files the feed lists in, restart. Nothing is replaced unless every check passes."""
         if _FROZEN:
             return {"ok": False, "error": "This copy of Yanky updates through its installer. Download the new installer from the releases page."}
         if self._update_busy:
@@ -1679,8 +1712,11 @@ class Api:
             info = self._cache.get("update_info") or {}
             if self._vtuple(info["version"]) <= self._vtuple(VERSION):
                 return {"ok": False, "error": "Yanky is already up to date.", "update": self._update_summary()}
+            names = self._feed_names(info.get("files") or {})
+            if names is None:
+                return {"ok": False, "error": "The update feed lists files Yanky won't accept. Nothing was changed."}
             blobs = {}
-            for name in UPDATE_FILES:
+            for name in names:
                 want = (info.get("files") or {}).get(name)
                 if not want:
                     return {"ok": False, "error": f"The update feed has no checksum for {name}."}
@@ -1691,10 +1727,12 @@ class Api:
                 if hashlib.sha256(blob).hexdigest() != want:
                     return {"ok": False, "error": f"{name} didn't match its checksum, so it was thrown away. Nothing was changed. Try again in a minute."}
                 blobs[name] = blob
-            try:
-                compile(blobs["yanky_web.py"], "yanky_web.py", "exec")
-            except SyntaxError:
-                return {"ok": False, "error": "The downloaded engine doesn't compile. Nothing was changed."}
+            for name, blob in blobs.items():
+                if name.endswith(".py"):
+                    try:
+                        compile(blob, name, "exec")
+                    except SyntaxError:
+                        return {"ok": False, "error": f"The downloaded {name} doesn't compile. Nothing was changed."}
             if f'VERSION = "{info["version"]}"'.encode() not in blobs["yanky_web.py"]:
                 return {"ok": False, "error": "The downloaded files don't match the feed's version. Nothing was changed."}
             try:
@@ -1712,13 +1750,26 @@ class Api:
         if _FROZEN:
             return {"ok": False, "error": "Not available in the installed build."}
         bdir, old = self._backup_dir(), self._backup_version()
-        files = {n: os.path.join(bdir, n + ".bak") for n in UPDATE_FILES}
-        if not old or not all(os.path.isfile(p) for p in files.values()):
+        try:
+            with open(os.path.join(bdir, "files.json"), encoding="utf-8") as f:
+                man = json.load(f)
+            had, added = list(man.get("had") or []), list(man.get("added") or [])
+        except Exception:   # a backup from before the manifest existed: the two original files
+            had, added = list(UPDATE_FILES), []
+        files = {n: os.path.join(bdir, n + ".bak") for n in had}
+        if (not old or not all(n in had for n in UPDATE_FILES)
+                or not all(os.path.isfile(p) for p in files.values())
+                or any(n != os.path.basename(n) for n in had + added)):
             return {"ok": False, "error": "There's no previous version saved."}
         try:
             for n, p in files.items():
                 shutil.copy2(p, os.path.join(_CODE_DIR, n + ".new"))
                 os.replace(os.path.join(_CODE_DIR, n + ".new"), os.path.join(_CODE_DIR, n))
+            for n in added:
+                try:
+                    os.remove(os.path.join(_CODE_DIR, n))
+                except FileNotFoundError:
+                    pass
         except OSError as e:
             return {"ok": False, "error": f"Couldn't restore ({e.strerror or e})."}
         self._cache_update(update_checked_at=0)

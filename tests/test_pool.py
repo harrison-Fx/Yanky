@@ -382,6 +382,27 @@ def t_update():
     r = api.restore_previous()
     check(r["ok"] and open(os.path.join(c.tmp, "yanky_web.py"), encoding="utf-8").read() == old_web, "restore puts the old engine back")
     check(open(os.path.join(c.tmp, "yanky_ui.html")).read() == "<html>old ui</html>", "restore puts the old UI back")
+    # the feed decides which files are replaced: a new module file arrives, and restore removes it again
+    mod.UPDATE_BASE = base
+    open(os.path.join(feed, "yk_extra.py"), "w").write("X = 1\n")
+    def write_feed2(files, extra=None):
+        sums = {n: hashlib.sha256(open(os.path.join(feed, n), "rb").read()).hexdigest() for n in files}
+        sums.update(extra or {})
+        json.dump({"version": "9.9.9", "date": "2099-01-01", "notes": ["mod"], "files": sums}, open(os.path.join(feed, "update.json"), "w"))
+    write_feed2(["yanky_web.py", "yanky_ui.html", "yk_extra.py"])
+    api.check_update(); restarts.clear()
+    r = api.install_update()
+    check(r["ok"] and os.path.isfile(os.path.join(c.tmp, "yk_extra.py")), f"a file the feed lists is installed ({r.get('error','')})")
+    r = api.restore_previous()
+    check(r["ok"] and not os.path.exists(os.path.join(c.tmp, "yk_extra.py")), "restore removes a file the update added")
+    check(open(os.path.join(c.tmp, "yanky_ui.html")).read() == "<html>old ui</html>", "restore still puts the old UI back")
+    for bad, why in (({"../evil.py": "0" * 64}, "path outside the folder"), ({"run.exe": "0" * 64}, "not a code file")):
+        write_feed2(["yanky_web.py", "yanky_ui.html"], bad); api.check_update(); restarts.clear()
+        r = api.install_update()
+        check(not r["ok"] and not restarts and not os.path.exists(os.path.join(c.tmp, "..", "evil.py")), f"feed with {why} is refused")
+    write_feed2(["yanky_ui.html"]); api.check_update()
+    r = api.install_update()
+    check(not r["ok"], "a feed without the engine is refused")
     # feed missing / unreachable
     mod.UPDATE_BASE = base + "nope/"
     r = api.check_update()
