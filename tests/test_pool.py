@@ -219,6 +219,42 @@ def t_items():
     check(len(rows) == 8 and rows[0][1] == "done" and rows[0][7] is True, "overlay rows carry state and 'has file'")
 
 
+def t_audio():
+    print("10. audio: command lines, tags and chips")
+    tmp = tempfile.mkdtemp(prefix="yk_audio_")
+    m = load_engine(tmp)
+    def cmd(fmt, q, **kw):
+        j = m.DownloadJob("https://x.test/v", "Best", True, "/o", audio_format=fmt, audio_quality=q, **kw)
+        return j, " ".join(m.build_command(j))
+    j, c = cmd("mp3", "256")
+    check("--audio-format mp3" in c and "--audio-quality 256K" in c and "--embed-metadata" in c, "MP3 256k -> mp3 + 256K + metadata")
+    check(j.tag == "MP3 · 256k", f"tag is '{j.tag}'")
+    j, c = cmd("m4a", "auto")
+    check("--audio-format m4a" in c and "--audio-quality 192K" in c and j.tag == "M4A · Auto", "M4A Auto -> 192K, tag 'M4A · Auto'")
+    j, c = cmd("original", "256")
+    check("--audio-format best" in c and "--audio-quality" not in c and j.tag == "Original", "Original -> best, no bitrate, tag 'Original'")
+    j, c = cmd("opus", "128", embed_thumbnail=True)
+    check("--audio-format opus" in c and "--embed-thumbnail" in c, "Opus + thumbnail")
+    A = m.Api._audio_chip
+    mk = lambda f, q: m.DownloadJob("u", "Best", True, "/o", audio_format=f, audio_quality=q)
+    check(A(mk("mp3", "192"), "128", "") == "", "MP3 192k from a 128k source: no chip")
+    check(A(mk("mp3", "256"), "128", "") == "src 128k", "MP3 256k from a 128k source: 'src 128k'")
+    check(A(mk("mp3", "auto"), "128", "") == "", "MP3 Auto: no chip")
+    check(A(mk("mp3", "320"), "NA", "") == "", "unknown source bitrate: no chip")
+    check(A(mk("original", "auto"), "160", "/o/x.opus") == "opus", "Original: the format it got")
+    c = Case("audio", {}, n=3)
+    c.job.audio_only, c.job.audio_format, c.job.audio_quality = True, "mp3", "256"
+    c.run()
+    check(c.job.state == "done" and all(it.get("q") == "src 128k" for it in c.job.items.values()), "pool run: every item gets the src chip")
+    s = c.mod.Api.__dict__
+    c.api.set_setting("audio_format", "flac")
+    check(c.api._settings["audio_format"] == "mp3", "invalid audio format is refused")
+    check(c.api.set_setting("audio_format", "opus")["ok"] and c.api.set_setting("audio_quality", "320")["ok"], "valid choices are stored")
+    api2 = c.mod.Api()
+    check(api2._settings["audio_format"] == "opus" and api2._settings["audio_quality"] == "320", "audio choices survive a restart")
+    check(c.api.toggle_quick_part("mode")["settings"]["quick_parts"] == ["quality", "audio_format", "playlist"], "quick parts can be hidden")
+
+
 def t_persist():
     print("7. restart: only unfinished items are queued again")
     c = Case("persist", {3: ["perm"]}, n=6)
@@ -251,7 +287,7 @@ def t_scale():
 
 if __name__ == "__main__":
     only = sys.argv[1:]
-    for fn in (t_happy, t_rate, t_net, t_auth, t_cancel_pause, t_items, t_persist, t_scale):
+    for fn in (t_happy, t_rate, t_net, t_auth, t_cancel_pause, t_items, t_audio, t_persist, t_scale):
         if only and fn.__name__[2:] not in only:
             continue
         try:

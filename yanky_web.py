@@ -118,6 +118,13 @@ CHANGELOG: list[dict] = [
 ]
 
 QUALITY_OPTIONS = ["Best", "1080p", "720p", "480p", "360p"]
+# Audio: what to save as, and (for the formats that get re-encoded) how many kbps
+AUDIO_FORMATS = ["original", "mp3", "m4a", "opus"]
+AUDIO_FORMAT_LABELS = {"original": "Original", "mp3": "MP3", "m4a": "M4A", "opus": "Opus"}
+AUDIO_QUALITIES = ["auto", "128", "192", "256", "320"]
+AUDIO_AUTO_KBPS = 192     # "Auto": enough to keep everything a YouTube source has (about 128-160k)
+# Parts of the Download block that can be shown on the main screen
+QUICK_PARTS = ["mode", "quality", "audio_format", "playlist"]
 BROWSER_OPTIONS = ["None", "Chrome", "Firefox", "Edge", "Brave", "Opera", "Vivaldi"]
 CATEGORY_KEYS = ["download", "quality_override", "audio", "cookies", "ytdlp",
                  "notifications", "logging"]
@@ -152,6 +159,9 @@ SETTINGS_DEFAULTS: dict = {
     "log_show_states":       False,
     "pinned_categories":     ["download"],
     "playlist_workers":      3,
+    "audio_format":          "mp3",
+    "audio_quality":         "auto",
+    "quick_parts":           ["mode", "quality", "audio_format", "playlist"],
 }
 
 # Packages the UI is allowed to ask pip to install / remove.
@@ -884,7 +894,11 @@ def build_command(job: "DownloadJob", verbose: bool = False, ffmpeg_location: st
         cmd += extra_args
 
     if job.audio_only:
-        cmd += ["-x", "--audio-format", "mp3", "--audio-quality", "192"]
+        fmt_a = job.audio_format if job.audio_format in AUDIO_FORMATS else "mp3"
+        cmd += ["-x", "--audio-format", "best" if fmt_a == "original" else fmt_a, "--embed-metadata"]
+        if fmt_a != "original":   # (an M4A / Opus source is copied as is, whatever the number says)
+            kbps = AUDIO_AUTO_KBPS if job.audio_quality == "auto" else int(job.audio_quality or AUDIO_AUTO_KBPS)
+            cmd += ["--audio-quality", f"{kbps}K"]
         if job.embed_thumbnail:
             cmd += ["--embed-thumbnail"]
     else:
@@ -914,7 +928,8 @@ class DownloadJob:
 
     def __init__(self, url: str, quality: str, audio_only: bool, out_dir: str,
                  embed_thumbnail: bool = False, cookies_path: str = "",
-                 cookies_browser: str = "", playlist: bool = False) -> None:
+                 cookies_browser: str = "", playlist: bool = False,
+                 audio_format: str = "mp3", audio_quality: str = "auto") -> None:
         self.id = DownloadJob._next_id
         DownloadJob._next_id += 1
         self.url             = url
@@ -925,6 +940,8 @@ class DownloadJob:
         self.cookies_path    = cookies_path
         self.cookies_browser = cookies_browser
         self.playlist        = playlist
+        self.audio_format    = audio_format if audio_format in AUDIO_FORMATS else "mp3"
+        self.audio_quality   = audio_quality if audio_quality in AUDIO_QUALITIES else "auto"
 
         self.title              = None
         self.state              = "queued"
@@ -1014,7 +1031,12 @@ class DownloadJob:
 
     @property
     def tag(self) -> str:
-        return "MP3" if self.audio_only else self.quality
+        if not self.audio_only:
+            return self.quality
+        label = AUDIO_FORMAT_LABELS[self.audio_format]
+        if self.audio_format == "original":
+            return label
+        return f"{label} · " + ("Auto" if self.audio_quality == "auto" else f"{self.audio_quality}k")
 
     def reset_progress(self) -> None:
         self.percent = 0.0
@@ -1115,6 +1137,9 @@ class Api:
             "settings": self._public_settings(),
             "session": dict(self._session),
             "qualities": QUALITY_OPTIONS,
+            "audio_formats": [[k, AUDIO_FORMAT_LABELS[k]] for k in AUDIO_FORMATS],
+            "audio_qualities": AUDIO_QUALITIES,
+            "quick_parts": QUICK_PARTS,
             "browsers": BROWSER_OPTIONS,
             "winotify": _WINOTIFY,
             "tray": self._tray is not None,
@@ -1159,7 +1184,7 @@ class Api:
     # ======================================================================
 
     def set_setting(self, key: str, value) -> dict:
-        if key not in SETTINGS_DEFAULTS or key in ("cookie_profiles", "pinned_categories"):
+        if key not in SETTINGS_DEFAULTS or key in ("cookie_profiles", "pinned_categories", "quick_parts"):
             return {"ok": False, "error": f"Unknown setting: {key}"}
         default = SETTINGS_DEFAULTS[key]
         if isinstance(default, bool):
@@ -1170,6 +1195,15 @@ class Api:
             return {"ok": False, "error": "Invalid quality"}
         if key == "cookies_browser" and value not in BROWSER_OPTIONS:
             return {"ok": False, "error": "Invalid browser"}
+        if key == "audio_format" and value not in AUDIO_FORMATS:
+            return {"ok": False, "error": "Invalid audio format"}
+        if key == "audio_quality" and value not in AUDIO_QUALITIES:
+            return {"ok": False, "error": "Invalid audio quality"}
+        if key == "playlist_workers":
+            try:
+                value = max(1, min(PLAYLIST_WORKERS_MAX, int(value)))
+            except (TypeError, ValueError):
+                return {"ok": False, "error": "Invalid number"}
         self._settings[key] = value
         # Always-max and always-preferred are mutually exclusive
         if key == "always_max" and value:
@@ -1192,6 +1226,19 @@ class Api:
         elif key in ("audio_only", "playlist"):
             self._session[key] = bool(value)
         return dict(self._session)
+
+    def toggle_quick_part(self, key: str) -> dict:
+        """Show / hide one part of the Download block on the main screen (Customize popover)."""
+        if key not in QUICK_PARTS:
+            return {"ok": False}
+        parts = list(self._settings.get("quick_parts", []))
+        if key in parts:
+            parts.remove(key)
+        else:
+            parts.append(key)
+        self._settings["quick_parts"] = [k for k in QUICK_PARTS if k in parts]
+        self._save_settings()
+        return {"ok": True, "settings": self._public_settings()}
 
     def toggle_pin(self, key: str) -> dict:
         if key not in CATEGORY_KEYS:
@@ -1407,6 +1454,7 @@ class Api:
             url, quality, self._session["audio_only"], self._settings["download_dir"],
             embed_thumbnail=self._settings["embed_thumbnail"],
             cookies_browser=cb, cookies_path=cp, playlist=self._session["playlist"],
+            audio_format=self._settings["audio_format"], audio_quality=self._settings["audio_quality"],
         )
         with self._lock:
             self._jobs[job.id] = job
@@ -1679,6 +1727,11 @@ class Api:
             k for k in CATEGORY_KEYS if k in self._settings.get("pinned_categories", [])
         ]
         self._settings["cookie_profiles"] = list(self._settings["cookie_profiles"])
+        self._settings["quick_parts"] = [k for k in QUICK_PARTS if k in self._settings.get("quick_parts", [])]
+        if self._settings["audio_format"] not in AUDIO_FORMATS:
+            self._settings["audio_format"] = "mp3"
+        if self._settings["audio_quality"] not in AUDIO_QUALITIES:
+            self._settings["audio_quality"] = "auto"
 
     def _save_settings(self) -> None:
         self._settings_rev += 1
@@ -1734,7 +1787,8 @@ class Api:
                 "url": j.url, "quality": j.quality, "audio_only": j.audio_only,
                 "out_dir": j.out_dir, "embed_thumbnail": j.embed_thumbnail,
                 "cookies_browser": j.cookies_browser, "cookies_path": j.cookies_path,
-                "playlist": j.playlist, "title": j.title, "state": j.state,
+                "playlist": j.playlist, "audio_format": j.audio_format, "audio_quality": j.audio_quality,
+                "title": j.title, "state": j.state,
                 "percent": j.percent, "final_path": j.final_path,
                 "already_downloaded": j.already_downloaded,
                 "items": {str(i): [it["s"], it["t"], it.get("q", ""), it.get("f", "")] for i, it in j.items.items()},
@@ -1780,6 +1834,7 @@ class Api:
                 cookies_browser="" if cb == "None" else cb,
                 cookies_path=item.get("cookies_path", ""),
                 playlist=item.get("playlist", False),
+                audio_format=item.get("audio_format", "mp3"), audio_quality=item.get("audio_quality", "auto"),
             )
             job.title              = item.get("title")
             job.already_downloaded = item.get("already_downloaded", False)
@@ -3235,6 +3290,22 @@ class Api:
             self._job_log(job, f"↻ {self._item_label(job, idx)}: try {tries + 1} in {wait}s ({short[:80]})")
             self._nap(job, pool, wait)
 
+    @staticmethod
+    def _audio_chip(job: DownloadJob, abr: str, path: str) -> str:
+        """Audio chip, mirroring the video rule: nothing when the result is as asked.
+        Original: the format it got (it differs from item to item). Converted: only when more
+        than 192k was asked for but the source is clearly lower, then 'src 128k'."""
+        if job.audio_format == "original":
+            return os.path.splitext(path)[1].lstrip(".").lower() if path else ""
+        try:
+            src = float(abr)
+        except (TypeError, ValueError):
+            return ""
+        asked = AUDIO_AUTO_KBPS if job.audio_quality == "auto" else int(job.audio_quality)
+        if asked > 192 and src < asked * 0.9:
+            return f"src {src:.0f}k"
+        return ""
+
     def _note_quality(self, job: DownloadJob, it: dict, res: dict) -> None:
         """Remember what was really picked. A chip only exists when it differs from what was asked."""
         fmt = res.get("fmt")
@@ -3251,6 +3322,7 @@ class Api:
             it["q"] = f"{got}p"
         if job.audio_only:
             it["ac"], it["ab"] = acodec, abr
+            it["q"] = self._audio_chip(job, abr, it.get("f", ""))
 
     def item_action(self, job_id: int, idx: int, action: str) -> dict:
         """Per-item buttons of the items overlay. Everything here touches ONE item; the rest of
