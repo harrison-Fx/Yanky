@@ -1,16 +1,16 @@
 {
-  "version": "1.6.6",
+  "version": "1.6.7",
   "date": "2026-12-05",
   "notes": [
-    "Small windows: the archive results list scrolls instead of being cut off, and the playlist items list keeps a usable height (the whole panel scrolls when the window is very short)"
+    "Small or zoomed windows: the left column (link box, quick options, log) now scrolls instead of cutting the log off, and the Customize popup stays on screen and closes with Esc"
   ],
   "files": {
-    "yanky_web.py": "fa7586b73baada6c019eb408f893c09b013e8adf7ff1226c63466049e5bdaadf",
-    "yanky_ui.html": "b2a6fff150ae89fbbac6f74c8f7a8e670ad97a6f13f3096666d7720ea4ce3f69"
+    "yanky_web.py": "f81f989e75060e227863ce9cac2e6b4f11a2be2b345f55e151f9a670a1953e97",
+    "yanky_ui.html": "3c269822b6a29bb4436ba0c3b411de8f63f24a7e44d6fd8760e3371aebdcc6b4"
   },
   "bundle": {
-    "yanky_web.py": "fa7586b73baada6c019eb408f893c09b013e8adf7ff1226c63466049e5bdaadf",
-    "yanky_ui.html": "b2a6fff150ae89fbbac6f74c8f7a8e670ad97a6f13f3096666d7720ea4ce3f69",
+    "yanky_web.py": "f81f989e75060e227863ce9cac2e6b4f11a2be2b345f55e151f9a670a1953e97",
+    "yanky_ui.html": "3c269822b6a29bb4436ba0c3b411de8f63f24a7e44d6fd8760e3371aebdcc6b4",
     "yanky.ico": "092221d0de3d4abefcb5fb15b5758f9527e702d0ba12feed18053181e9b114ee",
     "yanky.png": "ea74920f8fc0c49160afc10aff995cdf8ec87b1447d59672d16317e3f859ad5b",
     "README.md": "d02a3d76c3780a9f15c19592a817a70493bef47978e55e72b9f813386206357e",
