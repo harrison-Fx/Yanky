@@ -46,6 +46,8 @@ svg{flex:none}
 .have-box{display:flex;flex-direction:column;gap:5px;background:#1F2A35;border:1px solid #2A3A4C;border-radius:8px;padding:10px 12px;color:#8EB8F0}
 .have-box.other{background:var(--card);border-color:var(--line);color:var(--text2)}
 .have-box b{font-weight:600}
+.job.held .hold-edit{display:flex;flex-direction:column;gap:8px;padding:10px 0 2px 26px}
+.tag.hold-tag{background:#2A2416;color:var(--gold-hi);border:1px solid #6B5427}
 .tag.have-tag{background:#1F2A35;color:#8EB8F0;border:1px solid #2A3A4C}
 .eyebrow{font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
 .muted{color:var(--muted)} .small{font-size:12px}
@@ -333,6 +335,7 @@ body.dragging::after{content:"Drop a cookies.txt to import it, or a link to down
       <span style="font-weight:600;font-size:14px">Queue</span>
       <span class="muted small" id="queue-count"></span>
       <div class="grow"></div>
+      <button class="btn primary hidden" id="start-held">Start held</button>
       <button class="btn" id="pause-all">Pause all</button>
       <button class="btn" id="clear-finished">Clear finished</button>
     </div>
@@ -551,6 +554,7 @@ function bindStatic() {
     await call(anyActive ? "pause_all" : "resume_all");
   };
   $("clear-finished").onclick = () => call("clear_finished");
+  $("start-held").onclick = async () => { await call("hold_start_all"); const r = await call("poll", S.logSeq, S.reqRev, S.settingsRev); if (r) { applyPoll(r); renderQueue(); } };
   $("clip-add").onclick = async () => { const u = $("clip").dataset.url; hideClip(u); const err = await addUrls([u]); if (err) toast(err, true); };
   $("clip-add").onkeydown = e => { if (e.key === "Enter") $("clip-add").click(); };
   $("clip-dismiss").onclick = () => hideClip($("clip").dataset.url);
@@ -568,11 +572,12 @@ function bindStatic() {
 /* Adding links                                                        */
 /* ------------------------------------------------------------------ */
 const reviewFlow = () => S.settings?.paste_flow === "review";
+const holdFlow = () => S.settings?.paste_flow === "hold";
 async function addUrls(urls) {
-  if (reviewFlow() && urls.length === 1) return await openReview(urls[0]);
+  if ((reviewFlow() || (holdFlow() && S.session.playlist)) && urls.length === 1) return await openReview(urls[0]);
   let err = "";
   for (const u of urls) {
-    const r = await call("add_url", u);
+    const r = await call("add_url", u, holdFlow() ? {hold: true} : undefined);
     if (r && !r.ok) err = r.error;
     else if (r?.subs_intro) maybeSubsIntro();
   }
@@ -585,7 +590,7 @@ async function addFromInput() {
   if (!urls.length) { showUrlError("Paste a link first."); return; }
   const err = await addUrls(urls);
   if (err) showUrlError(err);
-  else if (!(reviewFlow() && urls.length === 1)) { if ($("url").value.trim() === raw) $("url").value = ""; hideClip(urls[0]); }
+  else if (!((reviewFlow() || (holdFlow() && S.session.playlist)) && urls.length === 1)) { if ($("url").value.trim() === raw) $("url").value = ""; hideClip(urls[0]); }
 }
 
 /* ---- Review first ---- */
@@ -769,7 +774,7 @@ function renderReview() {
     <div class="rv-body">${head}${hvBox}${list}<div class="stack" style="gap:10px">${opts}</div>
       <div class="row small" style="background:var(--card);padding:9px 12px;border-radius:8px;color:var(--text2);gap:10px">${ICON.folder}<span class="grow ellipsis">${esc(s.download_dir)}${pl && s.playlist_folders && r.folder ? esc((/\\/.test(s.download_dir) ? "\\" : "/") + r.folder) : ""}</span>${est ? `<span class="muted">≈ ${fmtMB(est)}</span>` : ""}</div></div>
     <div class="modal-foot"><a data-rv="never" role="button" tabindex="0" class="small muted" style="cursor:pointer;text-decoration:underline">Don't ask again</a><div class="grow"></div>
-      <button class="btn big" data-rv="close">Cancel</button><button class="btn big primary" data-rv="go" ${can ? "" : "disabled"}>${pl ? `Download ${selCount}` : "Download"}</button></div>
+      <button class="btn big" data-rv="close">Cancel</button><button class="btn big" data-rv="hold" ${can ? "" : "disabled"}>Add to queue</button><button class="btn big primary" data-rv="go" ${can ? "" : "disabled"}>${pl ? `Download ${selCount}` : "Download"}</button></div>
   </div></div>`;
   const nl = root.querySelector(".rv-list"); if (nl) nl.scrollTop = prevList;
   if (hadFilter) { const f = $("rv-q"); f.focus(); f.setSelectionRange(f.value.length, f.value.length); }
@@ -787,6 +792,7 @@ function renderReview() {
     else if (d.rv === "invert") { r.entries.forEach(x => rv.sel.has(x[0]) ? rv.sel.delete(x[0]) : rv.sel.add(x[0])); renderReview(); }
     else if (d.rv === "never") { const x = await call("set_setting", "paste_flow", "now"); if (x?.ok) { S.settings = x.settings; syncAddBtn(); toast("Links will download right away. Change this in Settings → Downloads."); } }
     else if (d.rv === "go") await confirmReview();
+    else if (d.rv === "hold") await confirmReview(true);
   };
   root.onchange = (e) => {
     const i = e.target.dataset?.rvi;
@@ -795,11 +801,12 @@ function renderReview() {
   };
   root.oninput = (e) => { if (e.target.id === "rv-q") { rv.filter = e.target.value; renderReview(); } };
 }
-async function confirmReview() {
+async function confirmReview(hold = false) {
   const rv = S.review, r = rv.info, pl = r.kind === "playlist";
   const opts = {audio_only: rv.mode === "audio", quality: rv.quality, audio_format: rv.aformat, audio_quality: rv.aquality,
     embed_thumbnail: rv.thumb, playlist: pl};
   if (pl) opts.skip = r.entries.map(e => e[0]).filter(i => !rv.sel.has(i));
+  if (hold) { opts.hold = true; opts.title = r.title; }
   const res = await call("add_url", r.url, opts);
   if (res && !res.ok) { toast(res.error, true); return; }
   closeReview();
@@ -856,6 +863,7 @@ function controls(key, compact) {
       if (!compact) h += `<div class="stack" style="gap:8px"><div class="eyebrow">When I paste a link</div>
           <label class="opt ${s.paste_flow === "now" ? "on" : ""}"><input type="radio" name="pf" data-setting="paste_flow" value="now" ${s.paste_flow === "now" ? "checked" : ""}><div><b>Download now</b><span>Starts right away with the options on the main screen. Best for videos you just want.</span></div></label>
           <label class="opt ${s.paste_flow === "review" ? "on" : ""}"><input type="radio" name="pf" data-setting="paste_flow" value="review" ${s.paste_flow === "review" ? "checked" : ""}><div><b>Review first</b><span>Shows the quality, format and playlist items before anything downloads. Best when you need to choose.</span></div></label>
+          <label class="opt ${s.paste_flow === "hold" ? "on" : ""}"><input type="radio" name="pf" data-setting="paste_flow" value="hold" ${s.paste_flow === "hold" ? "checked" : ""}><div><b>Add to the queue and wait</b><span>Fetches the details, then waits. Set the format on the card and press Start.</span></div></label>
           <div class="small muted">Playlists always get an item list in Review first. In Download now they download everything, and you can skip items afterwards from the queue.</div></div>`;
       if (!compact) h += `<label class="check"><input type="checkbox" data-setting="playlist_folders" ${s.playlist_folders ? "checked" : ""}>Put each playlist in its own folder <span class="muted">(named after the playlist; items keep their numbers)</span></label>`;
       if (!compact) h += `<label class="row small muted" style="gap:8px">Playlist items at once
@@ -1280,6 +1288,7 @@ async function onItemClick(e) {
   await itemDo(i, a);
 }
 
+const host = (u) => { try { return new URL(u).hostname.replace(/^www\./, ""); } catch { return ""; } };
 function jobCard(j) {
   const title = esc(j.title || j.url);
   const tag = `<span class="tag">${esc(j.playlist ? "Playlist · " + tagLabel(j) : j.tag)}</span>${j.dup_note && !j.already_downloaded ? `<span class="tag have-tag" title="${esc(j.dup_note)}">${esc(j.dup_note)}</span>` : ""}`;
@@ -1298,6 +1307,16 @@ function jobCard(j) {
       <div class="job-meta"><span class="lead">${esc(lead)}</span>${plBar ? "" : item ? `<span>${item}</span>` : ""}${plBar ? `<span>${j.overall.toFixed(0)}% of playlist</span>` : ""}${j.pool_note ? `<span style="color:var(--bad-text)">${esc(j.pool_note)}</span>` : ""}${j.size ? `<span>of ${esc(j.size)}</span>` : ""}${j.speed ? `<span>${esc(j.speed)}</span>` : ""}${j.eta ? `<span>ETA ${esc(j.eta)}</span>` : ""}</div>
       ${plBtn(j)}
     </article>`;
+  }
+  if (j.state === "held") {
+    const editing = S.holdEdit === j.id, aud = !!j.audio_only;
+    const detail = !j.hold_ready ? "Fetching details…" : [host(j.url), j.hold_est ? "about " + j.hold_est : "", aud ? "audio" : "video"].filter(Boolean).join(" · ");
+    const edit = !editing ? "" : `<div class="hold-edit"><div class="seg" role="group" aria-label="Download as"><button data-job="${j.id}" data-act="hold:mode:video" class="${aud ? "" : "on"}">${ICON.film}Video</button><button data-job="${j.id}" data-act="hold:mode:audio" class="${aud ? "on" : ""}">${ICON.music}Audio</button></div>
+        <div class="row wrap" style="gap:6px">${aud ? S.state.audio_formats.map(([k, l]) => `<button class="pill ${j.audio_format === k ? "on" : ""}" data-job="${j.id}" data-act="hold:af:${k}">${l}</button>`).join("")
+          : S.state.qualities.map(q => `<button class="pill ${j.quality === q ? "on" : ""}" data-job="${j.id}" data-act="hold:q:${q}">${q}</button>`).join("")}</div></div>`;
+    return `<article class="job held"><div class="row">${ICON.clock}
+      <div class="grow" style="min-width:0"><div class="job-title ellipsis" title="${title}">${title}</div><div class="small muted">${esc(detail)}</div></div>
+      ${tag}<span class="tag hold-tag">On hold</span>${btn("start", "Start", "primary")}${btn("hold:edit", editing ? "Done" : "Change")}${ibtn("remove", ICON.x, "Remove from list")}</div>${edit}</article>`;
   }
   if (j.state === "queued") {
     return `<article class="job"><div class="row" style="color:var(--muted)">${ICON.clock}<span class="grow ellipsis" style="color:var(--text2)" title="${title}">${title}</span>${tag}<span class="small">Queued</span>${ibtn("cancel", ICON.x, "Cancel")}</div></article>`;
@@ -1334,8 +1353,11 @@ function renderQueue() {
   const active = S.jobs.filter(j => ["downloading", "resolving"].includes(j.state)).length;
   const waiting = S.jobs.filter(j => j.state === "queued").length;
   const paused = S.jobs.filter(j => j.state === "paused").length;
+  const held = S.jobs.filter(j => j.state === "held").length;
+  $("start-held").classList.toggle("hidden", !held);
+  $("start-held").textContent = `Start held (${held})`;
   $("queue-count").textContent = S.jobs.length
-    ? [`${S.jobs.length} item${S.jobs.length === 1 ? "" : "s"}`, active && `${active} active`, waiting && `${waiting} waiting`, paused && `${paused} paused`].filter(Boolean).join(" · ")
+    ? [`${S.jobs.length} item${S.jobs.length === 1 ? "" : "s"}`, active && `${active} active`, waiting && `${waiting} waiting`, paused && `${paused} paused`, held && `${held} on hold`].filter(Boolean).join(" · ")
     : "";
   const anyRunning = S.jobs.some(j => ["downloading", "queued", "resolving"].includes(j.state));
   $("pause-all").textContent = anyRunning || !paused ? "Pause all" : "Resume all";
@@ -1372,6 +1394,14 @@ async function onQueueClick(e) {
   if (!b) return;
   const id = +b.dataset.job, act = b.dataset.act;
   if (act === "items") { openItems(id); return; }
+  if (act.startsWith("hold:")) {
+    const [, kind, val] = act.split(":");
+    if (kind === "edit") { S.holdEdit = S.holdEdit === id ? null : id; renderQueue(); return; }
+    const o = kind === "mode" ? {audio_only: val === "audio"} : kind === "q" ? {quality: val, audio_only: false} : {audio_format: val, audio_only: true};
+    await call("hold_change", id, o);
+    const r = await call("poll", S.logSeq, S.reqRev, S.settingsRev); if (r) { applyPoll(r); renderQueue(); }
+    return;
+  }
   if (act === "arch") { archRun("find_archived_job", id); return; }
   if (act === "cookies") { S.section = "cookies"; openModal("settings"); return; }
   if (act === "check") { openModal("check"); return; }

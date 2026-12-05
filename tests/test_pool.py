@@ -300,6 +300,33 @@ def t_review():
     api3._session["quality"] = "Best"
     r = api3.add_url(u1)
     check(not r.get("duplicate"), "file deleted or moved: downloads as normal")
+    print("10d. hold in queue")
+    tmp4 = tempfile.mkdtemp(prefix="yk_hold_"); m4 = load_engine(tmp4); api4 = m4.Api()
+    api4._check_url = lambda u: ""
+    api4._probe_info = lambda url, nopl, cp, flat: {"title": "Held clip", "formats": [
+        {"vcodec": "avc1", "acodec": "none", "width": 1920, "height": 1080, "filesize": 150_000_000},
+        {"vcodec": "avc1", "acodec": "none", "width": 1280, "height": 720, "filesize": 80_000_000},
+        {"vcodec": "none", "acodec": "opus", "filesize": 9_000_000}]}
+    r = api4.add_url("https://example.org/clip-9", {"hold": True})
+    hj = api4._jobs[r["id"]]
+    check(r.get("held") and hj.state == "held" and api4._job_queue.qsize() == 0, "held: nothing is queued")
+    for _ in range(50):
+        if hj.hold_ready: break
+        time.sleep(0.05)
+    check(hj.title == "Held clip" and hj.to_dict()["hold_est"].endswith("MB"), f"held card fills in title and size ({hj.title}, {hj.to_dict()['hold_est']})")
+    api4.hold_change(hj.id, {"quality": "720p"})
+    check(hj.quality == "720p" and hj.to_dict()["hold_est"] != "", f"quality can change while held ({hj.to_dict()['hold_est']})")
+    api4.hold_change(hj.id, {"audio_only": True})
+    check(hj.audio_only and hj.to_dict()["hold_est"] == "", "audio has no estimate")
+    api4._save_queue()
+    m5 = load_engine(tmp4); api5 = m5.Api()
+    j5 = [j for j in api5._jobs.values() if j.url.endswith("clip-9")]
+    check(j5 and j5[0].state == "held" and j5[0].title == "Held clip" and api5._job_queue.qsize() == 0, "held items survive a restart and stay held")
+    check(api4.hold_start(hj.id)["ok"] and hj.state in ("queued", "resolving", "downloading", "error", "done"), "Start moves it into the queue")
+    check(not api4.hold_start(hj.id)["ok"], "starting twice is refused")
+    r2 = api4.add_url("https://example.org/clip-10", {"hold": True}); r3 = api4.add_url("https://example.org/clip-11", {"hold": True})
+    check(api4.hold_start_all()["started"] == 2, "Start held starts them all")
+    check(not api4.set_setting("paste_flow", "nope")["ok"] and api4.set_setting("paste_flow", "hold")["ok"], "paste_flow accepts hold")
     print("11. review first: unticked items are skipped, preview, per-download options")
     plan = {i: ["ok"] for i in range(1, 7)}
     c = Case("review", plan, n=6, workers=2)

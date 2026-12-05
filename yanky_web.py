@@ -71,6 +71,7 @@ CHANGELOG: list[dict] = [
         "version": "1.7.1",
         "date": "2026-12-05",
         "notes": [
+            "Hold in queue: a third choice under When I paste a link, and Add to queue in the Review sheet, park a link on a card that fills in its title and size. Change the quality or switch to audio there, then press Start (or Start held for all of them). Held items survive a restart",
             "Already downloaded: pasting a video you've already saved says so and offers Show in folder instead of downloading it again. A different resolution or format is still allowed and flagged. Playlists leave videos you already have unticked in Review first",
             "Subtitles and chapters: video downloads can embed the video's own captions (English by default) and chapter markers, or keep a separate .srt. Settings › Downloads has the controls; a note appears once after your first video download",
         ],
@@ -1310,6 +1311,8 @@ class DownloadJob:
         self._yk_height = 0
         self._yk_ext = ""
         self.dup_note = ""
+        self.hold_sizes: dict = {}      # height -> bytes, for the estimate on a held card
+        self.hold_ready = False
         self.already_downloaded = False
         self.playlist_current   = 0
         self.playlist_total     = 0
@@ -1410,6 +1413,16 @@ class DownloadJob:
         reg = _registrable(host)
         return {"target": reg, "label": reg} if reg else {}
 
+    def _hold_estimate(self) -> str:
+        """About how big the file will be at the chosen quality (video only; '' when unknown)."""
+        if self.audio_only or not self.hold_sizes:
+            return ""
+        heights = sorted((int(h) for h in self.hold_sizes), reverse=True)
+        q = quality_height(self.quality)
+        h = next((x for x in heights if x >= q * 0.7 and x <= q), None) if q else heights[0]
+        size = self.hold_sizes.get(str(h)) if h else 0
+        return _fmt_size(size) if size else ""
+
     def to_dict(self) -> dict:
         return {
             "id": self.id, "url": self.url, "title": self.title, "state": self.state,
@@ -1424,6 +1437,8 @@ class DownloadJob:
             "hint_cookies": self.hint_cookies, "final_size": self.final_size,
             "signin_target": self._signin_target(),
             "already_downloaded": self.already_downloaded, "dup_note": self.dup_note,
+            "hold_est": self._hold_estimate() if self.state == "held" else "", "hold_ready": self.hold_ready,
+            "audio_only": self.audio_only, "audio_format": self.audio_format, "quality": self.quality,
             "has_file": bool(self.final_path and os.path.exists(self.final_path)),
             "gone": gone_kind(self.err_text) if self.state == "error" and not self.playlist
                     and youtube_id(self.url) else "",
@@ -1591,7 +1606,7 @@ class Api:
             return {"ok": False, "error": "Invalid quality"}
         if key == "cookies_browser" and value not in BROWSER_OPTIONS:
             return {"ok": False, "error": "Invalid browser"}
-        if key == "paste_flow" and value not in ("now", "review"):
+        if key == "paste_flow" and value not in ("now", "review", "hold"):
             return {"ok": False, "error": "Invalid choice"}
         if key == "audio_format" and value not in AUDIO_FORMATS:
             return {"ok": False, "error": "Invalid audio format"}
@@ -2107,7 +2122,7 @@ class Api:
         with yt_dlp.YoutubeDL(opts) as ydl:
             return ydl.extract_info(url, download=False) or {}
 
-    def preview_url(self, url: str) -> dict:
+    def preview_url(self, url: str, playlist: Optional[bool] = None) -> dict:
         """What 'Review first' shows: the video (title, length, the heights it really offers and
         rough sizes) or the playlist (every entry, to untick). Nothing is downloaded."""
         url = (url or "").strip()
@@ -2120,7 +2135,8 @@ class Api:
             if cp.endswith(".bin"):
                 temp = self._decrypt_cookies_to_temp(cp)
                 cp = temp
-            info = self._probe_info(url, not self._session["playlist"], cp, self._session["playlist"])
+            pl = self._session["playlist"] if playlist is None else playlist
+            info = self._probe_info(url, not pl, cp, pl)
         except Exception as e:
             msg = str(e).replace("ERROR: ", "").strip()
             gone = gone_kind(msg) if youtube_id(url) and self._archive_enabled() else ""
@@ -2177,6 +2193,53 @@ class Api:
             return {"ok": True}
         except Exception as ex:
             return {"ok": False, "error": str(ex)}
+
+    # ---- hold in queue ------------------------------------------------------------
+    def _hold_fetch(self, job: DownloadJob) -> None:
+        """Fill a held card in: title and size estimate. Failure just leaves it plain; it can still be started."""
+        try:
+            r = self.preview_url(job.url, playlist=False)
+        except Exception:
+            r = {}
+        if r.get("ok") and r.get("kind") == "video" and job.state == "held":
+            job.title = r.get("title") or job.title
+            job.hold_sizes = {str(k): v for k, v in (r.get("sizes") or {}).items()}
+        job.hold_ready = True
+        self._save_queue()
+
+    def hold_start(self, job_id: int) -> dict:
+        with self._lock:
+            job = self._jobs.get(int(job_id))
+        if not job or job.state != "held":
+            return {"ok": False, "error": "That item isn't on hold."}
+        job.state, job.status = "queued", "Queued"
+        self._job_queue.put(job)
+        self._job_log(job, f"Started from hold: {job.title or job.url}")
+        self._save_queue()
+        return {"ok": True}
+
+    def hold_start_all(self) -> dict:
+        with self._lock:
+            held = [j for j in self._jobs.values() if j.state == "held"]
+        for job in reversed(held):          # oldest first (newest are at the front)
+            self.hold_start(job.id)
+        return {"ok": True, "started": len(held)}
+
+    def hold_change(self, job_id: int, opts: dict) -> dict:
+        """Change what a held item will download as: audio_only, quality, audio_format."""
+        with self._lock:
+            job = self._jobs.get(int(job_id))
+        if not job or job.state != "held":
+            return {"ok": False, "error": "That item isn't on hold."}
+        o = opts or {}
+        if "audio_only" in o:
+            job.audio_only = bool(o["audio_only"])
+        if o.get("quality") in QUALITY_OPTIONS:
+            job.quality = self._effective_quality(o["quality"])
+        if o.get("audio_format") in AUDIO_FORMATS:
+            job.audio_format = o["audio_format"]
+        self._save_queue()
+        return {"ok": True}
 
     # ---- library: already downloaded? -------------------------------------------
     def _lib(self) -> dict:
@@ -2254,6 +2317,7 @@ class Api:
             job.skip_indexes = {int(i) for i in (o.get("skip") or [])}
         except (TypeError, ValueError):
             job.skip_indexes = set()
+        hold = bool(o.get("hold"))
         have = None if playlist else self._lib_find(url)
         if have and self._lib_same(have, audio_only, quality, job.audio_format):
             # already in the folder: say so, point at it, don't download again
@@ -2267,6 +2331,17 @@ class Api:
             return {"ok": True, "id": job.id, "duplicate": True}
         if have:     # same video, different resolution or format: allowed, and flagged
             job.dup_note = "Also in your folder as " + _lib_label(have)
+        if hold:
+            job.state, job.status = "held", "On hold"
+            if o.get("title"):
+                job.title, job.hold_ready = str(o["title"])[:300], True
+            with self._lock:
+                self._jobs[job.id] = job
+            self._log(f"On hold: {url}")
+            self._save_queue()
+            if not job.playlist:
+                threading.Thread(target=self._hold_fetch, args=(job,), daemon=True).start()
+            return {"ok": True, "id": job.id, "held": True, "subs_intro": False}
         with self._lock:
             self._jobs[job.id] = job
         self._job_queue.put(job)
@@ -2309,6 +2384,8 @@ class Api:
             return self._open_folder(job)
         elif action == "copy_url":
             return {"ok": _write_clipboard_text(job.url)}
+        elif action == "start":
+            return self.hold_start(job.id)
         else:
             return {"ok": False, "error": f"Unknown action {action}"}
         return {"ok": True}
@@ -2626,6 +2703,7 @@ class Api:
                 "title": j.title, "state": j.state,
                 "percent": j.percent, "final_path": j.final_path,
                 "already_downloaded": j.already_downloaded, "dup_note": j.dup_note,
+                "hold_sizes": j.hold_sizes, "hold_ready": j.hold_ready,
                 "items": {str(i): [it["s"], it["t"], it.get("q", ""), it.get("f", "")] for i, it in j.items.items()},
                 "item_urls": {str(i): u for i, u in j.item_urls.items()},
                 "playlist_total": j.playlist_total,
@@ -2656,7 +2734,7 @@ class Api:
         except Exception:
             return
         requeue = {"queued", "resolving", "downloading"}
-        labels = {"done": "Done", "error": "Error", "cancelled": "Cancelled", "paused": "Paused"}
+        labels = {"done": "Done", "error": "Error", "cancelled": "Cancelled", "paused": "Paused", "held": "On hold"}
         if not isinstance(saved, list):
             self._log("The saved queue wasn't readable, so it was ignored.")
             return
@@ -2685,6 +2763,8 @@ class Api:
         job.title              = item.get("title")
         job.already_downloaded = item.get("already_downloaded", False)
         job.dup_note           = str(item.get("dup_note") or "")
+        job.hold_sizes         = item.get("hold_sizes") if isinstance(item.get("hold_sizes"), dict) else {}
+        job.hold_ready         = bool(item.get("hold_ready"))
         job.percent            = item.get("percent", 0.0)
         job.final_path         = item.get("final_path")
         job.playlist_total     = item.get("playlist_total", 0)
@@ -3452,7 +3532,7 @@ class Api:
             return
         job.cancel_requested = True
         self._terminate_process(job)
-        if job.state in ("queued", "resolving", "paused"):
+        if job.state in ("queued", "resolving", "paused", "held"):
             job.state, job.status = "cancelled", "Cancelled"
             self._job_log(job, "Cancelled")
             self._save_queue()
