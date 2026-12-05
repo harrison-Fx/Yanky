@@ -64,9 +64,16 @@ UPDATE_BASE = os.environ.get("YANKY_UPDATE_BASE") or "https://raw.githubusercont
 UPDATE_FILES = ("yanky_web.py", "yanky_ui.html")
 UPDATE_EVERY = 20 * 3600       # automatic check at most this often
 
-VERSION = "1.7.1"
+VERSION = "1.7.2"
 
 CHANGELOG: list[dict] = [
+    {
+        "version": "1.7.2",
+        "date": "2026-12-05",
+        "notes": [
+            "Page media: when a link is a web page rather than a video, Yanky offers Scan this page. It reads the page once (no scripts, no links followed) and lists the video and audio files and YouTube/Vimeo embeds it points at, in the same sheet style as a playlist. Tick what you want; Check selected is optional",
+        ],
+    },
     {
         "version": "1.7.1",
         "date": "2026-12-05",
@@ -1160,6 +1167,8 @@ def build_command(job: "DownloadJob", verbose: bool = False, ffmpeg_location: st
         cmd += ["--no-quiet"]
     # yt-dlp tells us the exact final path itself; the log-reading fallback stays for older builds
     cmd += ["--print", "after_move:YKFILE|%(filepath)s|%(height)s|%(ext)s"]
+    if getattr(job, "referer", ""):
+        cmd += ["--referer", job.referer]
     if verbose:
         cmd.append("-v")
     if ffmpeg_location:
@@ -1313,6 +1322,7 @@ class DownloadJob:
         self.dup_note = ""
         self.hold_sizes: dict = {}      # height -> bytes, for the estimate on a held card
         self.hold_ready = False
+        self.referer = ""               # the page a media link was found on (sent as the Referer)
         self.already_downloaded = False
         self.playlist_current   = 0
         self.playlist_total     = 0
@@ -1439,6 +1449,7 @@ class DownloadJob:
             "already_downloaded": self.already_downloaded, "dup_note": self.dup_note,
             "hold_est": self._hold_estimate() if self.state == "held" else "", "hold_ready": self.hold_ready,
             "audio_only": self.audio_only, "audio_format": self.audio_format, "quality": self.quality,
+            "page": self.state == "error" and not self.playlist and bool(re.search(r"Unsupported URL", self.err_text or "", re.I)),
             "has_file": bool(self.final_path and os.path.exists(self.final_path)),
             "gone": gone_kind(self.err_text) if self.state == "error" and not self.playlist
                     and youtube_id(self.url) else "",
@@ -2110,13 +2121,15 @@ class Api:
             return "That doesn't look like a link (needs http:// or https://)."
         return ""
 
-    def _probe_info(self, url: str, noplaylist: bool, cookies_path: str, flat: bool) -> dict:
+    def _probe_info(self, url: str, noplaylist: bool, cookies_path: str, flat: bool, referer: str = "") -> dict:
         """Ask yt-dlp about a link without downloading (patched out in the tests)."""
         import yt_dlp
         opts: dict = {"quiet": True, "no_warnings": True, "noplaylist": noplaylist, "skip_download": True,
                       "extract_flat": "in_playlist" if flat else False, "socket_timeout": 30}
         if _is_twitter_url(url):
             opts["extractor_args"] = {"twitter": {"api": ["legacy"]}}
+        if referer:
+            opts["http_headers"] = {"Referer": referer}
         if cookies_path and not cookies_path.endswith(".bin") and os.path.isfile(cookies_path):
             opts["cookiefile"] = cookies_path
         with yt_dlp.YoutubeDL(opts) as ydl:
@@ -2140,7 +2153,8 @@ class Api:
         except Exception as e:
             msg = str(e).replace("ERROR: ", "").strip()
             gone = gone_kind(msg) if youtube_id(url) and self._archive_enabled() else ""
-            return {"ok": False, "error": f"Couldn't look that link up: {msg[:200]}", "gone": gone}
+            return {"ok": False, "error": f"Couldn't look that link up: {msg[:200]}", "gone": gone,
+                    "page": bool(re.search(r"Unsupported URL", msg, re.I))}
         finally:
             if temp:
                 try:
@@ -2193,6 +2207,50 @@ class Api:
             return {"ok": True}
         except Exception as ex:
             return {"ok": False, "error": str(ex)}
+
+    # ---- page media ---------------------------------------------------------------
+    def scan_page(self, url: str) -> dict:
+        """Fetch one web page and list the media it links to. No scripts run, nothing is followed."""
+        url = (url or "").strip()
+        if urlparse(url).scheme not in ("http", "https") or not urlparse(url).hostname:
+            return {"ok": False, "error": "That isn't a web address."}
+        req = urllib.request.Request(url, headers={
+            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36 Yanky/" + VERSION,
+            "Accept": "text/html,application/xhtml+xml;q=0.9,*/*;q=0.5", "Accept-Language": "en"})
+        try:
+            with urllib.request.urlopen(req, timeout=15) as r:
+                ctype = (r.headers.get("Content-Type") or "").lower()
+                final = r.geturl()
+                raw = r.read(PAGE_SCAN_MAX_BYTES)
+                charset = r.headers.get_content_charset() or "utf-8"
+        except urllib.error.HTTPError as e:
+            return {"ok": False, "error": f"The site answered {e.code}. It may be blocking Yanky or asking you to sign in."}
+        except Exception:
+            return {"ok": False, "error": "Couldn't open the page. The site may be down or blocking Yanky."}
+        if ctype.startswith(("video/", "audio/")):
+            kind = "audio" if ctype.startswith("audio/") else "video"
+            rows = [{"type": kind, "name": os.path.basename(urlparse(final).path) or final, "host": urlparse(final).hostname or "",
+                     "url": final, "embed": False}]
+        elif "html" in ctype or "xml" in ctype or not ctype:
+            rows = parse_page_media(raw.decode(charset, "replace"), final)
+        else:
+            rows = []
+        for i, row in enumerate(rows, 1):
+            row["i"] = i
+        return {"ok": True, "url": url, "page": final, "rows": rows}
+
+    def check_media(self, url: str, referer: str = "") -> dict:
+        """Ask yt-dlp whether one media link can be read (no download). status: playable | unreadable."""
+        url = (url or "").strip()
+        if urlparse(url).scheme not in ("http", "https"):
+            return {"ok": False, "error": "Not a web address."}
+        try:
+            info = (self._probe_info(url, True, "", False, referer) if referer else self._probe_info(url, True, "", False)) or {}
+        except Exception:
+            return {"ok": True, "status": "unreadable"}
+        heights = [f.get("height") for f in (info.get("formats") or []) if f.get("height")]
+        return {"ok": True, "status": "playable", "height": max(heights) if heights else int(info.get("height") or 0),
+                "duration": info.get("duration") or 0}
 
     # ---- hold in queue ------------------------------------------------------------
     def _hold_fetch(self, job: DownloadJob) -> None:
@@ -2313,6 +2371,8 @@ class Api:
             audio_quality=o.get("audio_quality") if o.get("audio_quality") in AUDIO_QUALITIES else self._settings["audio_quality"],
         )
         job.folder_on = bool(self._settings.get("playlist_folders")) and playlist
+        ref = str(o.get("referer") or "")
+        job.referer = ref if urlparse(ref).scheme in ("http", "https") else ""
         try:
             job.skip_indexes = {int(i) for i in (o.get("skip") or [])}
         except (TypeError, ValueError):
@@ -2703,7 +2763,7 @@ class Api:
                 "title": j.title, "state": j.state,
                 "percent": j.percent, "final_path": j.final_path,
                 "already_downloaded": j.already_downloaded, "dup_note": j.dup_note,
-                "hold_sizes": j.hold_sizes, "hold_ready": j.hold_ready,
+                "hold_sizes": j.hold_sizes, "hold_ready": j.hold_ready, "referer": j.referer,
                 "items": {str(i): [it["s"], it["t"], it.get("q", ""), it.get("f", "")] for i, it in j.items.items()},
                 "item_urls": {str(i): u for i, u in j.item_urls.items()},
                 "playlist_total": j.playlist_total,
@@ -2765,6 +2825,7 @@ class Api:
         job.dup_note           = str(item.get("dup_note") or "")
         job.hold_sizes         = item.get("hold_sizes") if isinstance(item.get("hold_sizes"), dict) else {}
         job.hold_ready         = bool(item.get("hold_ready"))
+        job.referer            = str(item.get("referer") or "")
         job.percent            = item.get("percent", 0.0)
         job.final_path         = item.get("final_path")
         job.playlist_total     = item.get("playlist_total", 0)
@@ -4822,6 +4883,95 @@ def _lib_label(e: dict) -> str:
     if e.get("audio"):
         return (e.get("fmt") or "audio").upper() + " audio"
     return " ".join(x for x in (f"{e['height']}p" if e.get("height") else "", (e.get("fmt") or "").upper()) if x) or "video"
+
+
+# ---------------------------------------------------------------------------
+# Page media: list the video/audio a web page links to (one fetch, nothing followed)
+# ---------------------------------------------------------------------------
+_MEDIA_VIDEO_EXT = ("mp4", "webm", "mkv", "mov", "m4v", "avi", "ogv", "m3u8", "mpd", "flv")
+_MEDIA_AUDIO_EXT = ("mp3", "m4a", "aac", "ogg", "oga", "opus", "wav", "flac")
+_EMBED_RE = re.compile(r"^(?:https?:)?//(?:www\.)?(?:youtube(?:-nocookie)?\.com/embed/|player\.vimeo\.com/video/)([\w-]{6,})", re.I)
+PAGE_SCAN_MAX_BYTES = 3 * 1024 * 1024
+PAGE_SCAN_MAX_ROWS = 200
+
+
+def _media_kind(url: str) -> str:
+    ext = os.path.splitext(urlparse(url).path)[1].lower().lstrip(".")
+    return "video" if ext in _MEDIA_VIDEO_EXT else "audio" if ext in _MEDIA_AUDIO_EXT else ""
+
+
+def parse_page_media(html: str, page_url: str) -> list:
+    """Media a page's HTML points at: <video>/<audio>/<source>, direct links, og:video/og:audio and
+    YouTube/Vimeo embeds. Returns [{type, name, host, url, embed}]. Scripts are not run and nothing is followed."""
+    from html.parser import HTMLParser
+    from urllib.parse import urljoin
+
+    found: list = []
+    seen: set = set()
+    base = [page_url]
+
+    def add(raw: str, kind: str, parent: str = "") -> None:
+        raw = (raw or "").strip()
+        if not raw or raw.startswith(("data:", "blob:", "javascript:", "#")) or len(found) >= PAGE_SCAN_MAX_ROWS:
+            return
+        full = urljoin(base[0], raw)
+        if urlparse(full).scheme not in ("http", "https"):
+            return
+        m = _EMBED_RE.match(raw) or _EMBED_RE.match(full)
+        if m:
+            vid = m.group(1)
+            yt = "vimeo" not in full.lower()
+            full = f"https://www.youtube.com/watch?v={vid}" if yt else f"https://vimeo.com/{vid}"
+            name, embed = f"{'YouTube' if yt else 'Vimeo'} embed · {vid[:11]}", True
+        else:
+            kind = _media_kind(full) or kind
+            if not kind:
+                return
+            name, embed = os.path.basename(urlparse(full).path) or urlparse(full).netloc, False
+        if full in seen:
+            return
+        seen.add(full)
+        found.append({"type": kind, "name": name, "host": (urlparse(full).hostname or "").removeprefix("www."),
+                      "url": full, "embed": embed})
+
+    class P(HTMLParser):
+        def __init__(self):
+            super().__init__(convert_charrefs=True)
+            self.stack: list = []
+
+        def handle_starttag(self, tag, attrs):
+            a = {k.lower(): (v or "") for k, v in attrs}
+            if tag == "base" and a.get("href"):
+                base[0] = urljoin(page_url, a["href"])
+            elif tag in ("video", "audio"):
+                self.stack.append(tag)
+                add(a.get("src", ""), tag)
+            elif tag == "source":
+                parent = self.stack[-1] if self.stack else ""
+                t = (a.get("type") or "").lower()
+                add(a.get("src", ""), "audio" if t.startswith("audio") or parent == "audio" else "video" if (t.startswith("video") or parent == "video") else "")
+            elif tag == "a":
+                add(a.get("href", ""), "")
+            elif tag == "iframe":
+                src = a.get("src") or a.get("data-src") or ""
+                if _EMBED_RE.match(src):
+                    add(src, "video")
+            elif tag == "meta":
+                prop = (a.get("property") or a.get("name") or "").lower()
+                if prop in ("og:video", "og:video:url", "og:video:secure_url"):
+                    add(a.get("content", ""), "video")
+                elif prop in ("og:audio", "og:audio:url", "og:audio:secure_url"):
+                    add(a.get("content", ""), "audio")
+
+        def handle_endtag(self, tag):
+            if tag in ("video", "audio") and self.stack:
+                self.stack.pop()
+
+    try:
+        P().feed(html)
+    except Exception:
+        pass
+    return found
 
 
 _WIN_STATE_FILE = os.path.join(_APP_DIR, "window_state.json")

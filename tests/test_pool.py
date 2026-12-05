@@ -327,6 +327,47 @@ def t_review():
     r2 = api4.add_url("https://example.org/clip-10", {"hold": True}); r3 = api4.add_url("https://example.org/clip-11", {"hold": True})
     check(api4.hold_start_all()["started"] == 2, "Start held starts them all")
     check(not api4.set_setting("paste_flow", "nope")["ok"] and api4.set_setting("paste_flow", "hold")["ok"], "paste_flow accepts hold")
+    print("10e. page media")
+    tmp6 = tempfile.mkdtemp(prefix="yk_grab_"); m6 = load_engine(tmp6); api6 = m6.Api()
+    html = """<html><head><base href="https://cdn.example.org/media/"><meta property="og:video" content="/og/clip.mp4">
+      <meta property="og:audio" content="https://x.example/theme.mp3"></head><body>
+      <video src="intro.mp4"></video><video><source src="beach.webm" type="video/webm"><source src="beach.mp4"></video>
+      <audio><source src="song.ogg"></audio>
+      <a href="/files/talk.m4a">talk</a> <a href="/about">about</a> <a href="intro.mp4">again</a> <a href="javascript:void(0)">x</a>
+      <iframe src="https://www.youtube.com/embed/dQw4w9WgXcQ?rel=0"></iframe><iframe src="https://ads.example/frame"></iframe>
+      <a href="page2.html">next page</a></body></html>"""
+    rows = m6.parse_page_media(html, "https://example.org/gallery/summer")
+    urls = [r["url"] for r in rows]
+    check("https://cdn.example.org/media/intro.mp4" in urls and urls.count("https://cdn.example.org/media/intro.mp4") == 1, "relative links resolve against <base>, duplicates collapse")
+    check("https://cdn.example.org/og/clip.mp4" in urls and "https://x.example/theme.mp3" in urls, "og:video and og:audio are found")
+    check("https://cdn.example.org/media/song.ogg" in urls and [r["type"] for r in rows if r["url"].endswith("song.ogg")] == ["audio"], "audio source inside <audio> is audio")
+    check("https://www.youtube.com/watch?v=dQw4w9WgXcQ" in urls and any(r["embed"] for r in rows), "YouTube embed becomes a watch link")
+    check(not any("ads.example" in u or "about" in u or "page2" in u or "javascript" in u for u in urls), "other iframes, pages and junk links are ignored (nothing to follow)")
+    import http.server, functools
+    web = os.path.join(tmp6, "web"); os.makedirs(web)
+    open(os.path.join(web, "page.html"), "w").write('<video src="a.mp4"></video><a href="b.mp3">b</a>')
+    h6 = functools.partial(http.server.SimpleHTTPRequestHandler, directory=web); h6.log_message = lambda *a, **k: None
+    srv6 = http.server.ThreadingHTTPServer(("127.0.0.1", 0), h6); threading.Thread(target=srv6.serve_forever, daemon=True).start()
+    base6 = "http://127.0.0.1:%d/" % srv6.server_address[1]
+    r = api6.scan_page(base6 + "page.html")
+    check(r["ok"] and [x["type"] for x in r["rows"]] == ["video", "audio"] and r["rows"][0]["url"] == base6 + "a.mp4", f"a real page is fetched and read ({[x['name'] for x in r.get('rows', [])]})")
+    check(not api6.scan_page(base6 + "missing.html")["ok"] and not api6.scan_page("ftp://x/y")["ok"] and not api6.scan_page("file:///etc/passwd")["ok"], "404s and non-web addresses are refused")
+    srv6.shutdown()
+    api6._check_url = lambda u: ""
+    r = api6.add_url("https://cdn.example.org/a.mp4", {"referer": "https://example.org/gallery"})
+    gj = api6._jobs[r["id"]]
+    check(gj.referer == "https://example.org/gallery" and "--referer https://example.org/gallery" in " ".join(m6.build_command(gj)), "downloads from a page send it as the referer")
+    r = api6.add_url("https://cdn.example.org/b.mp4", {"referer": "file:///x"})
+    check(api6._jobs[r["id"]].referer == "", "a non-web referer is dropped")
+    api6._probe_info = lambda url, nopl, cp, flat, referer="": {"formats": [{"height": 720}, {"height": 1080}], "duration": 134}
+    c = api6.check_media("https://cdn.example.org/a.mp4", "https://example.org/")
+    check(c["status"] == "playable" and c["height"] == 1080 and c["duration"] == 134, "check says playable with the best height")
+    def _boom(*a, **k): raise RuntimeError("nope")
+    api6._probe_info = _boom
+    check(api6.check_media("https://cdn.example.org/a.mp4")["status"] == "unreadable", "check says unreadable when yt-dlp can't")
+    api6._probe_info = _boom
+    api6._probe_info = lambda url, nopl, cp, flat, referer="": (_ for _ in ()).throw(RuntimeError("ERROR: Unsupported URL: https://example.org/page"))
+    check(api6.preview_url("https://example.org/page").get("page") is True, "an unsupported page is flagged so Yanky can offer to scan it")
     print("11. review first: unticked items are skipped, preview, per-download options")
     plan = {i: ["ok"] for i in range(1, 7)}
     c = Case("review", plan, n=6, workers=2)

@@ -1,18 +1,16 @@
 {
-  "version": "1.7.1",
+  "version": "1.7.2",
   "date": "2026-12-05",
   "notes": [
-    "Hold in queue: a third choice under When I paste a link, and Add to queue in the Review sheet, park a link on a card that fills in its title and size. Change the quality or switch to audio there, then press Start (or Start held for all of them). Held items survive a restart",
-    "Already downloaded: pasting a video you've already saved says so and offers Show in folder instead of downloading it again. A different resolution or format is still allowed and flagged. Playlists leave videos you already have unticked in Review first",
-    "Subtitles and chapters: video downloads can embed the video's own captions (English by default) and chapter markers, or keep a separate .srt. Settings › Downloads has the controls; a note appears once after your first video download"
+    "Page media: when a link is a web page rather than a video, Yanky offers Scan this page. It reads the page once (no scripts, no links followed) and lists the video and audio files and YouTube/Vimeo embeds it points at, in the same sheet style as a playlist. Tick what you want; Check selected is optional"
   ],
   "files": {
-    "yanky_web.py": "7bf3bf4f6f2e2120971aa4e537bbe4be06833395e0ce3059353f95c6a6ba7ea8",
-    "yanky_ui.html": "1c9326996469cc9774fe30968feb5fb2ce6624257f20bcd8bea82997abf4a867"
+    "yanky_web.py": "962deb74ffde5ca75f1b3dd2671163f804e2f65cab9910baa84acff840952c06",
+    "yanky_ui.html": "72b8ef7eec82caf22b5e5868a70afba15c95923a42e9bacca91615cd56d70236"
   },
   "bundle": {
-    "yanky_web.py": "7bf3bf4f6f2e2120971aa4e537bbe4be06833395e0ce3059353f95c6a6ba7ea8",
-    "yanky_ui.html": "1c9326996469cc9774fe30968feb5fb2ce6624257f20bcd8bea82997abf4a867",
+    "yanky_web.py": "962deb74ffde5ca75f1b3dd2671163f804e2f65cab9910baa84acff840952c06",
+    "yanky_ui.html": "72b8ef7eec82caf22b5e5868a70afba15c95923a42e9bacca91615cd56d70236",
     "yanky.ico": "092221d0de3d4abefcb5fb15b5758f9527e702d0ba12feed18053181e9b114ee",
     "yanky.png": "ea74920f8fc0c49160afc10aff995cdf8ec87b1447d59672d16317e3f859ad5b",
     "README.md": "d02a3d76c3780a9f15c19592a817a70493bef47978e55e72b9f813386206357e",
