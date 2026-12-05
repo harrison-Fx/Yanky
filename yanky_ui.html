@@ -462,7 +462,10 @@ async function pollLoop() {
     if (finished.length || Object.values(S.tasks).some(t => t.running)) rerender();
     else if (S.modal === "check" && wasChecking !== S.checking) renderModal();
   }
-  setTimeout(pollLoop, 300);
+  // Quick while something is happening, relaxed when idle or hidden: no point redrawing an empty queue 3 times a second
+  const busy = S.modal || OV.id != null || S.checking || Object.values(S.tasks).some(t => t.running)
+    || S.jobs.some(j => ["downloading", "resolving", "queued"].includes(j.state));
+  setTimeout(pollLoop, document.hidden ? 2000 : busy ? 300 : 800);
 }
 
 async function recheck() {
@@ -1165,10 +1168,11 @@ function renderQueue() {
   // remove cards for jobs that are gone
   for (const el of [...q.children]) if (!ids.includes(el.dataset.id)) { el.remove(); cardCache.delete(el.dataset.id); }
   // insert/update in order
+  const byId = new Map([...q.children].map(el => [el.dataset.id, el]));
   let prev = null;
   for (const j of S.jobs) {
     const id = String(j.id), html = jobCard(j);
-    let el = q.querySelector(`:scope > [data-id="${id}"]`);
+    let el = byId.get(id);
     if (!el) { el = document.createElement("div"); el.dataset.id = id; }
     if (cardCache.get(id) !== html) {
       // keep the element if only the bar width changed, to avoid hover flicker
