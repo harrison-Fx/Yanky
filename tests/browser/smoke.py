@@ -90,7 +90,9 @@ async def main():
             else:
                 if os.environ.get("YK_SHOTS"): await pg.screenshot(path=f"{os.environ['YK_SHOTS']}/intake_{w}.png")
                 if await pg.evaluate("document.documentElement.scrollWidth > innerWidth + 2"): bad.append(f"{w}x{h}: Add links sheet scrolls sideways")
-                await pg.click("[data-in=add]"); await pg.wait_for_timeout(600)
+                await pg.click("[data-in=add]")
+                try: await pg.locator(".in-modal").wait_for(state="detached", timeout=6000)   # closes once the engine answers; a busy machine can take a moment
+                except Exception: pass
                 if await pg.locator(".in-modal").count(): bad.append(f"{w}x{h}: Add links did not close after adding")
             # Library: opens, lists the saved files, each row size draws, and Escape closes it
             await pg.click("#lib-btn"); await pg.wait_for_timeout(500)
@@ -116,4 +118,5 @@ async def main():
     print("browser smoke:", "FAILED" if bad else "ok")
     return 1 if bad else 0
 
-sys.exit(asyncio.run(main()))
+if __name__ == "__main__":
+    sys.exit(asyncio.run(main()))
