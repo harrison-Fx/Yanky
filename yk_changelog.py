@@ -4,6 +4,13 @@
 
 CHANGELOG: list[dict] = [
     {
+        "version": "1.14.3",
+        "date": "2026-12-06",
+        "notes": [
+            "Fixed: the yt-dlp check no longer says an update is available when you already have the latest. yt-dlp writes its version as 2026.12.06 and PyPI as 2026.12.6; they are now compared as numbers.",
+        ],
+    },
+    {
         "version": "1.14.2",
         "date": "2026-12-06",
         "notes": [

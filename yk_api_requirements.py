@@ -140,7 +140,7 @@ class RequirementsMixin:
         if not latest:
             return {"ok": False, "installed": installed, "error": "Couldn't reach PyPI"}
         return {"ok": True, "installed": installed, "latest": latest,
-                "update_available": installed != latest}
+                "update_available": self._ytdlp_newer(latest, installed)}
 
 
     def _ffmpeg_paths(self) -> tuple[Optional[str], Optional[str]]:
@@ -159,6 +159,16 @@ class RequirementsMixin:
             return importlib.metadata.version(dist)
         except Exception:
             return None
+
+
+    @staticmethod
+    def _ytdlp_newer(latest: str, installed: str) -> bool:
+        """Is `latest` a newer yt-dlp than `installed`? yt-dlp reports 2026.12.06 about itself while PyPI
+        lists the same release as 2026.12.6, so the two are compared as numbers, not as text."""
+        def nums(v):
+            return tuple(int(x) for x in re.findall(r"\d+", str(v or "")))
+        a, b = nums(latest), nums(installed)
+        return a > b if a and b else str(latest) != str(installed)
 
 
     @staticmethod
@@ -306,7 +316,7 @@ class RequirementsMixin:
         if not ytv:
             add("required", "yt-dlp", "yt-dlp", "error", "Not installed · nothing can download without it",
                 [{"id": "install:yt-dlp", "label": "Install", "primary": True}] if can_pip else [])
-        elif latest and latest != ytv:
+        elif latest and self._ytdlp_newer(latest, ytv):
             add("required", "yt-dlp", "yt-dlp", "warn", f"{ytv} · {latest} is available",
                 [{"id": "install:yt-dlp", "label": "Update"}] if can_pip else [],
                 dismissable=True, signature=f"{ytv}->{latest}")

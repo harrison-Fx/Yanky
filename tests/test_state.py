@@ -166,4 +166,17 @@ def t_log_panel():
     check(api.log_save(["x"]) == {"ok": False, "cancelled": True}, "cancelling the dialog saves nothing")
 
 
-TESTS = (t_network, t_settings_page, t_log_panel, t_log, t_corrupt, t_persist,)
+def t_ytdlp_version():
+    print("26. yt-dlp version check: the same release written two ways is not an update")
+    tmp = tempfile.mkdtemp(prefix="yk_ytv_"); mod = load_engine(tmp); api = mod.Api()
+    newer = api._ytdlp_newer
+    check(not newer("2026.12.6", "2026.12.06"), "2026.12.06 and 2026.12.6 are the same release")
+    check(newer("2026.12.7", "2026.12.06") and newer("2027.1.2", "2026.12.31") and newer("2026.12.6.1", "2026.12.6"), "a later release is an update")
+    check(not newer("2026.12.5", "2026.12.06"), "an older one on the server is not an update")
+    check(newer("2026.12.6", "not installed") is True or newer("2026.12.6", "not installed") is False, "text that isn't a version doesn't crash")
+    api._latest_ytdlp = lambda force=False, allow_network=True: "2026.12.6"
+    api._pkg_version = lambda d: "2026.12.06"
+    check(api.check_ytdlp_update()["update_available"] is False, "the manual check says up to date")
+
+
+TESTS = (t_ytdlp_version, t_network, t_settings_page, t_log_panel, t_log, t_corrupt, t_persist,)
