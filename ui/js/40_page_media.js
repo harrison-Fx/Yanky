@@ -40,7 +40,6 @@ function renderGrab() {
   if (!GR) { root.innerHTML = ""; return; }
   const g = GR, disp = (() => { try { const u = new URL(g.url); return u.hostname.replace(/^www\./, "") + u.pathname.replace(/\/$/, ""); } catch { return g.url; } })();
   const head = (t) => `<div class="modal-head"><span class="eyebrow grow">${t}</span><button class="btn icon-btn" data-gr="close" aria-label="Close">${ICON.x}</button></div>`;
-  const icon = (svg) => `<span style="color:var(--gold)">${svg}</span>`;
   let html = "";
   if (g.mode === "notmedia") {
     html = `<div class="modal ar" role="dialog" aria-label="This link is a web page">${head("Review before download")}

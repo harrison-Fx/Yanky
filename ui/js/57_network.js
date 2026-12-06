@@ -11,16 +11,12 @@ function netSpeed(s) {
   const kb = s.speed_limit_kbps || 0, preset = SPEEDS.some(([v]) => v === kb);
   const custom = NET.custom || !preset;
   const mb = kb >= 1024 && kb % 1024 === 0, num = kb ? (mb ? kb / 1024 : kb) : "";
-  const pm = s.proxy_mode;
   return `<div class="stack g10"><div class="row wrap g6" role="group" aria-label="Speed limit">${SPEEDS.map(([v, l]) => `<button class="pill ${!custom && kb === v ? "on" : ""}" data-speed="${v}">${l}</button>`).join("")}<button class="pill ${custom ? "on" : ""}" data-speed="custom">Custom</button></div>
       ${custom ? `<div class="row g8"><input id="speed-n" class="input" style="width:90px" inputmode="numeric" value="${num}" aria-label="Speed" autocomplete="off"><select id="speed-u" class="select" aria-label="Unit"><option value="1" ${mb ? "" : "selected"}>KB/s</option><option value="1024" ${mb ? "selected" : ""}>MB/s</option></select></div>` : ""}
       <div class="small muted lh15">Caps each download so Yanky doesn't use your whole connection. When a playlist runs several at once, the limit is shared between them.</div></div>`;
 }
 
 function netProxy(s) {
-  const kb = s.speed_limit_kbps || 0, preset = SPEEDS.some(([v]) => v === kb);
-  const custom = NET.custom || !preset;
-  const mb = kb >= 1024 && kb % 1024 === 0, num = kb ? (mb ? kb / 1024 : kb) : "";
   const pm = s.proxy_mode;
   return `<div class="stack g10"><div class="row wrap g6" role="group" aria-label="Proxy">${[["system", "Use my system's"], ["none", "None"], ["custom", "Custom"]].map(([k, l]) => `<button class="pill ${pm === k ? "on" : ""}" data-proxymode="${k}">${l}</button>`).join("")}</div>
       ${pm === "custom" ? `<div class="row g8"><input id="proxy-url" class="input grow" placeholder="http://host:8080 or socks5://host:1080" value="${esc(s.proxy_url)}" aria-label="Proxy address" autocomplete="off" spellcheck="false"></div>` : ""}
@@ -29,10 +25,6 @@ function netProxy(s) {
 }
 
 function netNames(s) {
-  const kb = s.speed_limit_kbps || 0, preset = SPEEDS.some(([v]) => v === kb);
-  const custom = NET.custom || !preset;
-  const mb = kb >= 1024 && kb % 1024 === 0, num = kb ? (mb ? kb / 1024 : kb) : "";
-  const pm = s.proxy_mode;
   return `<div class="stack g10"><input id="name-tpl" class="input" style="font-family:var(--mono);font-size:12.5px" value="${esc(s.name_template)}" aria-label="File name pattern" autocomplete="off" spellcheck="false">
       <div class="row wrap g6"><span class="small muted" style="margin-right:2px">Insert</span>${NAME_PARTS.map(([l, t]) => `<button class="pill" style="height:24px;font-size:11.5px" data-namepart="${esc(t)}">+ ${l}</button>`).join("")}</div>
       <div class="have-box other" style="gap:2px"><span class="small muted">Looks like</span><span id="name-prev" style="font-family:var(--mono);font-size:12.5px;color:var(--text)">${esc(nameSample(s.name_template))}</span></div>
