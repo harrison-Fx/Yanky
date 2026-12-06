@@ -30,7 +30,6 @@ function bindStatic() {
   $("lib-btn").onclick = openLibrary;
   $("settings-btn").onclick = () => { S.setList = true; openModal("settings"); };
   $("req-chip").onclick = () => openModal("check");
-  $("clear-log").onclick = async () => { await call("clear_log"); $("log").innerHTML = ""; };
   $("pause-all").onclick = async () => {
     const anyActive = S.jobs.some(j => ["downloading", "queued", "resolving"].includes(j.state));
     await call(anyActive ? "pause_all" : "resume_all");
@@ -48,6 +47,7 @@ function bindStatic() {
     if (e.key === "Escape" && IN) { closeIntake(); return; }
     if (e.key === "Escape" && LB && !S.review) { if (LB.menu) { LB.menu = null; renderLibMenu(); } else closeLibrary(); return; }
     if (e.key === "Escape" && !S.modal && OV.id != null) { if (OV.menu) { OV.menu = null; renderMenu(); } else closeItems(); return; }
+    if (e.key === "Escape" && !S.modal && typeof LOG !== "undefined" && LOG.full) { setLogFull(false); return; }
     if (e.key === "Escape" && S.modal) { if (S.confirm) { S.confirm = null; renderModal(); } else closeModal(); }
   });
   checkClipboard();

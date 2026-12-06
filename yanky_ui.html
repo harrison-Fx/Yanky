@@ -402,6 +402,28 @@ body[data-size=compact] .rv-row{height:26px;font-size:12px}
 body[data-size=comfy] .rv-row{height:40px}
 #qsize button{width:28px;padding:0;justify-content:center}
 @media (max-width:760px){body[data-size=default] .qth{display:none}body[data-size=comfy] .qth{width:84px}}
+/* Log panel: line markers, filter, expanded view */
+.log-head{gap:8px;flex-wrap:wrap}
+.log-head .eyebrow.grow{flex:1;min-width:0}
+.lbtn{height:26px;font-size:11px;padding:0 9px}
+.lbtn.icon-btn{width:28px;padding:0;justify-content:center}
+.lseg button{height:26px!important;font-size:11px!important;padding:0 9px!important}
+.log-chev{display:none;color:var(--muted);transition:transform .12s}
+.log-note{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;color:var(--bad-text)}
+.log-note .pdot{width:8px;height:8px;border-radius:50%;background:var(--bad)}
+.log div{display:flex;align-items:baseline;gap:6px}
+.log .lic{flex:none;width:12px;display:inline-flex;align-self:center;justify-content:center}
+.log .lt{flex:1;min-width:0;white-space:pre-wrap;word-break:break-word}
+.log .k-warn{color:var(--gold-hi)} .log .k-done{color:var(--good)} .log .k-error{color:var(--bad-text)}
+.log .lshow{flex:none;color:var(--gold-hi);cursor:pointer;font:12px var(--font);text-decoration:none}
+.log .lshow:hover{text-decoration:underline}
+.log-empty{display:block!important;color:var(--faint);padding:10px 2px;font:12px var(--font)}
+.logfull{flex:1;min-width:0;display:flex;flex-direction:column}
+.logfull .log{background:var(--sunken);border-radius:0 0 10px 10px;padding:10px 16px}
+.logfull .log-head{background:var(--panel);border-radius:10px 10px 0 0;padding:10px 14px}
+.job.flash-row{animation:rowflash 1.6s ease-out}
+@keyframes rowflash{0%,35%{border-color:var(--gold);box-shadow:0 0 0 3px var(--gold-bg)}100%{box-shadow:none}}
+.log-newest{display:none}
 /* --- polish: states, checkboxes, scrolling, motion (v1.7.3) --- */
 input[type=checkbox],input[type=radio]{appearance:none;-webkit-appearance:none;flex:none;width:18px;height:18px;margin:0;border:1.5px solid #4A4E58;background:transparent;cursor:pointer;display:inline-grid;place-content:center;vertical-align:middle;transition:background .12s ease-out,border-color .12s ease-out,box-shadow .12s ease-out,transform .08s ease-out}
 input[type=checkbox]{border-radius:5px}
@@ -472,8 +494,19 @@ input[type=checkbox]:disabled,input[type=radio]:disabled{opacity:.4;cursor:defau
   #upd-chip,#req-chip{order:2;flex:1 1 100%;justify-content:center}
   .folder-btn{flex:1 1 100%;max-width:100%;order:9;justify-content:flex-start}
   main{flex-direction:column;overflow-y:auto;padding:10px 12px 14px;gap:12px}
-  .left{flex:none;overflow:visible}
-  .queue{flex:none}
+  .left{display:contents}
+  .left>.panel{order:0}
+  .queue{flex:none;order:2}
+  .log-panel{order:3}
+  #log-expand,.log-newest,.lseg,#log-copy,#clear-log{display:none}
+  .log-panel.open #log-copy,.log-panel.open #clear-log,.log-panel.open .lseg{display:inline-flex}
+  .log-head{cursor:pointer;min-height:44px}
+  .log-chev{display:inline-block}
+  .log-panel.open .log-chev{transform:rotate(90deg)}
+  .log-panel:not(.open){min-height:0;flex:none}
+  .log-panel:not(.open) .log{display:none}
+  .log-panel:not(.open) .log-head{border-bottom:0}
+  .log-panel.open{max-height:none;min-height:320px}
   .queue-list{overflow:visible}
   .log-panel{max-height:220px}
   .ov{position:fixed;inset:0;border-radius:0;z-index:12}
@@ -564,13 +597,30 @@ input[type=checkbox]:disabled,input[type=radio]:disabled{opacity:.4;cursor:defau
 
     <div class="panel pad stack" id="quick"></div>
 
-    <div class="log-panel">
-      <div class="log-head">
-        <span class="eyebrow">Log · newest first</span>
-        <button class="btn" id="clear-log" style="height:26px;font-size:11px">Clear</button>
+    <div class="log-panel" id="log-panel">
+      <div class="log-head" id="log-head">
+        <span class="eyebrow grow">Log<span class="log-newest"> · newest first</span></span>
+        <span class="log-note hidden" id="log-note"></span>
+        <div class="seg sm lseg" role="group" aria-label="Which lines"><button data-lfilter="all" class="on">All</button><button data-lfilter="problems">Problems</button></div>
+        <button class="btn lbtn" id="log-copy">Copy</button>
+        <button class="btn lbtn icon-btn" id="log-expand" aria-label="Expand the log" title="Expand the log"></button>
+        <button class="btn lbtn" id="clear-log">Clear</button>
+        <span class="log-chev" aria-hidden="true">▸</span>
       </div>
       <div class="log" id="log" aria-live="polite"></div>
     </div>
+  </section>
+
+  <section class="panel logfull hidden" id="logfull">
+    <div class="log-head">
+      <button class="btn lbtn" id="logfull-back">&#8592; Back to queue</button>
+      <span class="eyebrow grow">Log · full view</span>
+      <div class="seg sm lseg" role="group" aria-label="Which lines"><button data-lfilter="all" class="on">All</button><button data-lfilter="problems">Problems</button></div>
+      <button class="btn lbtn" id="logfull-copy">Copy</button>
+      <button class="btn lbtn" id="logfull-save">Save log</button>
+      <button class="btn lbtn" id="logfull-clear">Clear</button>
+    </div>
+    <div class="log" id="log-full" aria-live="off"></div>
   </section>
 
   <section class="panel queue" id="queue-panel">
@@ -800,7 +850,6 @@ function bindStatic() {
   $("lib-btn").onclick = openLibrary;
   $("settings-btn").onclick = () => { S.setList = true; openModal("settings"); };
   $("req-chip").onclick = () => openModal("check");
-  $("clear-log").onclick = async () => { await call("clear_log"); $("log").innerHTML = ""; };
   $("pause-all").onclick = async () => {
     const anyActive = S.jobs.some(j => ["downloading", "queued", "resolving"].includes(j.state));
     await call(anyActive ? "pause_all" : "resume_all");
@@ -818,6 +867,7 @@ function bindStatic() {
     if (e.key === "Escape" && IN) { closeIntake(); return; }
     if (e.key === "Escape" && LB && !S.review) { if (LB.menu) { LB.menu = null; renderLibMenu(); } else closeLibrary(); return; }
     if (e.key === "Escape" && !S.modal && OV.id != null) { if (OV.menu) { OV.menu = null; renderMenu(); } else closeItems(); return; }
+    if (e.key === "Escape" && !S.modal && typeof LOG !== "undefined" && LOG.full) { setLogFull(false); return; }
     if (e.key === "Escape" && S.modal) { if (S.confirm) { S.confirm = null; renderModal(); } else closeModal(); }
   });
   checkClipboard();
@@ -2559,23 +2609,109 @@ $("qsize").addEventListener("click", async e => {
   if (r?.ok) { S.settings = r.settings; rerender(); } else if (r) toast(r.error, true);
 });
 /* ------------------------------------------------------------------ */
-/* Log                                                                 */
+/* Log: coloured lines, All / Problems, Copy, Show, expanded view      */
 /* ------------------------------------------------------------------ */
-function appendLogs(entries) {
-  if (!entries.length) return;
-  const log = $("log");
-  const frag = document.createDocumentFragment();
-  for (const e of entries) {
-    S.logSeq = Math.max(S.logSeq, e.seq);
-    const d = document.createElement("div");
-    d.className = (e.history ? "hist " : "") + (e.kind === "progress" || e.history ? "" : "fresh");
-    d.innerHTML = `${e.ts ? `<span class="ts">${esc(e.ts)}</span> ` : ""}<span class="k-${e.kind}">${esc(e.text)}</span>`;
-    frag.prepend(d);
+const LOG = {entries: [], filter: "all", full: false, open: false, seen: 0};   // entries: newest first
+const LI = {
+  ok: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 13l4 4L19 7"/></svg>',
+  warn: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4l9 16H3z"/><path d="M12 10v4"/></svg>',
+  err: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 16.5v.5"/></svg>',
+  expand: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 15v5h-5M4 4l6 6M20 20l-6-6"/></svg>',
+};
+const isProblem = e => e.kind === "error" || e.kind === "warn";
+const logShown = e => LOG.filter === "all" || isProblem(e);
+const narrowLayout = () => matchMedia("(max-width:760px)").matches;
+
+function logLine(e) {
+  const ic = e.kind === "done" ? LI.ok : e.kind === "warn" ? LI.warn : e.kind === "error" ? LI.err : "";
+  const show = e.job && S.jobs.some(j => j.id === e.job) ? `<a class="lshow" data-show="${e.job}" role="button" tabindex="0">Show</a>` : "";
+  return `${e.ts ? `<span class="ts">${esc(e.ts)}</span>` : ""}<span class="lic k-${e.kind}">${ic}</span><span class="lt k-${e.kind}">${esc(e.job ? e.text.replace(/^#\d+ /, "") : e.text)}</span>${show}`;
+}
+function logNode(e) {
+  const d = document.createElement("div");
+  d.className = (e.history ? "hist " : "") + (e.kind === "progress" || e.history ? "" : "fresh");
+  d.innerHTML = logLine(e);
+  return d;
+}
+const logBoxes = () => [$("log"), LOG.full ? $("log-full") : null].filter(Boolean);
+
+function renderLog() {
+  for (const box of logBoxes()) {
+    const frag = document.createDocumentFragment();
+    for (const e of LOG.entries) if (logShown(e)) { const d = logNode(e); d.classList.remove("fresh"); frag.append(d); }
+    const none = !frag.childNodes.length;
+    box.replaceChildren(frag);
+    if (none && LOG.filter === "problems") box.innerHTML = `<div class="log-empty">No problems. Everything that ran went fine.</div>`;
   }
-  log.prepend(frag);
-  while (log.children.length > 500) log.lastChild.remove();
+  document.querySelectorAll("[data-lfilter]").forEach(b => b.classList.toggle("on", b.dataset.lfilter === LOG.filter));
+  renderLogNote();
 }
 
+function renderLogNote() {
+  const n = LOG.entries.filter(e => e.kind === "error" && !e.history && e.seq > LOG.seen).length;
+  const note = $("log-note");
+  note.classList.toggle("hidden", !n);
+  note.innerHTML = n ? `<span class="pdot"></span>${n} problem${n === 1 ? "" : "s"}` : "";
+  $("log-panel")?.classList.toggle("has-problem", !!n);
+}
+
+function appendLogs(entries) {
+  if (!entries.length) return;
+  const fresh = [];
+  for (const e of entries) { S.logSeq = Math.max(S.logSeq, e.seq); LOG.entries.unshift(e); fresh.unshift(e); }
+  LOG.entries.length = Math.min(LOG.entries.length, 500);
+  if (LOG.open || LOG.full) LOG.seen = S.logSeq;
+  const shown = fresh.filter(logShown);
+  if (shown.length) {
+    for (const box of logBoxes()) {
+      box.querySelector(".log-empty")?.remove();
+      const frag = document.createDocumentFragment();
+      for (const e of shown) frag.append(logNode(e));
+      box.prepend(frag);
+      while (box.children.length > 500) box.lastChild.remove();
+    }
+  }
+  renderLogNote();
+}
+
+function logText() { return LOG.entries.filter(logShown).reverse().map(e => `${e.ts ? e.ts + " " : ""}${e.text}`); }
+
+function setLogFull(on) {
+  LOG.full = on; LOG.seen = S.logSeq;
+  $("logfull").classList.toggle("hidden", !on);
+  $("queue-panel").classList.toggle("hidden", on);
+  renderLog();
+}
+function setLogOpen(on) {          // narrow window: the log folds under the queue
+  LOG.open = on; if (on) LOG.seen = S.logSeq;
+  $("log-panel").classList.toggle("open", on);
+  renderLogNote();
+  if (on) $("log-panel").scrollIntoView({block: "nearest", behavior: "smooth"});
+}
+function showJob(id) {
+  if (LOG.full) setLogFull(false);
+  const el = document.querySelector(`#queue [data-id="${id}"]`);
+  if (!el) { toast("That item is no longer in the queue."); return; }
+  el.scrollIntoView({block: "center", behavior: "smooth"});
+  const card = el.querySelector(".job"); card?.classList.remove("flash-row"); void card?.offsetWidth; card?.classList.add("flash-row");
+}
+
+$("log-expand").innerHTML = LI.expand;
+$("log-expand").onclick = () => setLogFull(true);
+$("logfull-back").onclick = () => setLogFull(false);
+document.querySelectorAll("[data-lfilter]").forEach(b => b.onclick = () => { LOG.filter = b.dataset.lfilter; renderLog(); });
+const copyLog = async () => { const r = await call("log_copy", logText()); toast(r?.ok ? "Log copied" : "Couldn't copy the log.", !r?.ok); };
+$("log-copy").onclick = copyLog; $("logfull-copy").onclick = copyLog;
+$("logfull-save").onclick = async () => {
+  const r = await call("log_save", logText());
+  if (r?.ok) toast("Log saved"); else if (r && !r.cancelled) toast(r.error || "Couldn't save the log.", true);
+};
+const clearLogs = async () => { await call("clear_log"); LOG.entries = []; LOG.seen = S.logSeq; renderLog(); };
+$("clear-log").onclick = clearLogs; $("logfull-clear").onclick = clearLogs;
+$("log-head").addEventListener("click", e => { if (narrowLayout() && !e.target.closest("button")) setLogOpen(!LOG.open); });
+document.addEventListener("click", e => { const a = e.target.closest("[data-show]"); if (a) showJob(+a.dataset.show); });
+document.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.matches?.("[data-show]")) showJob(+e.target.dataset.show); });
+addEventListener("resize", () => { if (!narrowLayout() && LOG.open) setLogOpen(false); });
 /* ------------------------------------------------------------------ */
 /* Modals                                                              */
 /* ------------------------------------------------------------------ */

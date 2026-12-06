@@ -7,6 +7,7 @@ css/35_intake.css
 css/45_library.css
 css/47_settings.css
 css/48_rows.css
+css/49_log.css
 css/40_polish.css
 css/50_vertical.css
 css/60_progress.css

@@ -7,8 +7,19 @@
   #upd-chip,#req-chip{order:2;flex:1 1 100%;justify-content:center}
   .folder-btn{flex:1 1 100%;max-width:100%;order:9;justify-content:flex-start}
   main{flex-direction:column;overflow-y:auto;padding:10px 12px 14px;gap:12px}
-  .left{flex:none;overflow:visible}
-  .queue{flex:none}
+  .left{display:contents}
+  .left>.panel{order:0}
+  .queue{flex:none;order:2}
+  .log-panel{order:3}
+  #log-expand,.log-newest,.lseg,#log-copy,#clear-log{display:none}
+  .log-panel.open #log-copy,.log-panel.open #clear-log,.log-panel.open .lseg{display:inline-flex}
+  .log-head{cursor:pointer;min-height:44px}
+  .log-chev{display:inline-block}
+  .log-panel.open .log-chev{transform:rotate(90deg)}
+  .log-panel:not(.open){min-height:0;flex:none}
+  .log-panel:not(.open) .log{display:none}
+  .log-panel:not(.open) .log-head{border-bottom:0}
+  .log-panel.open{max-height:none;min-height:320px}
   .queue-list{overflow:visible}
   .log-panel{max-height:220px}
   .ov{position:fixed;inset:0;border-radius:0;z-index:12}

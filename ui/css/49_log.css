@@ -1,0 +1,22 @@
+/* Log panel: line markers, filter, expanded view */
+.log-head{gap:8px;flex-wrap:wrap}
+.log-head .eyebrow.grow{flex:1;min-width:0}
+.lbtn{height:26px;font-size:11px;padding:0 9px}
+.lbtn.icon-btn{width:28px;padding:0;justify-content:center}
+.lseg button{height:26px!important;font-size:11px!important;padding:0 9px!important}
+.log-chev{display:none;color:var(--muted);transition:transform .12s}
+.log-note{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;color:var(--bad-text)}
+.log-note .pdot{width:8px;height:8px;border-radius:50%;background:var(--bad)}
+.log div{display:flex;align-items:baseline;gap:6px}
+.log .lic{flex:none;width:12px;display:inline-flex;align-self:center;justify-content:center}
+.log .lt{flex:1;min-width:0;white-space:pre-wrap;word-break:break-word}
+.log .k-warn{color:var(--gold-hi)} .log .k-done{color:var(--good)} .log .k-error{color:var(--bad-text)}
+.log .lshow{flex:none;color:var(--gold-hi);cursor:pointer;font:12px var(--font);text-decoration:none}
+.log .lshow:hover{text-decoration:underline}
+.log-empty{display:block!important;color:var(--faint);padding:10px 2px;font:12px var(--font)}
+.logfull{flex:1;min-width:0;display:flex;flex-direction:column}
+.logfull .log{background:var(--sunken);border-radius:0 0 10px 10px;padding:10px 16px}
+.logfull .log-head{background:var(--panel);border-radius:10px 10px 0 0;padding:10px 14px}
+.job.flash-row{animation:rowflash 1.6s ease-out}
+@keyframes rowflash{0%,35%{border-color:var(--gold);box-shadow:0 0 0 3px var(--gold-bg)}100%{box-shadow:none}}
+.log-newest{display:none}

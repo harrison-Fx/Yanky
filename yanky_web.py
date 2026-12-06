@@ -404,12 +404,16 @@ class Api(UpdaterMixin, CookiesMixin, RequirementsMixin, StateMixin, ReviewMixin
             self._compute_requirements()
 
 
-    def _dialog(self, kind: str, file_types: tuple = ()) -> Optional[str]:
+    def _dialog(self, kind: str, file_types: tuple = (), directory: str = "", filename: str = "") -> Optional[str]:
         if not self._window:
             return None
         import webview
         fd = getattr(webview, "FileDialog", None)
-        if kind == "folder":
+        if kind == "save":
+            dtype = fd.SAVE if fd else webview.SAVE_DIALOG
+            res = self._window.create_file_dialog(dtype, directory=directory if os.path.isdir(directory) else "",
+                                                  save_filename=filename, file_types=("Text files (*.txt)",))
+        elif kind == "folder":
             dtype = fd.FOLDER if fd else webview.FOLDER_DIALOG
             res = self._window.create_file_dialog(dtype)
         else:

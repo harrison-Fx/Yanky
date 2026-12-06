@@ -145,4 +145,25 @@ def t_settings_page():
     check(not api.reset_settings("all")["ok"], "a bad request is refused")
 
 
-TESTS = (t_network, t_settings_page, t_log, t_corrupt, t_persist,)
+def t_log_panel():
+    print("25. log panel: line kinds, item numbers, copy and save")
+    tmp = tempfile.mkdtemp(prefix="yk_logp_"); mod = load_engine(tmp); api = mod.Api()
+    def kind_of(msg):
+        api._log(msg); return api._log_entries[-1]
+    check(kind_of("#3 Done: Some video")["kind"] == "done" and kind_of("#3 Done: Some video")["job"] == 3, "done lines are marked, with their item number")
+    check(kind_of("#2 Failed: Login required")["kind"] == "error", "failures are errors")
+    check(kind_of("#2 \u26a0 720p isn't available: using 480p")["kind"] == "warn", "a warning is no longer called an error")
+    check(kind_of("yt-dlp is out of date")["kind"] == "info" and kind_of("yt-dlp is out of date")["job"] == 0, "plain lines have no item")
+    check(kind_of("#4 [download]  41.2% of 10.00MiB at 2.1MiB/s")["kind"] == "progress", "progress lines stay progress")
+    txt = api._log_export_text(["12:00:00 #1 Command: yt-dlp --proxy http://me:secret@10.0.0.1:8080 x", 5, "ok"])
+    check("secret" not in txt and "me:" not in txt and "***:***@10.0.0.1" in txt, "a proxy login is masked in what leaves the log")
+    check(api._log_export_text("nope") == "" and len(api._log_export_text(["x" * 5000])) == 2000, "only a list of lines is exported, each capped")
+    saved = {}
+    api._dialog = lambda kind, file_types=(), directory="", filename="": saved.setdefault("p", os.path.join(tmp, filename)) if kind == "save" else None
+    r = api.log_save(["14:00:00 Done: a", "14:00:01 Failed: b"])
+    check(r["ok"] and open(r["path"], encoding="utf-8").read() == "14:00:00 Done: a\n14:00:01 Failed: b\n" and r["path"].endswith(".txt"), "Save log writes a plain text file")
+    api._dialog = lambda *a, **k: None
+    check(api.log_save(["x"]) == {"ok": False, "cancelled": True}, "cancelling the dialog saves nothing")
+
+
+TESTS = (t_network, t_settings_page, t_log_panel, t_log, t_corrupt, t_persist,)

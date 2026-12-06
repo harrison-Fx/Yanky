@@ -46,13 +46,30 @@
 
     <div class="panel pad stack" id="quick"></div>
 
-    <div class="log-panel">
-      <div class="log-head">
-        <span class="eyebrow">Log · newest first</span>
-        <button class="btn" id="clear-log" style="height:26px;font-size:11px">Clear</button>
+    <div class="log-panel" id="log-panel">
+      <div class="log-head" id="log-head">
+        <span class="eyebrow grow">Log<span class="log-newest"> · newest first</span></span>
+        <span class="log-note hidden" id="log-note"></span>
+        <div class="seg sm lseg" role="group" aria-label="Which lines"><button data-lfilter="all" class="on">All</button><button data-lfilter="problems">Problems</button></div>
+        <button class="btn lbtn" id="log-copy">Copy</button>
+        <button class="btn lbtn icon-btn" id="log-expand" aria-label="Expand the log" title="Expand the log"></button>
+        <button class="btn lbtn" id="clear-log">Clear</button>
+        <span class="log-chev" aria-hidden="true">▸</span>
       </div>
       <div class="log" id="log" aria-live="polite"></div>
     </div>
+  </section>
+
+  <section class="panel logfull hidden" id="logfull">
+    <div class="log-head">
+      <button class="btn lbtn" id="logfull-back">&#8592; Back to queue</button>
+      <span class="eyebrow grow">Log · full view</span>
+      <div class="seg sm lseg" role="group" aria-label="Which lines"><button data-lfilter="all" class="on">All</button><button data-lfilter="problems">Problems</button></div>
+      <button class="btn lbtn" id="logfull-copy">Copy</button>
+      <button class="btn lbtn" id="logfull-save">Save log</button>
+      <button class="btn lbtn" id="logfull-clear">Clear</button>
+    </div>
+    <div class="log" id="log-full" aria-live="off"></div>
   </section>
 
   <section class="panel queue" id="queue-panel">

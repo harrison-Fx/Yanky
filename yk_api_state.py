@@ -269,6 +269,33 @@ class StateMixin:
         return {"ok": True, "settings": self._public_settings()}
 
 
+    @staticmethod
+    def _log_export_text(lines) -> str:
+        """Log text for Copy / Save: only strings, capped, with any proxy login masked (the command log already does it; this is a second net)."""
+        out = [str(x)[:2000] for x in (lines if isinstance(lines, (list, tuple)) else [])[:5000]]
+        return re.sub(r"(://)[^/\s:@]+:[^@\s/]+@", r"\1***:***@", "\n".join(out))
+
+
+    def log_copy(self, lines) -> dict:
+        from yk_winutil import _write_clipboard_text
+        return {"ok": bool(_write_clipboard_text(self._log_export_text(lines)))}
+
+
+    def log_save(self, lines) -> dict:
+        """Log panel, expanded view: write the shown lines to a .txt file the user picks."""
+        text = self._log_export_text(lines)
+        name = "yanky-log-" + datetime.date.today().isoformat() + ".txt"
+        path = self._dialog("save", directory=self._settings.get("download_dir") or "", filename=name)
+        if not path:
+            return {"ok": False, "cancelled": True}
+        try:
+            with open(path, "w", encoding="utf-8", newline="\n") as f:
+                f.write(text + "\n")
+        except OSError as e:
+            return {"ok": False, "error": f"Couldn't save the file: {e.strerror or e}"}
+        return {"ok": True, "path": path}
+
+
     def clear_log(self) -> dict:
         with self._log_lock:
             self._log_entries.clear()
@@ -355,15 +382,18 @@ class StateMixin:
         ts, text = (m.group(1), m.group(2)) if m else ("", line)
         if PERCENT_RE.search(text):
             kind = "progress"
-        elif "⚠" in text or "Exited with code" in text or "Failed" in text or "Error" in text:
+        elif "Exited with code" in text or "Failed" in text or "Error" in text:
             kind = "error"
+        elif "⚠" in text:
+            kind = "warn"
         elif re.search(r"(^|\s)Done: ", text):
             kind = "done"
         else:
             kind = "info"
         self._log_seq += 1
+        jm = re.match(r"^#(\d+)\b", text)     # lines about one queue item start with its number
         self._log_entries.append({"seq": self._log_seq, "ts": ts, "text": text,
-                                  "kind": kind, "history": history})
+                                  "kind": kind, "history": history, "job": int(jm.group(1)) if jm else 0})
 
 
     def _log(self, message: str) -> None:
