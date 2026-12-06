@@ -1,0 +1,23 @@
+# yanky_ui.html is built from these files, in this order. Edit them, then run: python tools/build_ui.py
+00_head.html
+css/10_base.css
+css/20_layout.css
+css/30_sheets.css
+css/40_polish.css
+css/50_vertical.css
+css/60_progress.css
+10_body.html
+js/10_state.js
+js/20_startup.js
+js/30_header_and_add.js
+js/40_page_media.js
+js/50_archive.js
+js/60_quick_options.js
+js/70_queue.js
+js/75_items_overlay.js
+js/80_log.js
+js/90_modals.js
+js/91_settings.js
+js/92_signin.js
+js/93_welcome_and_check.js
+99_tail.html

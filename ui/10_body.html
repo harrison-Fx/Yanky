@@ -1,0 +1,75 @@
+</style>
+</head>
+<body>
+<div id="splash" role="status" aria-live="polite">
+  <div class="logo big" aria-hidden="true"></div>
+  <div class="row"><span class="spin"></span><span class="muted" id="splash-msg">Starting Yanky…</span></div>
+</div>
+
+<header>
+  <div class="row" style="gap:10px">
+    <div class="logo" aria-hidden="true"></div>
+    <span style="font-weight:700;font-size:15px">Yanky</span>
+    <span class="muted small" id="version"></span>
+  </div>
+  <div class="grow"></div>
+  <button class="chip warn hidden" id="upd-chip" title="A new version of Yanky is available"></button>
+  <button class="chip" id="req-chip" title="Requirements check"><span class="dot" style="background:var(--muted)"></span><span>Checking…</span></button>
+  <button class="btn folder-btn" id="folder-btn" title="Change where downloads are saved">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 7h6l2 2h10v10H3z"/></svg><span id="folder-label"></span>
+  </button>
+  <button class="btn icon-btn" id="settings-btn" aria-label="Settings" title="Settings" style="width:36px;height:32px">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+  </button>
+</header>
+
+<div id="signin-bar" class="signin-bar hidden" role="status" aria-live="polite"></div>
+<main>
+  <section class="left">
+    <div class="panel pad stack">
+      <label for="url" class="eyebrow">Paste a link</label>
+      <div class="row">
+        <input id="url" class="input grow" style="height:40px" placeholder="https://…" autocomplete="off" spellcheck="false">
+        <button id="add-btn" class="btn primary big" style="height:40px;padding:0 18px">Add</button>
+      </div>
+      <div id="url-error" class="form-error hidden"></div>
+      <div id="clip" class="clip hidden">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--gold)" stroke-width="2" aria-hidden="true"><rect x="8" y="3" width="8" height="4" rx="1"/><path d="M16 5h2a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h2"/></svg>
+        <span class="grow ellipsis" id="clip-text"></span>
+        <a id="clip-add" role="button" tabindex="0">Add it</a>
+        <button class="btn icon-btn" id="clip-dismiss" aria-label="Dismiss" style="width:24px;height:24px;border:0"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      </div>
+    </div>
+
+    <div class="panel pad stack" id="quick"></div>
+
+    <div class="log-panel">
+      <div class="log-head">
+        <span class="eyebrow">Log · newest first</span>
+        <button class="btn" id="clear-log" style="height:26px;font-size:11px">Clear</button>
+      </div>
+      <div class="log" id="log" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <section class="panel queue">
+    <div class="queue-head">
+      <span style="font-weight:600;font-size:14px">Queue</span>
+      <span class="muted small" id="queue-count"></span>
+      <div class="grow"></div>
+      <button class="btn primary hidden" id="start-held">Start held</button>
+      <button class="btn" id="pause-all">Pause all</button>
+      <button class="btn" id="clear-finished">Clear finished</button>
+    </div>
+    <div class="queue-list" id="queue"></div>
+    <div class="ov hidden" id="ov"></div>
+  </section>
+</main>
+
+<div id="modal-root"></div>
+<div id="review-root"></div>
+<div id="arch-root"></div>
+<div id="grab-root"></div>
+<div id="toast" class="toast hidden" role="status"></div>
+
+<script>
