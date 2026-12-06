@@ -29,7 +29,7 @@ function renderArch() {
   if (!AR) { root.innerHTML = ""; return; }
   const close = `<button class="btn icon-btn" data-ar="close" aria-label="Close">${ICON.x}</button>`;
   const head = (t) => `<div class="modal-head"><span class="eyebrow grow">${t}</span>${close}</div>`;
-  const credit = `<span class="small muted">Nothing is downloaded. Results from <a data-ar="site" role="button" tabindex="0" style="cursor:pointer">Find YouTube Video</a> by TheTechRobo.</span>`;
+  const credit = `<span class="small muted">Nothing is downloaded. Results from <a data-ar="site" role="button" tabindex="0">Find YouTube Video</a> by TheTechRobo.</span>`;
   let html = "";
   if (AR.mode === "loading") {
     html = `<div class="modal ar">${head("Archived copies")}<div class="ar-body"><div class="row" style="gap:12px"><span class="spin"></span>Asking the archives…</div></div></div>`;
@@ -37,50 +37,50 @@ function renderArch() {
     html = `<div class="modal ar" role="dialog" aria-label="Look this video up?">${head("Look this video up?")}
       <div class="ar-body">
         <div class="row" style="gap:14px;align-items:flex-start"><span style="color:var(--gold)">${ICON.archive.replace(/width="14" height="14"/, 'width="26" height="26"')}</span>
-          <div class="stack" style="gap:8px"><div style="font-size:15px;font-weight:600">Search public archives for this video</div>
-          <div style="color:var(--text2);font-size:12.5px;line-height:1.55">Yanky asks <b style="color:var(--text)">Find YouTube Video</b>, a free service run by TheTechRobo, which checks archive sites such as the Internet Archive for copies of videos that were removed or made private.</div></div></div>
+          <div class="stack g8"><div class="h15">Search public archives for this video</div>
+          <div class="note">Yanky asks <b class="c-text">Find YouTube Video</b>, a free service run by TheTechRobo, which checks archive sites such as the Internet Archive for copies of videos that were removed or made private.</div></div></div>
         <label class="ar-opt"><input type="checkbox" id="ar-never" ${AR.never ? "checked" : ""}><div><div style="font-size:12.5px;font-weight:600">Never ask again, look up straight away</div><div class="small muted" style="margin-top:2px">Skips this screen from now on. You can switch it back in Settings → Downloads.</div></div></label>
         <div class="stack" style="gap:8px;background:#22252B;border-radius:8px;padding:12px 14px;font-size:12.5px;color:var(--text2)">
-          <div><b style="color:var(--text)">Sent:</b> the video ID only</div>
-          <div><b style="color:var(--text)">Not sent:</b> your downloads, folder names, cookies or account</div>
+          <div><b class="c-text">Sent:</b> the video ID only</div>
+          <div><b class="c-text">Not sent:</b> your downloads, folder names, cookies or account</div>
           <div class="muted">The service sees your IP address, like any website you visit.</div></div>
         <div class="small muted">This only looks. Nothing is downloaded, and Yanky never does this on its own.</div>
       </div>
-      <div class="modal-foot" style="justify-content:flex-end"><button class="btn big" data-ar="close">Cancel</button><button class="btn big primary" data-ar="consent">Look it up</button></div></div>`;
+      <div class="modal-foot jend"><button class="btn big" data-ar="close">Cancel</button><button class="btn big primary" data-ar="consent">Look it up</button></div></div>`;
   } else if (AR.mode === "error") {
     html = `<div class="modal ar">${head("Archived copies")}<div class="ar-body"><div class="row" style="gap:12px;align-items:flex-start;color:var(--bad-text)">${ICON.warn}
-      <div class="stack" style="gap:6px"><div style="font-size:14px;font-weight:600;color:var(--text)">Couldn't look it up</div><div style="color:var(--text2);font-size:12.5px;line-height:1.55">${esc(AR.msg)} Nothing was changed.</div></div></div></div>
-      <div class="modal-foot" style="justify-content:flex-end"><button class="btn big" data-ar="close">Close</button>${AR.retry ? `<button class="btn big primary" data-ar="retry">Try again</button>` : ""}</div></div>`;
+      <div class="stack g6"><div style="font-size:14px;font-weight:600;color:var(--text)">Couldn't look it up</div><div class="note">${esc(AR.msg)} Nothing was changed.</div></div></div></div>
+      <div class="modal-foot jend"><button class="btn big" data-ar="close">Close</button>${AR.retry ? `<button class="btn big primary" data-ar="retry">Try again</button>` : ""}</div></div>`;
   } else if (AR.mode === "gone") {
     const t = GONE_TEXT[AR.r.gone] || "This video is gone";
     html = `<div class="modal ar" role="dialog" aria-label="Video unavailable">${head("Review before download")}
       <div class="ar-body"><div class="row" style="gap:14px;align-items:flex-start"><div class="rv-thumb" style="display:flex;align-items:center;justify-content:center;border:1px solid var(--bad-line);background:var(--bad-bg);color:var(--bad-text)">${ICON.warn}</div>
-        <div class="stack" style="gap:5px;min-width:0"><div style="font-size:15px;font-weight:600">${esc(t)}</div><div class="small muted ellipsis">${esc(AR.url)}</div>
+        <div class="stack" style="gap:5px;min-width:0"><div class="h15">${esc(t)}</div><div class="small muted ellipsis">${esc(AR.url)}</div>
         <div style="color:var(--text2);font-size:12.5px;line-height:1.5;margin-top:2px">YouTube says it can't be played or downloaded. It may have been made private or removed.</div></div></div></div>
-      <div class="modal-foot" style="justify-content:flex-end"><button class="btn big" data-ar="close">Close</button><button class="find" style="height:36px;padding:0 16px;font-size:13px" data-ar="gonelookup">${ICON.archive}Find archived copies</button></div></div>`;
+      <div class="modal-foot jend"><button class="btn big" data-ar="close">Close</button><button class="find" style="height:36px;padding:0 16px;font-size:13px" data-ar="gonelookup">${ICON.archive}Find archived copies</button></div></div>`;
   } else if (AR.mode === "result") {
     const x = AR.r, res = x.result, svcs = res.services;
     const banner = res.state === "copy" ? `<div class="ar-found">Possibly archived: a video copy was reported on ${res.copies} ${res.copies === 1 ? "service" : "services"}</div>`
       : res.state === "info" ? `<div class="ar-found" style="background:#22252B;border-color:var(--line2);color:var(--text2)">Only page details were reported, with no video copy</div>` : "";
     const rows = svcs.map(sv => `<div class="ar-svc"><div class="grow stack" style="gap:6px;min-width:0"><div style="font-weight:600;font-size:13px">${esc(sv.name)}</div>
-        <div class="row wrap" style="gap:6px">${sv.tags.map(t => `<span class="ar-tag ${t === "Video copy" ? "g" : t === "Comments" ? "b" : ""}">${esc(t)}</span>`).join("")}</div>
+        <div class="row wrap g6">${sv.tags.map(t => `<span class="ar-tag ${t === "Video copy" ? "g" : t === "Comments" ? "b" : ""}">${esc(t)}</span>`).join("")}</div>
         ${sv.note ? `<div class="small muted">${esc(sv.note)}</div>` : ""}
-        ${sv.links.slice(1).map(l => `<div class="small"><a data-ar="open" data-u="${esc(l.url)}" role="button" tabindex="0" style="cursor:pointer">${esc(l.title || l.url)}</a></div>`).join("")}</div>
+        ${sv.links.slice(1).map(l => `<div class="small"><a data-ar="open" data-u="${esc(l.url)}" role="button" tabindex="0">${esc(l.title || l.url)}</a></div>`).join("")}</div>
         <div class="stack" style="gap:8px;align-items:flex-end">${sv.updated ? `<span class="small muted">${esc(sv.updated)}</span>` : ""}
-          ${sv.links[0] ? `<div class="row" style="gap:6px"><button class="find" data-ar="open" data-u="${esc(sv.links[0].url)}">Open${ICON.ext}</button><button class="btn icon-btn" style="height:26px;width:26px" data-ar="copy" data-u="${esc(sv.links[0].url)}" aria-label="Copy link" title="Copy link">${ICON.copy}</button></div>` : ""}</div></div>`).join("");
+          ${sv.links[0] ? `<div class="row g6"><button class="find" data-ar="open" data-u="${esc(sv.links[0].url)}">Open${ICON.ext}</button><button class="btn icon-btn" style="height:26px;width:26px" data-ar="copy" data-u="${esc(sv.links[0].url)}" aria-label="Copy link" title="Copy link">${ICON.copy}</button></div>` : ""}</div></div>`).join("");
     const none = res.nothing + res.errors;
-    const foot = none ? `<div class="ar-svc"><div class="grow stack" style="gap:4px"><div class="row wrap" style="gap:6px"><span style="font-weight:600;font-size:13px">${svcs.length ? "Other services" : "Services checked"} (${none})</span><span class="ar-tag">Nothing found</span></div>${res.errors ? `<div class="small muted">${res.errors} couldn't be checked.</div>` : ""}</div></div>` : "";
+    const foot = none ? `<div class="ar-svc"><div class="grow stack" style="gap:4px"><div class="row wrap g6"><span style="font-weight:600;font-size:13px">${svcs.length ? "Other services" : "Services checked"} (${none})</span><span class="ar-tag">Nothing found</span></div>${res.errors ? `<div class="small muted">${res.errors} couldn't be checked.</div>` : ""}</div></div>` : "";
     const wide = svcs.length > 0;
     html = `<div class="modal ar ${wide ? "wide" : ""}" role="dialog" aria-label="Archived copies">${head("Archived copies")}
-      <div class="ar-body"><div class="stack" style="gap:4px"><div style="font-size:15px;font-weight:600">${esc(x.label)}</div>
-        <div class="small muted">${x.kind ? `YouTube said: <span style="color:var(--bad-text)">${esc((GONE_TEXT[x.kind] || "Unavailable").replace("This ", "").replace(/^./, c => c.toUpperCase()))}</span> · ` : ""}<span style="font-family:var(--mono)">${esc(res.id)}</span> · checked ${esc(ago2(x.checked_at))}</div></div>
+      <div class="ar-body"><div class="stack" style="gap:4px"><div class="h15">${esc(x.label)}</div>
+        <div class="small muted">${x.kind ? `YouTube said: <span class="bad-text">${esc((GONE_TEXT[x.kind] || "Unavailable").replace("This ", "").replace(/^./, c => c.toUpperCase()))}</span> · ` : ""}<span style="font-family:var(--mono)">${esc(res.id)}</span> · checked ${esc(ago2(x.checked_at))}</div></div>
         ${banner}
         ${svcs.length || none ? `<div class="ar-box">${rows}${foot}</div>` : ""}
         ${!svcs.length ? `<div class="small" style="color:var(--text2);line-height:1.55">That doesn't prove no copy exists: archives are incomplete, and private or very new videos are often missed.</div>` : ""}
-        <div class="ar-note"><span style="color:var(--gold)">${ICON.warn}</span><div class="stack" style="gap:6px"><div style="font-weight:600;color:var(--gold-hi);font-size:13px">Check before you trust a copy</div>
-          <div>A video can vanish because its channel was <b style="color:var(--text)">hijacked or renamed</b>, not only because the owner deleted it, and a copy can be of a different upload.</div>
+        <div class="ar-note"><span style="color:var(--gold)">${ICON.warn}</span><div class="stack g6"><div style="font-weight:600;color:var(--gold-hi);font-size:13px">Check before you trust a copy</div>
+          <div>A video can vanish because its channel was <b class="c-text">hijacked or renamed</b>, not only because the owner deleted it, and a copy can be of a different upload.</div>
           <div>Anyone can archive anything. Yanky can't confirm a copy is the original, so look at the title, channel and date first.</div></div></div></div>
-      <div class="modal-foot">${credit}<div class="grow"></div><a data-ar="again" role="button" tabindex="0" class="small" style="cursor:pointer;white-space:nowrap">Check again</a><button class="btn big primary" data-ar="close">Done</button></div></div>`;
+      <div class="modal-foot">${credit}<div class="grow"></div><a data-ar="again" role="button" tabindex="0" class="small" style="white-space:nowrap">Check again</a><button class="btn big primary" data-ar="close">Done</button></div></div>`;
   }
   const wasEmpty = !root.firstElementChild;
   root.innerHTML = `<div class="backdrop" style="z-index:30">${html}</div>`;
@@ -145,26 +145,26 @@ function renderReview() {
   const haveCnt = pl ? r.entries.filter(e => e[3]).length : 0;
   const selCount = rv.sel.size, selDur = pl ? r.entries.filter(e => rv.sel.has(e[0])).reduce((a, e) => a + (e[2] || 0), 0) : 0;
   let head;
-  if (pl) head = `<div><div style="font-size:15px;font-weight:600">${esc(r.title)}</div><div class="small muted" style="margin-top:3px">Playlist · ${r.count} videos${r.total_duration ? " · " + fmtLong(r.total_duration) : ""}</div></div>`;
+  if (pl) head = `<div><div class="h15">${esc(r.title)}</div><div class="small muted" style="margin-top:3px">Playlist · ${r.count} videos${r.total_duration ? " · " + fmtLong(r.total_duration) : ""}</div></div>`;
   else head = `<div class="row" style="gap:14px;align-items:flex-start">${r.thumb ? `<img class="rv-thumb" src="${esc(r.thumb)}" alt="" referrerpolicy="no-referrer">` : `<div class="rv-thumb"></div>`}
-      <div style="min-width:0"><div style="font-size:15px;font-weight:600;line-height:1.3">${esc(r.title)}</div>
+      <div class="minw0"><div style="font-size:15px;font-weight:600;line-height:1.3">${esc(r.title)}</div>
       <div class="small muted row wrap" style="margin-top:6px;gap:6px">${host(r.url) ? chip("site", host(r.url)) : ""}<span>${esc([r.uploader, r.duration ? fmtDur(r.duration) : ""].filter(Boolean).join(" · "))}</span></div></div></div>`;
-  const list = pl ? `<div class="row small" style="gap:10px"><span style="color:var(--gold-hi);font-weight:600">${selCount} of ${r.count} selected</span>${selDur ? `<span class="muted">${fmtLong(selDur)}</span>` : ""}${haveCnt ? `<span class="muted">· ${haveCnt} already in your folder, left unticked</span>` : ""}
-      <div class="grow"></div><a data-rv="all" role="button" tabindex="0" style="cursor:pointer">All</a><a data-rv="none" role="button" tabindex="0" style="cursor:pointer">None</a><a data-rv="invert" role="button" tabindex="0" style="cursor:pointer">Invert</a>
+  const list = pl ? `<div class="row small g10"><span style="color:var(--gold-hi);font-weight:600">${selCount} of ${r.count} selected</span>${selDur ? `<span class="muted">${fmtLong(selDur)}</span>` : ""}${haveCnt ? `<span class="muted">· ${haveCnt} already in your folder, left unticked</span>` : ""}
+      <div class="grow"></div><a data-rv="all" role="button" tabindex="0">All</a><a data-rv="none" role="button" tabindex="0">None</a><a data-rv="invert" role="button" tabindex="0">Invert</a>
       <input id="rv-q" class="input" style="height:28px;width:130px;font-size:12px" placeholder="Filter…" value="${esc(rv.filter)}" autocomplete="off" spellcheck="false"></div>
     <div class="rv-list">${rows.map(e => `<label class="rv-row ${rv.sel.has(e[0]) ? "" : "off"}"><input type="checkbox" data-rvi="${e[0]}" ${rv.sel.has(e[0]) ? "checked" : ""}><span class="n">${String(e[0]).padStart(2, "0")}</span><span class="t" title="${esc(e[1])}">${esc(e[1])}</span>${e[3] ? `<span class="have-chip">In folder</span>` : ""}<span class="d">${e[2] ? fmtDur(e[2]) : ""}</span></label>`).join("") || `<div class="ov-empty">No items match.</div>`}</div>` : "";
   const hs = r.heights || [];
   let opts = `<div class="seg" role="group" aria-label="Download as" style="align-self:flex-start"><button data-rvmode="video" class="${audio ? "" : "on"}">${ICON.film}Video</button><button data-rvmode="audio" class="${audio ? "on" : ""}">${ICON.music}Audio</button></div>`;
   if (!audio) {
-    opts += `<div class="row wrap" style="gap:6px" role="group" aria-label="Quality">${st.qualities.map(x => {
+    opts += `<div class="row wrap g6" role="group" aria-label="Quality">${st.qualities.map(x => {
         const na = !pl && !offered(hs, x);
         return `<button class="pill ${rv.quality === x ? "on" : ""} ${na ? "na" : ""}" data-rvq="${x}" ${locked || na ? "disabled" : ""} ${na ? `title="Not offered by this video"` : ""}>${x}</button>`; }).join("")}</div>
       ${!pl && hs.length ? `<div class="small muted">Offered: ${hs.map(h => h + "p").join(", ")}</div>` : ""}
       ${locked ? `<div class="small muted">Override: ${s.always_max ? "always max" : "always " + esc(s.preferred_quality)} (Settings → Quality override).</div>` : ""}`;
   } else {
     const conv = rv.aformat !== "original";
-    opts += `<div class="row wrap" style="gap:6px">${st.audio_formats.map(([k, l]) => `<button class="pill ${rv.aformat === k ? "on" : ""}" data-rvaf="${k}">${l}</button>`).join("")}</div>
-      ${conv ? `<div class="row wrap" style="gap:6px">${st.audio_qualities.map(x => `<button class="pill ${rv.aquality === x ? "on" : ""}" data-rvaq="${x}">${x === "auto" ? "Auto" : x + "k"}</button>`).join("")}</div>` : ""}
+    opts += `<div class="row wrap g6">${st.audio_formats.map(([k, l]) => `<button class="pill ${rv.aformat === k ? "on" : ""}" data-rvaf="${k}">${l}</button>`).join("")}</div>
+      ${conv ? `<div class="row wrap g6">${st.audio_qualities.map(x => `<button class="pill ${rv.aquality === x ? "on" : ""}" data-rvaq="${x}">${x === "auto" ? "Auto" : x + "k"}</button>`).join("")}</div>` : ""}
       <label class="check"><input type="checkbox" id="rv-thumb" ${rv.thumb ? "checked" : ""}>Embed thumbnail</label>`;
   }
   const est = !pl && !audio && r.sizes ? r.sizes[String(hs.find(h => rv.quality === "Best" ? true : h >= parseInt(rv.quality) * 0.7 && h <= parseInt(rv.quality)))] : 0;
@@ -172,15 +172,15 @@ function renderReview() {
   const hvSame = hv && (audio ? hv.audio && (rv.aformat === "original" || !hv.fmt || hv.fmt === rv.aformat)
                               : !hv.audio && (rv.quality === "Best" || !hv.height || parseInt(rv.quality) === hv.height));
   const hvBox = !hv ? "" : hvSame
-    ? `<div class="have-box"><b>Already in your folder</b><span class="small muted ellipsis" title="${esc(hv.name)}">${esc(hv.name)} · saved ${new Date(hv.at * 1000).toLocaleDateString(undefined, {day: "numeric", month: "short"})}</span><div class="row" style="gap:8px"><button class="btn" data-rv="reveal">Show in folder</button><span class="small muted">Pick another quality or format to get a different copy.</span></div></div>`
+    ? `<div class="have-box"><b>Already in your folder</b><span class="small muted ellipsis" title="${esc(hv.name)}">${esc(hv.name)} · saved ${new Date(hv.at * 1000).toLocaleDateString(undefined, {day: "numeric", month: "short"})}</span><div class="row g8"><button class="btn" data-rv="reveal">Show in folder</button><span class="small muted">Pick another quality or format to get a different copy.</span></div></div>`
     : `<div class="have-box other"><b>Also in your folder as ${esc(hv.label)}</b><span class="small muted">This one would be a separate file.</span></div>`;
   const can = pl ? selCount > 0 : !hvSame;
   const wasEmpty = !root.firstElementChild;
   root.innerHTML = `<div class="backdrop"><div class="modal rv ${pl ? "wide" : ""}" role="dialog" aria-label="Review before download">
     <div class="modal-head"><span class="eyebrow grow">Review before download</span><button class="btn icon-btn" data-rv="close" aria-label="Close">${ICON.x}</button></div>
-    <div class="rv-body">${head}${hvBox}${list}<div class="stack" style="gap:10px">${opts}</div>
+    <div class="rv-body">${head}${hvBox}${list}<div class="stack g10">${opts}</div>
       <div class="row small" style="background:var(--card);padding:9px 12px;border-radius:8px;color:var(--text2);gap:10px">${ICON.folder}<span class="grow ellipsis">${esc(s.download_dir)}${pl && s.playlist_folders && r.folder ? esc((/\\/.test(s.download_dir) ? "\\" : "/") + r.folder) : ""}</span>${est ? `<span class="muted">≈ ${fmtMB(est)}</span>` : ""}</div></div>
-    <div class="modal-foot"><a data-rv="never" role="button" tabindex="0" class="small muted" style="cursor:pointer;text-decoration:underline">Don't ask again</a><div class="grow"></div>
+    <div class="modal-foot"><a data-rv="never" role="button" tabindex="0" class="small muted" style="text-decoration:underline">Don't ask again</a><div class="grow"></div>
       <button class="btn big" data-rv="close">Cancel</button><button class="btn big" data-rv="hold" ${can ? "" : "disabled"}>Add to queue</button><button class="btn big primary" data-rv="go" ${can ? "" : "disabled"}>${pl ? `Download ${selCount}` : "Download"}</button></div>
   </div></div>`;
   enterOnce(root, wasEmpty);

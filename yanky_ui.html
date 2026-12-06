@@ -12,6 +12,7 @@
   --gold:#F0B454; --gold-hi:#FFD08A; --gold-bg:#3A2E1A; --gold-bg2:#2E2717;
   --bad:#F08A5D; --bad-text:#F2B08A; --bad-bg:#2A1E18; --bad-line:#5A3B2A;
   --good:#7FD1A0;
+  --gold-line:#6B5427; --line3:#2E3138; --vid:#6FA8DC; --aud:#E9B949; --merge:#A78BDA; --info:#8EB8F0;
   --font: "Segoe UI Variable Text","Segoe UI",Inter,system-ui,sans-serif;
   --mono: "Cascadia Mono","Cascadia Code",Consolas,"JetBrains Mono",monospace;
 }
@@ -28,27 +29,27 @@ svg{flex:none}
 
 /* --- building blocks --- */
 .btn{height:30px;padding:0 12px;border-radius:6px;border:1px solid var(--line2);background:transparent;color:var(--text2);font-size:12px;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
-.btn:hover:not(:disabled){background:#2A2D34;color:var(--text)}
-.btn.primary{border:0;background:var(--gold);color:#141519;font-weight:600}
-.btn.primary:hover:not(:disabled){background:var(--gold-hi);color:#141519}
+.btn:hover:not(:disabled){background:var(--line);color:var(--text)}
+.btn.primary{border:0;background:var(--gold);color:var(--bg);font-weight:600}
+.btn.primary:hover:not(:disabled){background:var(--gold-hi);color:var(--bg)}
 .btn.bad{border-color:var(--bad-line);color:var(--bad-text)}
 .btn.bad:hover:not(:disabled){background:#3A271F;color:var(--bad-text)}
 .btn.big{height:36px;padding:0 16px;font-size:13px}
 .icon-btn{width:30px;height:30px;padding:0;justify-content:center}
 .input,.select{height:34px;padding:0 10px;border-radius:6px;border:1px solid var(--line2);background:var(--bg);color:var(--text);font-size:13px;min-width:0}
 .select{padding-right:4px}
-.select:disabled{color:var(--faint);border-color:#2E3138}
+.select:disabled{color:var(--faint);border-color:var(--line3)}
 .input::placeholder{color:var(--faint)}
 .check{display:inline-flex;align-items:center;gap:8px;color:var(--text2);cursor:pointer}
 .check input{accent-color:var(--gold);width:16px;height:16px;margin:0;cursor:pointer}
 .check.dim{opacity:.5}
-.have-chip{font-size:10.5px;padding:1px 7px;border-radius:9px;background:#1F2A35;color:#8EB8F0;border:1px solid #2A3A4C;white-space:nowrap}
-.have-box{display:flex;flex-direction:column;gap:5px;background:#1F2A35;border:1px solid #2A3A4C;border-radius:8px;padding:10px 12px;color:#8EB8F0}
+.have-chip{font-size:10.5px;padding:1px 7px;border-radius:9px;background:#1F2A35;color:var(--info);border:1px solid #2A3A4C;white-space:nowrap}
+.have-box{display:flex;flex-direction:column;gap:5px;background:#1F2A35;border:1px solid #2A3A4C;border-radius:8px;padding:10px 12px;color:var(--info)}
 .have-box.other{background:var(--card);border-color:var(--line);color:var(--text2)}
 .have-box b{font-weight:600}
 .job.held .hold-edit{display:flex;flex-direction:column;gap:8px;padding:10px 0 2px 26px}
-.tag.hold-tag{background:#2A2416;color:var(--gold-hi);border:1px solid #6B5427}
-.tag.have-tag{background:#1F2A35;color:#8EB8F0;border:1px solid #2A3A4C}
+.tag.hold-tag{background:#2A2416;color:var(--gold-hi);border:1px solid var(--gold-line)}
+.tag.have-tag{background:#1F2A35;color:var(--info);border:1px solid #2A3A4C}
 .eyebrow{font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
 .muted{color:var(--muted)} .small{font-size:12px}
 .row{display:flex;align-items:center;gap:8px}
@@ -58,7 +59,7 @@ svg{flex:none}
 .pill{height:30px;padding:0 12px;border-radius:15px;border:1px solid var(--line2);background:transparent;color:var(--text2);font-size:12px}
 .pill.on{border-color:var(--gold);background:var(--gold-bg);color:var(--gold-hi);font-weight:600}
 .pill:disabled{opacity:.4}
-.tag{font-size:11px;padding:2px 8px;border-radius:10px;background:#2E3138;color:var(--text2);white-space:nowrap}
+.tag{font-size:11px;padding:2px 8px;border-radius:10px;background:var(--line3);color:var(--text2);white-space:nowrap}
 .dot{width:8px;height:8px;border-radius:4px;display:inline-block;flex:none}
 
 /* --- top bar --- */
@@ -67,8 +68,8 @@ header{display:flex;align-items:center;gap:12px;padding:10px 18px;border-bottom:
 .logo.big{width:48px;height:48px;background-image:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNTYgMjU2Ij4KICA8cmVjdCB4PSI4IiB5PSI4IiB3aWR0aD0iMjQwIiBoZWlnaHQ9IjI0MCIgcng9IjU2IiBmaWxsPSIjRjBCNDU0Ii8+CiAgPHBhdGggZD0iTTE0NiAxMzQgQyAxNzYgMTQwIDE5NiAxNjIgMjA2IDE5NiBDIDIxMCAyMTAgMjA4IDIyMiAyMDAgMjMwIiBmaWxsPSJub25lIiBzdHJva2U9IiMxQjFDMjAiIHN0cm9rZS13aWR0aD0iMTMiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPgogIDxwYXRoIGQ9Ik0xMjggMTI0IEMgOTAgMTA2IDU2IDgyIDU4IDU2IEMgNjAgMzIgOTQgMjQgMTI4IDI2IEMgMTYyIDI0IDE5NiAzMiAxOTggNTYgQyAyMDAgODIgMTY2IDEwNiAxMjggMTI0IFoiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzFCMUMyMCIgc3Ryb2tlLXdpZHRoPSIyMiIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPgogIDxwYXRoIGNsYXNzPSJ0d2lzdCIgZD0iTTExNS41IDEyNC45IEwxMTEuNCAxMDguNCBNMTAxLjIgMTE3LjIgTDk4LjIgMTAwLjQgTTg3LjEgMTA4LjIgTDg1LjYgOTEuMyBNNzMuOSA5OC4wIEw3NC42IDgxLjAgTTYxLjggODUuNSBMNjYuNCA2OS4xIE01Mi44IDY5LjEgTDYzLjcgNTYuMCBNNTIuNCA0OC45IEw2OC45IDQ0LjggTTYzLjYgMzMuMiBMNzkuOSAzOC4xIE03OS41IDI0LjggTDkzLjggMzQuMCBNOTUuNyAyMC45IEwxMDguNCAzMi4yIE0xMTIuNyAxOS40IEwxMjQuMCAzMi4wIE0xMjguMyAxOS42IEwxMzkuOSAzMS45IE0xNDUuMCAxOS40IEwxNTUuMiAzMy4wIE0xNjEuOCAyMS4xIEwxNzAuMCAzNi4wIE0xNzguNyAyNS42IEwxODMuMSA0Mi4wIE0xOTUuMiAzNS40IEwxOTEuNyA1Mi4xIE0yMDQuNSA1My4yIEwxOTEuNiA2NC4yIE0yMDIuMSA3MS45IEwxODUuNiA3Ni4wIE0xOTIuNyA4Ny4zIEwxNzUuNyA4Ni44IE0xODAuNiA5OS4zIEwxNjMuOSA5Ni4zIE0xNjcuNSAxMDkuMiBMMTUxLjEgMTA0LjcgTTE1My44IDExNy43IEwxMzcuOCAxMTIuMSIgc3Ryb2tlPSIjRjBCNDU0IiBzdHJva2Utd2lkdGg9IjMiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgb3BhY2l0eT0iLjYiLz4KICA8cGF0aCBkPSJNMTEwIDExOCBMMTQ2IDExOCBMMTQwIDE0NiBMMTE2IDE0NiBaIiBmaWxsPSIjMUIxQzIwIiBzdHJva2U9IiMxQjFDMjAiIHN0cm9rZS13aWR0aD0iNiIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPgogIDxwYXRoIGQ9Ik0xMTcgMTUwIEwxMzkgMTUwIEwxNTYgMjA4IEwxMjggMjM2IEwxMDAgMjA4IFoiIGZpbGw9IiMxQjFDMjAiIHN0cm9rZT0iIzFCMUMyMCIgc3Ryb2tlLXdpZHRoPSI0IiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+CiAgPHBhdGggZD0iTTEwOSAxODYgTDE0NyAxNjggTTEwNCAyMDYgTDE1MiAxODQiIHN0cm9rZT0iI0YwQjQ1NCIgc3Ryb2tlLXdpZHRoPSI3IiBzdHJva2UtbGluZWNhcD0icm91bmQiIG9wYWNpdHk9Ii45Ii8+Cjwvc3ZnPg==")}
 .chip{height:32px;padding:0 12px;border-radius:16px;font-size:12px;display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--panel);color:var(--text2)}
 .chip.error{border-color:var(--bad-line);background:var(--bad-bg);color:var(--bad-text)}
-.chip.upd{border-color:#6B5427;background:var(--gold-bg2);color:var(--gold-hi);cursor:pointer}
-.chip.warn{border-color:#6B5427;background:var(--gold-bg2);color:var(--gold-hi)}
+.chip.upd{border-color:var(--gold-line);background:var(--gold-bg2);color:var(--gold-hi);cursor:pointer}
+.chip.warn{border-color:var(--gold-line);background:var(--gold-bg2);color:var(--gold-hi)}
 .folder-btn{max-width:320px}
 .folder-btn span{overflow:hidden;text-overflow:ellipsis}
 
@@ -82,7 +83,7 @@ main{flex:1;min-height:0;display:flex;gap:14px;padding:14px 18px 18px}
 .clip a{font-weight:600;text-decoration:none;cursor:pointer}
 .form-error{color:var(--bad-text);font-size:12px}
 #quick{flex:0 1 auto;min-height:120px;overflow:auto}
-.quick-sub{border-top:1px dashed #2E3138;padding-top:10px;display:flex;flex-direction:column;gap:8px}
+.quick-sub{border-top:1px dashed var(--line3);padding-top:10px;display:flex;flex-direction:column;gap:8px}
 .quick-sub-title{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--muted)}
 .seg{display:inline-flex;border:1px solid var(--line2);border-radius:6px;overflow:hidden}
 .seg button{height:28px;padding:0 12px;border:0;background:transparent;color:var(--text2);font-size:12px;display:inline-flex;align-items:center;gap:6px}
@@ -91,7 +92,7 @@ main{flex:1;min-height:0;display:flex;gap:14px;padding:14px 18px 18px}
 .seg button.on{background:var(--gold-bg);color:var(--gold-hi);font-weight:600}
 
 .log-panel{flex:1 1 150px;min-height:150px;background:var(--sunken);border:1px solid var(--line);border-radius:10px;display:flex;flex-direction:column}
-.log-head{display:flex;align-items:center;justify-content:space-between;padding:8px 12px;border-bottom:1px solid #22252B}
+.log-head{display:flex;align-items:center;justify-content:space-between;padding:8px 12px;border-bottom:1px solid var(--card)}
 .log{flex:1;overflow:auto;padding:8px 12px;font:11.5px/1.65 var(--mono);color:#B4B8C0}
 .log div{white-space:pre-wrap;word-break:break-word}
 .log .ts{color:var(--faint)}
@@ -107,11 +108,20 @@ main{flex:1;min-height:0;display:flex;gap:14px;padding:14px 18px 18px}
 .job{padding:11px 13px;border-radius:8px;background:var(--card);border:1px solid var(--line);display:flex;flex-direction:column;gap:8px}
 .job.active{border-color:var(--line2)}
 .job.error{background:var(--bad-bg);border-color:var(--bad-line)}
-.job-title{font-weight:600}
+.job-title{font-weight:600;min-width:0;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.jt{display:flex;gap:8px;align-items:flex-start}
+.jt>svg{flex:none;margin-top:2px}
+.jt.dim{color:var(--muted)} .jt.dim .job-title{font-weight:500;color:var(--text2)}
+.jt.ok>svg{color:var(--good)} .jt.bad>svg{color:var(--bad)}
+.jsub{padding-left:24px;margin-top:-4px}
+.jrow2{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
+.jchips{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;min-width:0;flex:1 1 auto}
+.jact{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-left:auto;justify-content:flex-end}
+.bad-text{color:var(--bad-text)}
 .job-meta{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--muted)}
 .job-meta .lead{color:var(--gold-hi)}
 .job.error .job-meta{color:var(--bad-text)}
-.bar{height:6px;border-radius:3px;background:#2E3138;overflow:hidden}
+.bar{height:6px;border-radius:3px;background:var(--line3);overflow:hidden}
 .bar>div{height:100%;border-radius:3px;background:var(--gold);transition:width .25s}
 .bar.idle>div{background:#6B7280}
 .bar.indet>div{width:30%!important;animation:indet 1.2s ease-in-out infinite}
@@ -134,7 +144,7 @@ main{flex:1;min-height:0;display:flex;gap:14px;padding:14px 18px 18px}
 .fpill.on b{color:var(--gold-hi)}
 .ov-list{flex:1 0 150px;overflow:auto;padding:4px 8px 8px}
 .it{display:flex;flex-direction:column;border-radius:6px;position:relative}
-.it:hover{background:#22252B}
+.it:hover{background:var(--card)}
 .it-main{display:flex;align-items:center;gap:10px;min-height:38px;padding:3px 6px}
 .it .n{width:30px;text-align:right;font:11px var(--mono);color:var(--faint);flex:none}
 .it .t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text2)}
@@ -144,16 +154,16 @@ main{flex:1;min-height:0;display:flex;gap:14px;padding:14px 18px 18px}
 .it .acts{display:flex;gap:4px;opacity:0;transition:opacity .12s}
 .it:hover .acts,.it:focus-within .acts,.it.always .acts{opacity:1}
 .ibtn{width:28px;height:28px;border-radius:6px;border:1px solid var(--line2);background:transparent;color:var(--text2);display:inline-flex;align-items:center;justify-content:center;padding:0}
-.ibtn:hover{background:#2E3138;color:var(--text)}
+.ibtn:hover{background:var(--line3);color:var(--text)}
 .ibtn.pri{border-color:var(--bad-line);background:var(--bad-bg);color:var(--bad-text)}
 .ibtn.pri:hover{background:#3A271F}
-.ibtn.gold{border-color:#6B5427;background:var(--gold-bg2);color:var(--gold-hi)}
+.ibtn.gold{border-color:var(--gold-line);background:var(--gold-bg2);color:var(--gold-hi)}
 .it-why{margin:0 6px 6px 76px;padding:8px 10px;border-radius:6px;background:var(--bad-bg);border:1px solid var(--bad-line);color:var(--bad-text);font-size:12px;display:flex;gap:10px;align-items:center}
 .it-why span{flex:1;min-width:0;word-break:break-word}
 .ring{flex:none;display:block}
 .menu{position:absolute;z-index:8;min-width:178px;background:#25282F;border:1px solid var(--line2);border-radius:8px;padding:4px;box-shadow:0 12px 32px rgba(0,0,0,.5)}
 .menu button{display:flex;align-items:center;gap:8px;width:100%;height:30px;padding:0 10px;border:0;border-radius:5px;background:transparent;color:var(--text2);font-size:12px;text-align:left}
-.menu button:hover{background:#2E3138;color:var(--text)}
+.menu button:hover{background:var(--line3);color:var(--text)}
 .ov-empty{margin:40px auto;color:var(--muted);text-align:center}
 
 /* --- welcome, customize, nudge --- */
@@ -163,7 +173,7 @@ main{flex:1;min-height:0;display:flex;gap:14px;padding:14px 18px 18px}
 .dots i{width:7px;height:7px;border-radius:50%;background:#3A3F49}
 .dots i.on{background:var(--gold);width:20px;border-radius:4px}
 .card-pick{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:18px 16px 16px;border-radius:12px;border:2px solid var(--line2);background:var(--card);cursor:pointer;text-align:left;color:var(--text);font:inherit;transition:border-color .12s,background .12s,transform .12s}
-.card-pick:hover{border-color:#6B5427;transform:translateY(-1px)}
+.card-pick:hover{border-color:var(--gold-line);transform:translateY(-1px)}
 .card-pick .ic{width:48px;height:48px;border-radius:12px;display:flex;align-items:center;justify-content:center;background:#2B2F38;color:var(--text2)}
 .card-pick .tick{position:absolute;top:10px;right:10px;width:22px;height:22px;border-radius:50%;border:2px solid #4A4F5A;display:flex;align-items:center;justify-content:center;color:transparent}
 .card-pick.on{border-color:var(--gold);background:#2A2314;box-shadow:0 0 0 3px #F2B54B33}
@@ -197,22 +207,22 @@ main{flex:1;min-height:0;display:flex;gap:14px;padding:14px 18px 18px}
 .opt span{color:var(--muted);font-size:12px;line-height:1.45}
 
 /* --- archive lookup --- */
-.find{height:26px;padding:0 10px;border-radius:6px;border:1px solid #6B5427;background:var(--gold-bg);color:var(--gold-hi);font-size:12px;font-weight:600;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.find{height:26px;padding:0 10px;border-radius:6px;border:1px solid var(--gold-line);background:var(--gold-bg);color:var(--gold-hi);font-size:12px;font-weight:600;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
 .find:hover:not(:disabled){background:#4A3A20}
 .ar{width:560px;max-width:100%}.ar.wide{width:680px}
 .ar-body{padding:18px;display:flex;flex-direction:column;gap:14px;overflow:auto;min-height:0}
 .ar-body>*{flex-shrink:0}
-.ar-note{display:flex;gap:10px;padding:11px 13px;border-radius:8px;background:#2A2416;border:1px solid #6B5427;color:var(--text2);font-size:12.5px;line-height:1.5}
+.ar-note{display:flex;gap:10px;padding:11px 13px;border-radius:8px;background:#2A2416;border:1px solid var(--gold-line);color:var(--text2);font-size:12.5px;line-height:1.5}
 .ar-found{padding:10px 12px;border-radius:8px;background:#1F2A22;border:1px solid #2F4A38;color:#BFE8CD;font-size:12.5px;font-weight:600}
 .ar-svc{display:flex;gap:12px;align-items:center;padding:11px 13px;border-bottom:1px solid #202228}
 .ar-svc:last-child{border-bottom:0}
 .ar-box{border:1px solid var(--line);border-radius:10px;overflow:hidden}
-.ar-tag{display:inline-flex;align-items:center;height:20px;padding:0 8px;border-radius:10px;border:1px solid var(--line2);background:#22252B;color:var(--text2);font-size:11px}
+.ar-tag{display:inline-flex;align-items:center;height:20px;padding:0 8px;border-radius:10px;border:1px solid var(--line2);background:var(--card);color:var(--text2);font-size:11px}
 .ar-tag.g{border-color:#2F4A38;background:#1F2A22;color:var(--good)}
-.ar-tag.b{border-color:#33425F;background:#1D2535;color:#8EB8F0}
+.ar-tag.b{border-color:#33425F;background:#1D2535;color:var(--info)}
 .ar-opt{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:8px;border:1px dashed var(--line2);cursor:pointer}
 .ar-opt input{accent-color:var(--gold);margin-top:2px;width:15px;height:15px}
-.ar-chip{font-size:11px;padding:2px 8px;border-radius:10px;border:1px solid var(--line2);background:#22252B;color:var(--text2);white-space:nowrap}
+.ar-chip{font-size:11px;padding:2px 8px;border-radius:10px;border:1px solid var(--line2);background:var(--card);color:var(--text2);white-space:nowrap}
 .ar-chip.g{border-color:#2F4A38;background:#1F2A22;color:var(--good)}
 .ov-arch{display:flex;gap:10px;align-items:center;padding:6px 14px;flex:none;border-bottom:1px solid var(--line);font-size:12px;color:var(--muted)}
 
@@ -254,10 +264,10 @@ details.guide ol{margin:10px 0 4px;padding-left:20px;color:var(--text2);display:
 @keyframes spin{to{transform:rotate(360deg)}}
 .confirm{width:420px}
 .req-row.dimmed{opacity:.6}
-.signin-bar{display:flex;align-items:center;gap:12px;margin:12px 18px 0;padding:10px 14px;border-radius:8px;background:var(--gold-bg2);border:1px solid #6B5427;color:var(--text)}
+.signin-bar{display:flex;align-items:center;gap:12px;margin:12px 18px 0;padding:10px 14px;border-radius:8px;background:var(--gold-bg2);border:1px solid var(--gold-line);color:var(--text)}
 .signin-bar.done{background:#17271E;border-color:#2F5A40}
 .signin-card{border:1px solid var(--line2);border-radius:8px;padding:14px;display:flex;flex-direction:column;gap:10px;background:var(--card)}
-.badge{display:inline-flex;align-items:center;gap:5px;font-size:11px;padding:2px 8px;border-radius:10px;background:#2E3138;color:var(--text2);white-space:nowrap}
+.badge{display:inline-flex;align-items:center;gap:5px;font-size:11px;padding:2px 8px;border-radius:10px;background:var(--line3);color:var(--text2);white-space:nowrap}
 .badge.good{background:#17271E;color:var(--good)}
 .badge.bad{background:var(--bad-bg);color:var(--bad-text)}
 .badge.warn{background:var(--gold-bg2);color:var(--gold-hi)}
@@ -269,7 +279,7 @@ body.dragging::after{content:"Drop a cookies.txt to import it, or a link to down
 #splash{position:fixed;inset:0;z-index:30;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;transition:opacity .25s}
 #splash.out{opacity:0;pointer-events:none}
 #splash .logo{width:72px;height:72px}
-.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#2A2D34;border:1px solid var(--line2);color:var(--text);padding:10px 16px;border-radius:8px;z-index:20;max-width:560px;box-shadow:0 8px 30px rgba(0,0,0,.4)}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--line);border:1px solid var(--line2);color:var(--text);padding:10px 16px;border-radius:8px;z-index:20;max-width:560px;box-shadow:0 8px 30px rgba(0,0,0,.4)}
 .toast.bad{background:var(--bad-bg);border-color:var(--bad-line);color:var(--bad-text)}
 .hidden{display:none!important}
 ::-webkit-scrollbar{width:10px;height:10px}
@@ -282,7 +292,7 @@ body.dragging::after{content:"Drop a cookies.txt to import it, or a link to down
 .in-grp{display:flex;align-items:center;gap:8px;padding:6px 10px;background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:1}
 .in-grp input{accent-color:var(--gold);width:15px;height:15px;margin:0}
 .in-chev{width:22px;height:22px;border:0;background:transparent;color:var(--muted);padding:0;border-radius:4px}
-.in-chev:hover{background:#2A2D34;color:var(--text)}
+.in-chev:hover{background:var(--line);color:var(--text)}
 .in-row{padding-left:20px}
 .in-row .t.mono{font:12px var(--mono)}
 .in-tag{flex:none;padding:1px 8px;border-radius:999px;background:var(--line);color:var(--text2);font-size:11px}
@@ -301,11 +311,11 @@ body.dragging::after{content:"Drop a cookies.txt to import it, or a link to down
 /* Chips: site, quality, format (blue = video, yellow = audio), size. Shared by Library, queue and Review. */
 .ch{display:inline-flex;align-items:center;gap:4px;height:18px;padding:0 7px;border-radius:9px;font-size:11px;line-height:1;white-space:nowrap;flex:none;border:1px solid transparent}
 .ch svg{width:11px;height:11px}
-.ch.site{background:#2A2D34;color:#C9CCD2}
-.ch.q{background:#343842;color:#E8E9EC}
-.ch.vid{background:#1D2A3A;color:#6FA8DC}
-.ch.aud{background:#33290F;color:#E9B949}
-.ch.sz{color:#9EA3AC;border-color:#3A3E47}
+.ch.site{background:var(--line);color:var(--text2)}
+.ch.q{background:#343842;color:var(--text)}
+.ch.vid{background:#1D2A3A;color:var(--vid)}
+.ch.aud{background:#33290F;color:var(--aud)}
+.ch.sz{color:var(--muted);border-color:var(--line2)}
 .ch.bad{background:var(--bad-bg);color:var(--bad-text);border-color:var(--bad-line)}
 .ch.sm{height:16px;padding:0 6px;font-size:10.5px}
 .chips{display:flex;gap:5px;align-items:center;flex-wrap:wrap;min-width:0}
@@ -342,7 +352,7 @@ body.dragging::after{content:"Drop a cookies.txt to import it, or a link to down
 .lb-row .icon-btn{width:26px;padding:0}
 .lb-menu{position:fixed;z-index:40;width:200px;background:var(--card);border:1px solid var(--line2);border-radius:8px;padding:4px;box-shadow:0 10px 30px #0008;display:flex;flex-direction:column}
 .lb-menu button{height:30px;padding:0 10px;border:0;background:transparent;border-radius:5px;color:var(--text2);text-align:left;font-size:12.5px;display:flex;align-items:center;gap:8px}
-.lb-menu button:hover{background:#2A2D34;color:var(--text)}
+.lb-menu button:hover{background:var(--line);color:var(--text)}
 .lb-menu hr{border:0;border-top:1px solid var(--line);margin:4px 2px}
 .lb-foot{display:flex;gap:14px;align-items:center;padding:10px 18px;border-top:1px solid var(--line);font-size:12px;color:var(--muted);flex-wrap:wrap}
 .lb-foot a{cursor:pointer}
@@ -389,8 +399,8 @@ body.dragging::after{content:"Drop a cookies.txt to import it, or a link to down
 /* One row size (Settings > Appearance) for the queue and the long lists */
 .qrow{display:flex;gap:10px;align-items:flex-start}
 .qrow>.job{flex:1;min-width:0}
-.qth{position:relative;flex:none;width:64px;aspect-ratio:16/9;border-radius:6px;overflow:hidden;background:var(--card);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;color:#6FA8DC;margin-top:2px}
-.qth.aud{color:#E9B949}
+.qth{position:relative;flex:none;width:64px;aspect-ratio:16/9;border-radius:6px;overflow:hidden;background:var(--card);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;color:var(--vid);margin-top:2px}
+.qth.aud{color:var(--aud)}
 .qth img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;background:var(--card)}
 body[data-size=comfy] .qth{width:112px}
 body[data-size=compact] .qth,body[data-thumbs=off] .qth{display:none}
@@ -402,6 +412,7 @@ body[data-size=compact] .rv-row{height:26px;font-size:12px}
 body[data-size=comfy] .rv-row{height:40px}
 #qsize button{width:28px;padding:0;justify-content:center}
 @media (max-width:760px){body[data-size=default] .qth{display:none}body[data-size=comfy] .qth{width:84px}}
+body[data-size=compact] .job-title{-webkit-line-clamp:1}
 /* Log panel: line markers, filter, expanded view */
 .log-head{gap:8px;flex-wrap:wrap}
 .log-head .eyebrow.grow{flex:1;min-width:0}
@@ -428,12 +439,12 @@ body[data-size=comfy] .rv-row{height:40px}
 input[type=checkbox],input[type=radio]{appearance:none;-webkit-appearance:none;flex:none;width:18px;height:18px;margin:0;border:1.5px solid #4A4E58;background:transparent;cursor:pointer;display:inline-grid;place-content:center;vertical-align:middle;transition:background .12s ease-out,border-color .12s ease-out,box-shadow .12s ease-out,transform .08s ease-out}
 input[type=checkbox]{border-radius:5px}
 input[type=radio]{border-radius:50%}
-input[type=checkbox]:hover:not(:disabled),input[type=radio]:hover:not(:disabled){border-color:#B8893F;background:#22252B}
+input[type=checkbox]:hover:not(:disabled),input[type=radio]:hover:not(:disabled){border-color:#B8893F;background:var(--card)}
 input[type=checkbox]:checked,input[type=checkbox]:indeterminate{background:var(--gold);border-color:var(--gold)}
 input[type=checkbox]:checked:hover:not(:disabled),input[type=checkbox]:indeterminate:hover:not(:disabled){background:var(--gold-hi);border-color:var(--gold-hi)}
-input[type=checkbox]::after{content:"";width:9px;height:5px;border:2px solid #141519;border-top:0;border-right:0;transform:rotate(-45deg) scale(0);margin-top:-2px;transition:transform .14s ease-out}
+input[type=checkbox]::after{content:"";width:9px;height:5px;border:2px solid var(--bg);border-top:0;border-right:0;transform:rotate(-45deg) scale(0);margin-top:-2px;transition:transform .14s ease-out}
 input[type=checkbox]:checked::after{transform:rotate(-45deg) scale(1)}
-input[type=checkbox]:indeterminate::after{width:8px;height:0;border:0;border-top:2px solid #141519;margin-top:0;transform:none}
+input[type=checkbox]:indeterminate::after{width:8px;height:0;border:0;border-top:2px solid var(--bg);margin-top:0;transform:none}
 input[type=checkbox]:active:not(:disabled){transform:scale(.92)}
 input[type=checkbox]:checked:active:not(:disabled){background:#D99B3C;border-color:#D99B3C}
 input[type=radio]:checked{border-color:var(--gold)}
@@ -449,7 +460,7 @@ input[type=checkbox]:disabled,input[type=radio]:disabled{opacity:.4;cursor:defau
 .btn:active:not(:disabled){background:#202228}
 .btn.primary:active:not(:disabled){background:#D99B3C}
 .btn.bad:active:not(:disabled){background:#2A1D18}
-.pill:hover:not(:disabled):not(.on){border-color:#6B5427;color:var(--text);background:#22252B}
+.pill:hover:not(:disabled):not(.on){border-color:var(--gold-line);color:var(--text);background:var(--card)}
 .pill.on:hover:not(:disabled){border-color:var(--gold-hi)}
 .seg button:hover:not(.on):not(:disabled){background:#25282E;color:var(--text)}
 .seg button:active:not(:disabled){background:#202228}
@@ -457,9 +468,9 @@ input[type=checkbox]:disabled,input[type=radio]:disabled{opacity:.4;cursor:defau
 .job{transition:background .12s ease-out,border-color .12s ease-out}
 .job:not(.error):hover{background:#24272D;border-color:var(--line2)}
 .opt{transition:border-color .12s ease-out,background .12s ease-out}
-.opt:hover:not(.on){border-color:#6B5427}
+.opt:hover:not(.on){border-color:var(--gold-line)}
 .rv-row{transition:background .12s ease-out}
-.rv-row:hover{background:#1C1E23}
+.rv-row:hover{background:var(--panel)}
 .input,.select{transition:border-color .12s ease-out,box-shadow .12s ease-out}
 .input:hover:not(:disabled):not(:focus),.select:hover:not(:disabled):not(:focus){border-color:#4A4E58}
 .input:focus,.select:focus{outline:0;border-color:var(--gold);box-shadow:0 0 0 3px rgba(240,180,84,.22)}
@@ -467,7 +478,7 @@ input[type=checkbox]:disabled,input[type=radio]:disabled{opacity:.4;cursor:defau
 /* scrolling: thin bars, no chaining, gentle snap where sections are big enough to matter */
 ::-webkit-scrollbar{width:8px;height:8px}
 ::-webkit-scrollbar-track{background:transparent}
-::-webkit-scrollbar-thumb{background:#3A3E47;border-radius:4px}
+::-webkit-scrollbar-thumb{background:var(--line2);border-radius:4px}
 ::-webkit-scrollbar-thumb:hover{background:#4A4E58}
 ::-webkit-scrollbar-corner{background:transparent}
 .content,.queue-list,.rv-list,.ov,.ov-list,.ar-body,.log,.wel-body,.left{overscroll-behavior:contain}
@@ -538,17 +549,27 @@ input[type=checkbox]:disabled,input[type=radio]:disabled{opacity:.4;cursor:defau
 .sgbar{flex:1;min-width:0;height:8px;position:relative;display:flex;gap:3px;border-radius:4px;overflow:hidden;transition:gap .5s ease}
 .sgbar .s{position:relative;overflow:hidden;background:#2B2E35;border-radius:4px;transition:flex-grow .4s ease,border-radius .5s ease}
 .sgbar .s>i{position:absolute;top:0;bottom:0;left:0;display:block;transition:width .3s,background-color .6s}
-.sgbar .sv>i{background:#6FA8DC}.sgbar .sa>i{background:#E9B949}
-.sgbar .pf{position:absolute;left:0;top:0;bottom:0;width:0;background:#A78BDA;transition:width .8s ease-out}
+.sgbar .sv>i{background:var(--vid)}.sgbar .sa>i{background:var(--aud)}
+.sgbar .pf{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--merge);transition:width .8s ease-out}
 .sgbar.merge{gap:0}
 .sgbar.merge .sv{border-radius:4px 0 0 4px}.sgbar.merge .sa{border-radius:0 4px 4px 0}
 .sgbar.merge .s>i{background:#DCDFE7}
-.sg-dot{width:12px;height:12px;border-radius:50%;flex:none;background:currentColor;color:#6FA8DC;animation:sgpl 1.2s ease-in-out infinite;transition:color .4s}
-.st-audio .sg-dot{color:#E9B949}.st-merge .sg-dot{color:#A78BDA}
+.sg-dot{width:12px;height:12px;border-radius:50%;flex:none;background:currentColor;color:var(--vid);animation:sgpl 1.2s ease-in-out infinite;transition:color .4s}
+.st-audio .sg-dot{color:var(--aud)}.st-merge .sg-dot{color:var(--merge)}
 @keyframes sgpl{0%,100%{box-shadow:0 0 0 0 color-mix(in srgb,currentColor 55%,transparent);transform:scale(.9)}50%{box-shadow:0 0 0 5px color-mix(in srgb,currentColor 0%,transparent);transform:scale(1.1)}}
-.job-meta .sg-v{color:#6FA8DC}.job-meta .sg-a{color:#E9B949}.job-meta .sg-m{color:#A78BDA}
+.job-meta .sg-v{color:var(--vid)}.job-meta .sg-a{color:var(--aud)}.job-meta .sg-m{color:var(--merge)}
 .job-meta .sg-pct{margin-left:auto;color:var(--text);font-weight:600}
 @media (prefers-reduced-motion:reduce){.sg-dot{animation:none!important}}
+/* Small shared helpers (these replace repeated inline styles) */
+.g6{gap:6px}.g8{gap:8px}.g10{gap:10px}
+.jend{justify-content:flex-end}
+.h15{font-size:15px;font-weight:600}
+.b600{font-weight:600}
+.c-gold{color:var(--gold-hi)}.c-text{color:var(--text)}
+.lh15{line-height:1.5}
+.note{color:var(--text2);font-size:12.5px;line-height:1.55}
+.minw0{min-width:0}
+a[role=button]{cursor:pointer}
 </style>
 </head>
 <body>
@@ -558,7 +579,7 @@ input[type=checkbox]:disabled,input[type=radio]:disabled{opacity:.4;cursor:defau
 </div>
 
 <header>
-  <div class="row" style="gap:10px">
+  <div class="row g10">
     <div class="logo" aria-hidden="true"></div>
     <span style="font-weight:700;font-size:15px">Yanky</span>
     <span class="muted small" id="version"></span>
@@ -948,20 +969,20 @@ function renderGrab() {
   let html = "";
   if (g.mode === "notmedia") {
     html = `<div class="modal ar" role="dialog" aria-label="This link is a web page">${head("Review before download")}
-      <div class="ar-body"><div class="stack" style="gap:6px"><div class="small muted ellipsis">${esc(disp)}</div><div style="font-size:15px;font-weight:600">This link is a web page, not a video</div>
-        <div style="color:var(--text2);font-size:12.5px;line-height:1.55">yt-dlp can't read media from it directly. Yanky can scan the page and list the video and audio files it links to. It fetches the page once and doesn't follow any links.</div></div></div>
-      <div class="modal-foot" style="justify-content:flex-end"><button class="btn big" data-gr="close">Close</button><button class="btn big primary" data-gr="scan">Scan this page</button></div></div>`;
+      <div class="ar-body"><div class="stack g6"><div class="small muted ellipsis">${esc(disp)}</div><div class="h15">This link is a web page, not a video</div>
+        <div class="note">yt-dlp can't read media from it directly. Yanky can scan the page and list the video and audio files it links to. It fetches the page once and doesn't follow any links.</div></div></div>
+      <div class="modal-foot jend"><button class="btn big" data-gr="close">Close</button><button class="btn big primary" data-gr="scan">Scan this page</button></div></div>`;
   } else if (g.mode === "scanning") {
-    html = `<div class="modal ar">${head("Media on this page")}<div class="ar-body"><div class="row" style="gap:12px"><span class="spin"></span><div class="stack" style="gap:3px"><div style="font-weight:600">Reading ${esc(disp.split("/")[0])}…</div><div class="small muted">Fetching the page once. Nothing is followed.</div></div></div></div>
-      <div class="modal-foot" style="justify-content:flex-end"><button class="btn big" data-gr="close">Cancel</button></div></div>`;
+    html = `<div class="modal ar">${head("Media on this page")}<div class="ar-body"><div class="row" style="gap:12px"><span class="spin"></span><div class="stack" style="gap:3px"><div class="b600">Reading ${esc(disp.split("/")[0])}…</div><div class="small muted">Fetching the page once. Nothing is followed.</div></div></div></div>
+      <div class="modal-foot jend"><button class="btn big" data-gr="close">Cancel</button></div></div>`;
   } else if (g.mode === "empty") {
-    html = `<div class="modal ar">${head("Media on this page")}<div class="ar-body"><div class="stack" style="gap:6px"><div style="font-size:15px;font-weight:600">No media found</div>
-      <div style="color:var(--text2);font-size:12.5px;line-height:1.55">Some pages build their media list with scripts, which Yanky doesn't run. Try opening the page in your browser and copying the video's own link instead.</div></div></div>
-      <div class="modal-foot" style="justify-content:flex-end"><button class="btn big primary" data-gr="close">Done</button></div></div>`;
+    html = `<div class="modal ar">${head("Media on this page")}<div class="ar-body"><div class="stack g6"><div class="h15">No media found</div>
+      <div class="note">Some pages build their media list with scripts, which Yanky doesn't run. Try opening the page in your browser and copying the video's own link instead.</div></div></div>
+      <div class="modal-foot jend"><button class="btn big primary" data-gr="close">Done</button></div></div>`;
   } else if (g.mode === "error") {
-    html = `<div class="modal ar">${head("Media on this page")}<div class="ar-body"><div class="row" style="gap:12px;align-items:flex-start;color:var(--bad-text)">${ICON.warn}<div class="stack" style="gap:6px"><div style="font-size:15px;font-weight:600;color:var(--text)">Couldn't open the page</div>
-      <div style="color:var(--text2);font-size:12.5px;line-height:1.55">${esc(g.msg)} Nothing was changed.</div></div></div></div>
-      <div class="modal-foot" style="justify-content:flex-end"><button class="btn big" data-gr="close">Close</button><button class="btn big primary" data-gr="scan">Try again</button></div></div>`;
+    html = `<div class="modal ar">${head("Media on this page")}<div class="ar-body"><div class="row" style="gap:12px;align-items:flex-start;color:var(--bad-text)">${ICON.warn}<div class="stack g6"><div style="font-size:15px;font-weight:600;color:var(--text)">Couldn't open the page</div>
+      <div class="note">${esc(g.msg)} Nothing was changed.</div></div></div></div>
+      <div class="modal-foot jend"><button class="btn big" data-gr="close">Close</button><button class="btn big primary" data-gr="scan">Try again</button></div></div>`;
   } else {
     const q = g.filter.toLowerCase(), rows = g.rows.filter(x => !q || x.name.toLowerCase().includes(q) || x.host.includes(q));
     const n = g.sel.size, checkN = g.rows.filter(x => g.sel.has(x.i) && !g.checks[x.i]).length;
@@ -971,9 +992,9 @@ function renderGrab() {
       if (c.s === "bad") return `<span class="have-chip" style="color:var(--bad-text);background:none;border-color:var(--bad-line)">Can't read</span>`;
       return `<span class="have-chip" style="color:var(--good, #7FD6A0);background:none;border-color:#2F4A38">${[c.h ? c.h + "p" : "Playable", c.d ? fmtDur(c.d) : ""].filter(Boolean).join(" · ")}</span>`; };
     html = `<div class="modal rv wide" role="dialog" aria-label="Media on this page">${head("Media on this page")}
-      <div class="rv-body"><div><div style="font-size:15px;font-weight:600">${g.rows.length} found on this page</div><div class="small muted ellipsis" style="margin-top:3px">${esc(disp)} · scanned ${esc(ago2(g.at / 1000))} · found in the page's HTML</div></div>
-        <div class="row small" style="gap:10px"><span style="color:var(--gold-hi);font-weight:600">${n} of ${g.rows.length} selected</span><div class="grow"></div>
-          <a data-gr="all" role="button" tabindex="0" style="cursor:pointer">All</a><a data-gr="none" role="button" tabindex="0" style="cursor:pointer">None</a><a data-gr="invert" role="button" tabindex="0" style="cursor:pointer">Invert</a>
+      <div class="rv-body"><div><div class="h15">${g.rows.length} found on this page</div><div class="small muted ellipsis" style="margin-top:3px">${esc(disp)} · scanned ${esc(ago2(g.at / 1000))} · found in the page's HTML</div></div>
+        <div class="row small g10"><span style="color:var(--gold-hi);font-weight:600">${n} of ${g.rows.length} selected</span><div class="grow"></div>
+          <a data-gr="all" role="button" tabindex="0">All</a><a data-gr="none" role="button" tabindex="0">None</a><a data-gr="invert" role="button" tabindex="0">Invert</a>
           <input id="gr-q" class="input" style="height:28px;width:130px;font-size:12px" placeholder="Filter…" value="${esc(g.filter)}" autocomplete="off" spellcheck="false"></div>
         <div class="rv-list">${rows.map(x => `<label class="rv-row ${g.sel.has(x.i) ? "" : "off"}"><input type="checkbox" data-gri="${x.i}" ${g.sel.has(x.i) ? "checked" : ""}>
           <span class="have-chip" style="min-width:42px;text-align:center">${x.type === "audio" ? "AUDIO" : "VIDEO"}</span><span class="t" title="${esc(x.url)}">${esc(x.name)}</span><span class="small muted ellipsis" style="max-width:150px">${esc(x.host)}</span>${chip(x)}</label>`).join("") || `<div class="ov-empty">Nothing matches.</div>`}</div>
@@ -1030,7 +1051,7 @@ function renderArch() {
   if (!AR) { root.innerHTML = ""; return; }
   const close = `<button class="btn icon-btn" data-ar="close" aria-label="Close">${ICON.x}</button>`;
   const head = (t) => `<div class="modal-head"><span class="eyebrow grow">${t}</span>${close}</div>`;
-  const credit = `<span class="small muted">Nothing is downloaded. Results from <a data-ar="site" role="button" tabindex="0" style="cursor:pointer">Find YouTube Video</a> by TheTechRobo.</span>`;
+  const credit = `<span class="small muted">Nothing is downloaded. Results from <a data-ar="site" role="button" tabindex="0">Find YouTube Video</a> by TheTechRobo.</span>`;
   let html = "";
   if (AR.mode === "loading") {
     html = `<div class="modal ar">${head("Archived copies")}<div class="ar-body"><div class="row" style="gap:12px"><span class="spin"></span>Asking the archives…</div></div></div>`;
@@ -1038,50 +1059,50 @@ function renderArch() {
     html = `<div class="modal ar" role="dialog" aria-label="Look this video up?">${head("Look this video up?")}
       <div class="ar-body">
         <div class="row" style="gap:14px;align-items:flex-start"><span style="color:var(--gold)">${ICON.archive.replace(/width="14" height="14"/, 'width="26" height="26"')}</span>
-          <div class="stack" style="gap:8px"><div style="font-size:15px;font-weight:600">Search public archives for this video</div>
-          <div style="color:var(--text2);font-size:12.5px;line-height:1.55">Yanky asks <b style="color:var(--text)">Find YouTube Video</b>, a free service run by TheTechRobo, which checks archive sites such as the Internet Archive for copies of videos that were removed or made private.</div></div></div>
+          <div class="stack g8"><div class="h15">Search public archives for this video</div>
+          <div class="note">Yanky asks <b class="c-text">Find YouTube Video</b>, a free service run by TheTechRobo, which checks archive sites such as the Internet Archive for copies of videos that were removed or made private.</div></div></div>
         <label class="ar-opt"><input type="checkbox" id="ar-never" ${AR.never ? "checked" : ""}><div><div style="font-size:12.5px;font-weight:600">Never ask again, look up straight away</div><div class="small muted" style="margin-top:2px">Skips this screen from now on. You can switch it back in Settings → Downloads.</div></div></label>
         <div class="stack" style="gap:8px;background:#22252B;border-radius:8px;padding:12px 14px;font-size:12.5px;color:var(--text2)">
-          <div><b style="color:var(--text)">Sent:</b> the video ID only</div>
-          <div><b style="color:var(--text)">Not sent:</b> your downloads, folder names, cookies or account</div>
+          <div><b class="c-text">Sent:</b> the video ID only</div>
+          <div><b class="c-text">Not sent:</b> your downloads, folder names, cookies or account</div>
           <div class="muted">The service sees your IP address, like any website you visit.</div></div>
         <div class="small muted">This only looks. Nothing is downloaded, and Yanky never does this on its own.</div>
       </div>
-      <div class="modal-foot" style="justify-content:flex-end"><button class="btn big" data-ar="close">Cancel</button><button class="btn big primary" data-ar="consent">Look it up</button></div></div>`;
+      <div class="modal-foot jend"><button class="btn big" data-ar="close">Cancel</button><button class="btn big primary" data-ar="consent">Look it up</button></div></div>`;
   } else if (AR.mode === "error") {
     html = `<div class="modal ar">${head("Archived copies")}<div class="ar-body"><div class="row" style="gap:12px;align-items:flex-start;color:var(--bad-text)">${ICON.warn}
-      <div class="stack" style="gap:6px"><div style="font-size:14px;font-weight:600;color:var(--text)">Couldn't look it up</div><div style="color:var(--text2);font-size:12.5px;line-height:1.55">${esc(AR.msg)} Nothing was changed.</div></div></div></div>
-      <div class="modal-foot" style="justify-content:flex-end"><button class="btn big" data-ar="close">Close</button>${AR.retry ? `<button class="btn big primary" data-ar="retry">Try again</button>` : ""}</div></div>`;
+      <div class="stack g6"><div style="font-size:14px;font-weight:600;color:var(--text)">Couldn't look it up</div><div class="note">${esc(AR.msg)} Nothing was changed.</div></div></div></div>
+      <div class="modal-foot jend"><button class="btn big" data-ar="close">Close</button>${AR.retry ? `<button class="btn big primary" data-ar="retry">Try again</button>` : ""}</div></div>`;
   } else if (AR.mode === "gone") {
     const t = GONE_TEXT[AR.r.gone] || "This video is gone";
     html = `<div class="modal ar" role="dialog" aria-label="Video unavailable">${head("Review before download")}
       <div class="ar-body"><div class="row" style="gap:14px;align-items:flex-start"><div class="rv-thumb" style="display:flex;align-items:center;justify-content:center;border:1px solid var(--bad-line);background:var(--bad-bg);color:var(--bad-text)">${ICON.warn}</div>
-        <div class="stack" style="gap:5px;min-width:0"><div style="font-size:15px;font-weight:600">${esc(t)}</div><div class="small muted ellipsis">${esc(AR.url)}</div>
+        <div class="stack" style="gap:5px;min-width:0"><div class="h15">${esc(t)}</div><div class="small muted ellipsis">${esc(AR.url)}</div>
         <div style="color:var(--text2);font-size:12.5px;line-height:1.5;margin-top:2px">YouTube says it can't be played or downloaded. It may have been made private or removed.</div></div></div></div>
-      <div class="modal-foot" style="justify-content:flex-end"><button class="btn big" data-ar="close">Close</button><button class="find" style="height:36px;padding:0 16px;font-size:13px" data-ar="gonelookup">${ICON.archive}Find archived copies</button></div></div>`;
+      <div class="modal-foot jend"><button class="btn big" data-ar="close">Close</button><button class="find" style="height:36px;padding:0 16px;font-size:13px" data-ar="gonelookup">${ICON.archive}Find archived copies</button></div></div>`;
   } else if (AR.mode === "result") {
     const x = AR.r, res = x.result, svcs = res.services;
     const banner = res.state === "copy" ? `<div class="ar-found">Possibly archived: a video copy was reported on ${res.copies} ${res.copies === 1 ? "service" : "services"}</div>`
       : res.state === "info" ? `<div class="ar-found" style="background:#22252B;border-color:var(--line2);color:var(--text2)">Only page details were reported, with no video copy</div>` : "";
     const rows = svcs.map(sv => `<div class="ar-svc"><div class="grow stack" style="gap:6px;min-width:0"><div style="font-weight:600;font-size:13px">${esc(sv.name)}</div>
-        <div class="row wrap" style="gap:6px">${sv.tags.map(t => `<span class="ar-tag ${t === "Video copy" ? "g" : t === "Comments" ? "b" : ""}">${esc(t)}</span>`).join("")}</div>
+        <div class="row wrap g6">${sv.tags.map(t => `<span class="ar-tag ${t === "Video copy" ? "g" : t === "Comments" ? "b" : ""}">${esc(t)}</span>`).join("")}</div>
         ${sv.note ? `<div class="small muted">${esc(sv.note)}</div>` : ""}
-        ${sv.links.slice(1).map(l => `<div class="small"><a data-ar="open" data-u="${esc(l.url)}" role="button" tabindex="0" style="cursor:pointer">${esc(l.title || l.url)}</a></div>`).join("")}</div>
+        ${sv.links.slice(1).map(l => `<div class="small"><a data-ar="open" data-u="${esc(l.url)}" role="button" tabindex="0">${esc(l.title || l.url)}</a></div>`).join("")}</div>
         <div class="stack" style="gap:8px;align-items:flex-end">${sv.updated ? `<span class="small muted">${esc(sv.updated)}</span>` : ""}
-          ${sv.links[0] ? `<div class="row" style="gap:6px"><button class="find" data-ar="open" data-u="${esc(sv.links[0].url)}">Open${ICON.ext}</button><button class="btn icon-btn" style="height:26px;width:26px" data-ar="copy" data-u="${esc(sv.links[0].url)}" aria-label="Copy link" title="Copy link">${ICON.copy}</button></div>` : ""}</div></div>`).join("");
+          ${sv.links[0] ? `<div class="row g6"><button class="find" data-ar="open" data-u="${esc(sv.links[0].url)}">Open${ICON.ext}</button><button class="btn icon-btn" style="height:26px;width:26px" data-ar="copy" data-u="${esc(sv.links[0].url)}" aria-label="Copy link" title="Copy link">${ICON.copy}</button></div>` : ""}</div></div>`).join("");
     const none = res.nothing + res.errors;
-    const foot = none ? `<div class="ar-svc"><div class="grow stack" style="gap:4px"><div class="row wrap" style="gap:6px"><span style="font-weight:600;font-size:13px">${svcs.length ? "Other services" : "Services checked"} (${none})</span><span class="ar-tag">Nothing found</span></div>${res.errors ? `<div class="small muted">${res.errors} couldn't be checked.</div>` : ""}</div></div>` : "";
+    const foot = none ? `<div class="ar-svc"><div class="grow stack" style="gap:4px"><div class="row wrap g6"><span style="font-weight:600;font-size:13px">${svcs.length ? "Other services" : "Services checked"} (${none})</span><span class="ar-tag">Nothing found</span></div>${res.errors ? `<div class="small muted">${res.errors} couldn't be checked.</div>` : ""}</div></div>` : "";
     const wide = svcs.length > 0;
     html = `<div class="modal ar ${wide ? "wide" : ""}" role="dialog" aria-label="Archived copies">${head("Archived copies")}
-      <div class="ar-body"><div class="stack" style="gap:4px"><div style="font-size:15px;font-weight:600">${esc(x.label)}</div>
-        <div class="small muted">${x.kind ? `YouTube said: <span style="color:var(--bad-text)">${esc((GONE_TEXT[x.kind] || "Unavailable").replace("This ", "").replace(/^./, c => c.toUpperCase()))}</span> · ` : ""}<span style="font-family:var(--mono)">${esc(res.id)}</span> · checked ${esc(ago2(x.checked_at))}</div></div>
+      <div class="ar-body"><div class="stack" style="gap:4px"><div class="h15">${esc(x.label)}</div>
+        <div class="small muted">${x.kind ? `YouTube said: <span class="bad-text">${esc((GONE_TEXT[x.kind] || "Unavailable").replace("This ", "").replace(/^./, c => c.toUpperCase()))}</span> · ` : ""}<span style="font-family:var(--mono)">${esc(res.id)}</span> · checked ${esc(ago2(x.checked_at))}</div></div>
         ${banner}
         ${svcs.length || none ? `<div class="ar-box">${rows}${foot}</div>` : ""}
         ${!svcs.length ? `<div class="small" style="color:var(--text2);line-height:1.55">That doesn't prove no copy exists: archives are incomplete, and private or very new videos are often missed.</div>` : ""}
-        <div class="ar-note"><span style="color:var(--gold)">${ICON.warn}</span><div class="stack" style="gap:6px"><div style="font-weight:600;color:var(--gold-hi);font-size:13px">Check before you trust a copy</div>
-          <div>A video can vanish because its channel was <b style="color:var(--text)">hijacked or renamed</b>, not only because the owner deleted it, and a copy can be of a different upload.</div>
+        <div class="ar-note"><span style="color:var(--gold)">${ICON.warn}</span><div class="stack g6"><div style="font-weight:600;color:var(--gold-hi);font-size:13px">Check before you trust a copy</div>
+          <div>A video can vanish because its channel was <b class="c-text">hijacked or renamed</b>, not only because the owner deleted it, and a copy can be of a different upload.</div>
           <div>Anyone can archive anything. Yanky can't confirm a copy is the original, so look at the title, channel and date first.</div></div></div></div>
-      <div class="modal-foot">${credit}<div class="grow"></div><a data-ar="again" role="button" tabindex="0" class="small" style="cursor:pointer;white-space:nowrap">Check again</a><button class="btn big primary" data-ar="close">Done</button></div></div>`;
+      <div class="modal-foot">${credit}<div class="grow"></div><a data-ar="again" role="button" tabindex="0" class="small" style="white-space:nowrap">Check again</a><button class="btn big primary" data-ar="close">Done</button></div></div>`;
   }
   const wasEmpty = !root.firstElementChild;
   root.innerHTML = `<div class="backdrop" style="z-index:30">${html}</div>`;
@@ -1146,26 +1167,26 @@ function renderReview() {
   const haveCnt = pl ? r.entries.filter(e => e[3]).length : 0;
   const selCount = rv.sel.size, selDur = pl ? r.entries.filter(e => rv.sel.has(e[0])).reduce((a, e) => a + (e[2] || 0), 0) : 0;
   let head;
-  if (pl) head = `<div><div style="font-size:15px;font-weight:600">${esc(r.title)}</div><div class="small muted" style="margin-top:3px">Playlist · ${r.count} videos${r.total_duration ? " · " + fmtLong(r.total_duration) : ""}</div></div>`;
+  if (pl) head = `<div><div class="h15">${esc(r.title)}</div><div class="small muted" style="margin-top:3px">Playlist · ${r.count} videos${r.total_duration ? " · " + fmtLong(r.total_duration) : ""}</div></div>`;
   else head = `<div class="row" style="gap:14px;align-items:flex-start">${r.thumb ? `<img class="rv-thumb" src="${esc(r.thumb)}" alt="" referrerpolicy="no-referrer">` : `<div class="rv-thumb"></div>`}
-      <div style="min-width:0"><div style="font-size:15px;font-weight:600;line-height:1.3">${esc(r.title)}</div>
+      <div class="minw0"><div style="font-size:15px;font-weight:600;line-height:1.3">${esc(r.title)}</div>
       <div class="small muted row wrap" style="margin-top:6px;gap:6px">${host(r.url) ? chip("site", host(r.url)) : ""}<span>${esc([r.uploader, r.duration ? fmtDur(r.duration) : ""].filter(Boolean).join(" · "))}</span></div></div></div>`;
-  const list = pl ? `<div class="row small" style="gap:10px"><span style="color:var(--gold-hi);font-weight:600">${selCount} of ${r.count} selected</span>${selDur ? `<span class="muted">${fmtLong(selDur)}</span>` : ""}${haveCnt ? `<span class="muted">· ${haveCnt} already in your folder, left unticked</span>` : ""}
-      <div class="grow"></div><a data-rv="all" role="button" tabindex="0" style="cursor:pointer">All</a><a data-rv="none" role="button" tabindex="0" style="cursor:pointer">None</a><a data-rv="invert" role="button" tabindex="0" style="cursor:pointer">Invert</a>
+  const list = pl ? `<div class="row small g10"><span style="color:var(--gold-hi);font-weight:600">${selCount} of ${r.count} selected</span>${selDur ? `<span class="muted">${fmtLong(selDur)}</span>` : ""}${haveCnt ? `<span class="muted">· ${haveCnt} already in your folder, left unticked</span>` : ""}
+      <div class="grow"></div><a data-rv="all" role="button" tabindex="0">All</a><a data-rv="none" role="button" tabindex="0">None</a><a data-rv="invert" role="button" tabindex="0">Invert</a>
       <input id="rv-q" class="input" style="height:28px;width:130px;font-size:12px" placeholder="Filter…" value="${esc(rv.filter)}" autocomplete="off" spellcheck="false"></div>
     <div class="rv-list">${rows.map(e => `<label class="rv-row ${rv.sel.has(e[0]) ? "" : "off"}"><input type="checkbox" data-rvi="${e[0]}" ${rv.sel.has(e[0]) ? "checked" : ""}><span class="n">${String(e[0]).padStart(2, "0")}</span><span class="t" title="${esc(e[1])}">${esc(e[1])}</span>${e[3] ? `<span class="have-chip">In folder</span>` : ""}<span class="d">${e[2] ? fmtDur(e[2]) : ""}</span></label>`).join("") || `<div class="ov-empty">No items match.</div>`}</div>` : "";
   const hs = r.heights || [];
   let opts = `<div class="seg" role="group" aria-label="Download as" style="align-self:flex-start"><button data-rvmode="video" class="${audio ? "" : "on"}">${ICON.film}Video</button><button data-rvmode="audio" class="${audio ? "on" : ""}">${ICON.music}Audio</button></div>`;
   if (!audio) {
-    opts += `<div class="row wrap" style="gap:6px" role="group" aria-label="Quality">${st.qualities.map(x => {
+    opts += `<div class="row wrap g6" role="group" aria-label="Quality">${st.qualities.map(x => {
         const na = !pl && !offered(hs, x);
         return `<button class="pill ${rv.quality === x ? "on" : ""} ${na ? "na" : ""}" data-rvq="${x}" ${locked || na ? "disabled" : ""} ${na ? `title="Not offered by this video"` : ""}>${x}</button>`; }).join("")}</div>
       ${!pl && hs.length ? `<div class="small muted">Offered: ${hs.map(h => h + "p").join(", ")}</div>` : ""}
       ${locked ? `<div class="small muted">Override: ${s.always_max ? "always max" : "always " + esc(s.preferred_quality)} (Settings → Quality override).</div>` : ""}`;
   } else {
     const conv = rv.aformat !== "original";
-    opts += `<div class="row wrap" style="gap:6px">${st.audio_formats.map(([k, l]) => `<button class="pill ${rv.aformat === k ? "on" : ""}" data-rvaf="${k}">${l}</button>`).join("")}</div>
-      ${conv ? `<div class="row wrap" style="gap:6px">${st.audio_qualities.map(x => `<button class="pill ${rv.aquality === x ? "on" : ""}" data-rvaq="${x}">${x === "auto" ? "Auto" : x + "k"}</button>`).join("")}</div>` : ""}
+    opts += `<div class="row wrap g6">${st.audio_formats.map(([k, l]) => `<button class="pill ${rv.aformat === k ? "on" : ""}" data-rvaf="${k}">${l}</button>`).join("")}</div>
+      ${conv ? `<div class="row wrap g6">${st.audio_qualities.map(x => `<button class="pill ${rv.aquality === x ? "on" : ""}" data-rvaq="${x}">${x === "auto" ? "Auto" : x + "k"}</button>`).join("")}</div>` : ""}
       <label class="check"><input type="checkbox" id="rv-thumb" ${rv.thumb ? "checked" : ""}>Embed thumbnail</label>`;
   }
   const est = !pl && !audio && r.sizes ? r.sizes[String(hs.find(h => rv.quality === "Best" ? true : h >= parseInt(rv.quality) * 0.7 && h <= parseInt(rv.quality)))] : 0;
@@ -1173,15 +1194,15 @@ function renderReview() {
   const hvSame = hv && (audio ? hv.audio && (rv.aformat === "original" || !hv.fmt || hv.fmt === rv.aformat)
                               : !hv.audio && (rv.quality === "Best" || !hv.height || parseInt(rv.quality) === hv.height));
   const hvBox = !hv ? "" : hvSame
-    ? `<div class="have-box"><b>Already in your folder</b><span class="small muted ellipsis" title="${esc(hv.name)}">${esc(hv.name)} · saved ${new Date(hv.at * 1000).toLocaleDateString(undefined, {day: "numeric", month: "short"})}</span><div class="row" style="gap:8px"><button class="btn" data-rv="reveal">Show in folder</button><span class="small muted">Pick another quality or format to get a different copy.</span></div></div>`
+    ? `<div class="have-box"><b>Already in your folder</b><span class="small muted ellipsis" title="${esc(hv.name)}">${esc(hv.name)} · saved ${new Date(hv.at * 1000).toLocaleDateString(undefined, {day: "numeric", month: "short"})}</span><div class="row g8"><button class="btn" data-rv="reveal">Show in folder</button><span class="small muted">Pick another quality or format to get a different copy.</span></div></div>`
     : `<div class="have-box other"><b>Also in your folder as ${esc(hv.label)}</b><span class="small muted">This one would be a separate file.</span></div>`;
   const can = pl ? selCount > 0 : !hvSame;
   const wasEmpty = !root.firstElementChild;
   root.innerHTML = `<div class="backdrop"><div class="modal rv ${pl ? "wide" : ""}" role="dialog" aria-label="Review before download">
     <div class="modal-head"><span class="eyebrow grow">Review before download</span><button class="btn icon-btn" data-rv="close" aria-label="Close">${ICON.x}</button></div>
-    <div class="rv-body">${head}${hvBox}${list}<div class="stack" style="gap:10px">${opts}</div>
+    <div class="rv-body">${head}${hvBox}${list}<div class="stack g10">${opts}</div>
       <div class="row small" style="background:var(--card);padding:9px 12px;border-radius:8px;color:var(--text2);gap:10px">${ICON.folder}<span class="grow ellipsis">${esc(s.download_dir)}${pl && s.playlist_folders && r.folder ? esc((/\\/.test(s.download_dir) ? "\\" : "/") + r.folder) : ""}</span>${est ? `<span class="muted">≈ ${fmtMB(est)}</span>` : ""}</div></div>
-    <div class="modal-foot"><a data-rv="never" role="button" tabindex="0" class="small muted" style="cursor:pointer;text-decoration:underline">Don't ask again</a><div class="grow"></div>
+    <div class="modal-foot"><a data-rv="never" role="button" tabindex="0" class="small muted" style="text-decoration:underline">Don't ask again</a><div class="grow"></div>
       <button class="btn big" data-rv="close">Cancel</button><button class="btn big" data-rv="hold" ${can ? "" : "disabled"}>Add to queue</button><button class="btn big primary" data-rv="go" ${can ? "" : "disabled"}>${pl ? `Download ${selCount}` : "Download"}</button></div>
   </div></div>`;
   enterOnce(root, wasEmpty);
@@ -1352,29 +1373,29 @@ function renderIntake() {
       (hidden ? `<div class="in-more"><a data-in="more" data-g="${esc(g.name)}" role="button" tabindex="0">Show ${hidden} more</a></div>` : "");
   }).join("") || `<div class="in-empty small muted">No links match "${esc(IN.filter)}".</div>`;
   let opts = `<div class="seg" role="group" aria-label="Download as" style="align-self:flex-start"><button data-inmode="video" class="${audio ? "" : "on"}">${ICON.film}Video</button><button data-inmode="audio" class="${audio ? "on" : ""}">${ICON.music}Audio</button></div>`;
-  if (!audio) opts += `<div class="row wrap" style="gap:6px" role="group" aria-label="Quality">${st.qualities.map(x => `<button class="pill ${IN.quality === x ? "on" : ""}" data-inq="${x}" ${locked ? "disabled" : ""}>${x}</button>`).join("")}</div>` +
+  if (!audio) opts += `<div class="row wrap g6" role="group" aria-label="Quality">${st.qualities.map(x => `<button class="pill ${IN.quality === x ? "on" : ""}" data-inq="${x}" ${locked ? "disabled" : ""}>${x}</button>`).join("")}</div>` +
     (locked ? `<div class="small muted">Override: ${s.always_max ? "always max" : "always " + esc(s.preferred_quality)} (Settings → Quality override).</div>` : "");
   else {
-    opts += `<div class="row wrap" style="gap:6px">${st.audio_formats.map(([k, l]) => `<button class="pill ${IN.aformat === k ? "on" : ""}" data-inaf="${k}">${l}</button>`).join("")}</div>`;
-    if (IN.aformat !== "original") opts += `<div class="row wrap" style="gap:6px">${st.audio_qualities.map(x => `<button class="pill ${IN.aquality === x ? "on" : ""}" data-inaq="${x}">${x === "auto" ? "Auto" : x + "k"}</button>`).join("")}</div>`;
+    opts += `<div class="row wrap g6">${st.audio_formats.map(([k, l]) => `<button class="pill ${IN.aformat === k ? "on" : ""}" data-inaf="${k}">${l}</button>`).join("")}</div>`;
+    if (IN.aformat !== "original") opts += `<div class="row wrap g6">${st.audio_qualities.map(x => `<button class="pill ${IN.aquality === x ? "on" : ""}" data-inaq="${x}">${x === "auto" ? "Auto" : x + "k"}</button>`).join("")}</div>`;
     opts += `<label class="check"><input type="checkbox" id="in-thumb" ${IN.thumb ? "checked" : ""}>Embed thumbnail</label>`;
   }
   const wasEmpty = !root.firstElementChild;
   root.innerHTML = `<div class="backdrop"><div class="modal rv wide in-modal" role="dialog" aria-label="Add links">
-    <div class="modal-head"><div class="grow"><div style="font-size:15px;font-weight:600">Add ${total} ${total === 1 ? "link" : "links"}</div><div class="small muted">From ${esc(IN.src)} · nothing has started${IN.truncated ? " · only the first 500 are shown" : ""}</div></div>
+    <div class="modal-head"><div class="grow"><div class="h15">Add ${total} ${total === 1 ? "link" : "links"}</div><div class="small muted">From ${esc(IN.src)} · nothing has started${IN.truncated ? " · only the first 500 are shown" : ""}</div></div>
       <button class="btn icon-btn" data-in="close" aria-label="Close">${ICON.x}</button></div>
     <div class="rv-body">
-      <div class="row small wrap" style="gap:8px"><span style="color:var(--gold-hi);font-weight:600">${n} of ${total} selected</span>
+      <div class="row small wrap g8"><span style="color:var(--gold-hi);font-weight:600">${n} of ${total} selected</span>
         <input id="in-q" class="input" style="height:28px;width:150px;font-size:12px" placeholder="Filter…" value="${esc(IN.filter)}" autocomplete="off" spellcheck="false">
         <div class="grow"></div>
         ${dups ? `<button class="pill" data-in="nodup">Remove duplicates (${dups})</button>` : ""}${haves ? `<button class="pill" data-in="nohave">Skip already downloaded (${haves})</button>` : ""}
-        <a data-in="all" role="button" tabindex="0" style="cursor:pointer">All</a><a data-in="none" role="button" tabindex="0" style="cursor:pointer">None</a></div>
+        <a data-in="all" role="button" tabindex="0">All</a><a data-in="none" role="button" tabindex="0">None</a></div>
       <div class="rv-list in-list">${list}</div>
-      <div class="stack in-preset" style="gap:10px"><div class="small muted">Same for all ${n}</div>${opts}
+      <div class="stack in-preset g10"><div class="small muted">Same for all ${n}</div>${opts}
         ${pls ? `<div class="small muted">${pls} ${pls === 1 ? "playlist downloads" : "playlists download"} whole.</div>` : ""}
-        <div class="row wrap" style="gap:10px"><label class="check"><input type="checkbox" id="in-folder" ${IN.folder ? "checked" : ""}>Put these in one folder</label>
+        <div class="row wrap g10"><label class="check"><input type="checkbox" id="in-folder" ${IN.folder ? "checked" : ""}>Put these in one folder</label>
           <input id="in-fname" class="input" style="height:28px;width:200px;font-size:12px" value="${esc(IN.fname)}" ${IN.folder ? "" : "disabled"} aria-label="Folder name" autocomplete="off" spellcheck="false"></div>
-        <div class="row small muted" style="gap:8px">${ICON.folder}<span class="grow ellipsis">${esc(s.download_dir)}${IN.folder && IN.fname.trim() ? "\\" + esc(IN.fname.trim()) : ""}</span></div></div>
+        <div class="row small muted g8">${ICON.folder}<span class="grow ellipsis">${esc(s.download_dir)}${IN.folder && IN.fname.trim() ? "\\" + esc(IN.fname.trim()) : ""}</span></div></div>
     </div>
     <div class="modal-foot"><label class="check small"><input type="checkbox" id="in-start" ${IN.start ? "checked" : ""}>Start downloading right away</label><div class="grow"></div>
       <button class="btn big" data-in="close">Cancel</button><button class="btn big primary" data-in="add" ${n && !IN.busy ? "" : "disabled"}>Add ${n} ${n === 1 ? "link" : "links"}</button></div>
@@ -1513,7 +1534,7 @@ function libRow(r, size) {
   const more = `<button class="btn icon-btn" data-lb="menu" data-k="${esc(r.key)}" aria-label="More" title="More">${ICON.more}</button>`;
   const act = !r.here ? `<button class="btn" data-lb="forget" data-k="${esc(r.key)}">Forget</button>`
     : size === "comfy" ? `<button class="btn" data-lb="open" data-k="${esc(r.key)}">Open</button><button class="btn lb-wide" data-lb="show" data-k="${esc(r.key)}">Show in folder</button>${more}`
-    : `<span class="lb-hov row" style="gap:6px"><button class="btn" data-lb="open" data-k="${esc(r.key)}">Open</button><button class="btn icon-btn lb-wide" data-lb="show" data-k="${esc(r.key)}" aria-label="Show in folder" title="Show in folder">${ICON.folder}</button></span>${more}`;
+    : `<span class="lb-hov row g6"><button class="btn" data-lb="open" data-k="${esc(r.key)}">Open</button><button class="btn icon-btn lb-wide" data-lb="show" data-k="${esc(r.key)}" aria-label="Show in folder" title="Show in folder">${ICON.folder}</button></span>${more}`;
   const main = size === "compact"
     ? `<div class="lb-main"><span class="lb-t" title="${esc(r.title)}">${esc(r.title)}</span><div class="chips">${chips}</div></div>`
     : `<div class="lb-main"><span class="lb-t" title="${esc(r.title)}">${esc(r.title)}</span><div class="chips">${chips}</div>${size === "comfy" ? `<span class="lb-meta">${esc(libTime(r.at))}${r.here ? "" : ""}</span>` : ""}</div>`;
@@ -1559,7 +1580,7 @@ function renderLibrary() {
   const sites = [...LB.rows.reduce((m, r) => (r.site && m.set(r.site, (m.get(r.site) || 0) + 1), m), new Map())].sort((a, b) => b[1] - a[1]);
   const sz = LB.size, narrow = window.innerWidth <= 760;
   root.innerHTML = `<div class="backdrop"><div class="modal lb-modal" role="dialog" aria-label="Library">
-    <div class="modal-head"><div class="grow"><div style="font-size:15px;font-weight:600">Library</div><div class="small muted">What Yanky has saved. Removing a row never deletes the file.</div></div>
+    <div class="modal-head"><div class="grow"><div class="h15">Library</div><div class="small muted">What Yanky has saved. Removing a row never deletes the file.</div></div>
       <button class="btn icon-btn" data-lb="close" aria-label="Close">${ICON.x}</button></div>
     <div class="lb-bar">
       <input id="lb-q" class="input" placeholder="Search titles and sites…" value="${esc(LB.q)}" autocomplete="off" spellcheck="false" aria-label="Search the Library">
@@ -1682,9 +1703,9 @@ function netSpeed(s) {
   const custom = NET.custom || !preset;
   const mb = kb >= 1024 && kb % 1024 === 0, num = kb ? (mb ? kb / 1024 : kb) : "";
   const pm = s.proxy_mode;
-  return `<div class="stack" style="gap:10px"><div class="row wrap" style="gap:6px" role="group" aria-label="Speed limit">${SPEEDS.map(([v, l]) => `<button class="pill ${!custom && kb === v ? "on" : ""}" data-speed="${v}">${l}</button>`).join("")}<button class="pill ${custom ? "on" : ""}" data-speed="custom">Custom</button></div>
-      ${custom ? `<div class="row" style="gap:8px"><input id="speed-n" class="input" style="width:90px" inputmode="numeric" value="${num}" aria-label="Speed" autocomplete="off"><select id="speed-u" class="select" aria-label="Unit"><option value="1" ${mb ? "" : "selected"}>KB/s</option><option value="1024" ${mb ? "selected" : ""}>MB/s</option></select></div>` : ""}
-      <div class="small muted" style="line-height:1.5">Caps each download so Yanky doesn't use your whole connection. When a playlist runs several at once, the limit is shared between them.</div></div>`;
+  return `<div class="stack g10"><div class="row wrap g6" role="group" aria-label="Speed limit">${SPEEDS.map(([v, l]) => `<button class="pill ${!custom && kb === v ? "on" : ""}" data-speed="${v}">${l}</button>`).join("")}<button class="pill ${custom ? "on" : ""}" data-speed="custom">Custom</button></div>
+      ${custom ? `<div class="row g8"><input id="speed-n" class="input" style="width:90px" inputmode="numeric" value="${num}" aria-label="Speed" autocomplete="off"><select id="speed-u" class="select" aria-label="Unit"><option value="1" ${mb ? "" : "selected"}>KB/s</option><option value="1024" ${mb ? "selected" : ""}>MB/s</option></select></div>` : ""}
+      <div class="small muted lh15">Caps each download so Yanky doesn't use your whole connection. When a playlist runs several at once, the limit is shared between them.</div></div>`;
 }
 
 function netProxy(s) {
@@ -1692,10 +1713,10 @@ function netProxy(s) {
   const custom = NET.custom || !preset;
   const mb = kb >= 1024 && kb % 1024 === 0, num = kb ? (mb ? kb / 1024 : kb) : "";
   const pm = s.proxy_mode;
-  return `<div class="stack" style="gap:10px"><div class="row wrap" style="gap:6px" role="group" aria-label="Proxy">${[["system", "Use my system's"], ["none", "None"], ["custom", "Custom"]].map(([k, l]) => `<button class="pill ${pm === k ? "on" : ""}" data-proxymode="${k}">${l}</button>`).join("")}</div>
-      ${pm === "custom" ? `<div class="row" style="gap:8px"><input id="proxy-url" class="input grow" placeholder="http://host:8080 or socks5://host:1080" value="${esc(s.proxy_url)}" aria-label="Proxy address" autocomplete="off" spellcheck="false"></div>` : ""}
-      <div class="row" style="gap:10px"><button class="btn" data-action="proxy-test" ${NET.test === "…" ? "disabled" : ""}>Test</button><span class="small" id="proxy-result" style="${NET.test.startsWith("✓") ? "color:var(--good)" : NET.test === "…" ? "" : "color:var(--bad-text)"}">${esc(NET.test === "…" ? "Testing…" : NET.test)}</span></div>
-      <div class="small muted" style="line-height:1.5">Used for downloads and for looking links up. "Use my system's" is how Yanky has always worked. If the proxy needs a login, put it in the address, like http://user:pass@host:8080. It's kept on this PC only.</div></div>`;
+  return `<div class="stack g10"><div class="row wrap g6" role="group" aria-label="Proxy">${[["system", "Use my system's"], ["none", "None"], ["custom", "Custom"]].map(([k, l]) => `<button class="pill ${pm === k ? "on" : ""}" data-proxymode="${k}">${l}</button>`).join("")}</div>
+      ${pm === "custom" ? `<div class="row g8"><input id="proxy-url" class="input grow" placeholder="http://host:8080 or socks5://host:1080" value="${esc(s.proxy_url)}" aria-label="Proxy address" autocomplete="off" spellcheck="false"></div>` : ""}
+      <div class="row g10"><button class="btn" data-action="proxy-test" ${NET.test === "…" ? "disabled" : ""}>Test</button><span class="small" id="proxy-result" style="${NET.test.startsWith("✓") ? "color:var(--good)" : NET.test === "…" ? "" : "color:var(--bad-text)"}">${esc(NET.test === "…" ? "Testing…" : NET.test)}</span></div>
+      <div class="small muted lh15">Used for downloads and for looking links up. "Use my system's" is how Yanky has always worked. If the proxy needs a login, put it in the address, like http://user:pass@host:8080. It's kept on this PC only.</div></div>`;
 }
 
 function netNames(s) {
@@ -1703,16 +1724,10 @@ function netNames(s) {
   const custom = NET.custom || !preset;
   const mb = kb >= 1024 && kb % 1024 === 0, num = kb ? (mb ? kb / 1024 : kb) : "";
   const pm = s.proxy_mode;
-  return `<div class="stack" style="gap:10px"><input id="name-tpl" class="input" style="font-family:var(--mono);font-size:12.5px" value="${esc(s.name_template)}" aria-label="File name pattern" autocomplete="off" spellcheck="false">
-      <div class="row wrap" style="gap:6px"><span class="small muted" style="margin-right:2px">Insert</span>${NAME_PARTS.map(([l, t]) => `<button class="pill" style="height:24px;font-size:11.5px" data-namepart="${esc(t)}">+ ${l}</button>`).join("")}</div>
+  return `<div class="stack g10"><input id="name-tpl" class="input" style="font-family:var(--mono);font-size:12.5px" value="${esc(s.name_template)}" aria-label="File name pattern" autocomplete="off" spellcheck="false">
+      <div class="row wrap g6"><span class="small muted" style="margin-right:2px">Insert</span>${NAME_PARTS.map(([l, t]) => `<button class="pill" style="height:24px;font-size:11.5px" data-namepart="${esc(t)}">+ ${l}</button>`).join("")}</div>
       <div class="have-box other" style="gap:2px"><span class="small muted">Looks like</span><span id="name-prev" style="font-family:var(--mono);font-size:12.5px;color:var(--text)">${esc(nameSample(s.name_template))}</span></div>
-      <div class="small muted" style="line-height:1.5">Applies to single videos. Playlist files keep their number in front, and folders aren't affected. Characters Windows can't use are removed. <a data-action="name-reset" role="button" tabindex="0" style="cursor:pointer">Reset to default</a></div></div>`;
-}
-
-function netSettings(s) {
-  return `<div class="section"><div class="section-head"><span class="section-title">Speed limit</span></div>${netSpeed(s)}</div>
-    <div class="section"><div class="section-head"><span class="section-title">Proxy</span></div>${netProxy(s)}</div>
-    <div class="section"><div class="section-head"><span class="section-title">File names</span></div>${netNames(s)}</div>`;
+      <div class="small muted lh15">Applies to single videos. Playlist files keep their number in front, and folders aren't affected. Characters Windows can't use are removed. <a data-action="name-reset" role="button" tabindex="0">Reset to default</a></div></div>`;
 }
 
 function bindNetwork(root) {
@@ -1796,7 +1811,7 @@ function archiveControls(s, compact) {
     ${compact ? "" : `<div class="small muted">Adds a button to videos that failed because they're gone. It only searches when you press it, and never downloads from an archive.</div>
     <label class="check"><input type="checkbox" data-setting="archive_ask" ${s.archive_ask ? "checked" : ""} ${off}>Explain what is sent before the first lookup of each session</label>
     <label class="check"><input type="checkbox" data-setting="archive_remember" ${s.archive_remember ? "checked" : ""} ${off}>Remember results between sessions <span class="muted">(found: 30 days, nothing found: 1 day)</span></label>
-    <div class="row small muted" style="gap:10px"><span class="grow">Saved lookups are only video IDs and what the archives reported.</span><button class="btn" data-action="arch-clear">Clear saved lookups</button></div>`}`;
+    <div class="row small muted g10"><span class="grow">Saved lookups are only video IDs and what the archives reported.</span><button class="btn" data-action="arch-clear">Clear saved lookups</button></div>`}`;
 }
 
 function outdirBody() {
@@ -1858,7 +1873,7 @@ function resultsHtml(hits) {
     const rows = hits.filter(h => h.sec === sec.key);
     if (!rows.length) return "";
     return `<div class="sgroup"><div class="sgroup-head"><span class="sic" style="color:${sec.c}">${sec.ic}</span>${esc(sec.label)}<span class="scount">${rows.length}</span></div>
-      ${rows.map(h => `<div class="srow"><div class="grow" style="min-width:0"><div class="srow-t">${esc(h.label)}</div><div class="small muted ellipsis">${esc(h.d)}</div></div>${pinBtn(h, false)}<button class="btn" data-sgo="${h.id}">Go</button></div>`).join("")}</div>`;
+      ${rows.map(h => `<div class="srow"><div class="grow minw0"><div class="srow-t">${esc(h.label)}</div><div class="small muted ellipsis">${esc(h.d)}</div></div>${pinBtn(h, false)}<button class="btn" data-sgo="${h.id}">Go</button></div>`).join("")}</div>`;
   }).join("");
 }
 
@@ -1931,24 +1946,24 @@ const lean = (html, compact) => compact ? html.replace(/<div class="small muted"
 function singleControls(key, compact) {
   const s = S.settings;
   switch (key) {
-    case "paste_flow": return `<div class="stack" style="gap:8px">
+    case "paste_flow": return `<div class="stack g8">
           <label class="opt ${s.paste_flow === "now" ? "on" : ""}"><input type="radio" name="pf" data-setting="paste_flow" value="now" ${s.paste_flow === "now" ? "checked" : ""}><div><b>Download now</b><span>Starts right away with the options on the main screen. Best for videos you just want.</span></div></label>
           <label class="opt ${s.paste_flow === "review" ? "on" : ""}"><input type="radio" name="pf" data-setting="paste_flow" value="review" ${s.paste_flow === "review" ? "checked" : ""}><div><b>Review first</b><span>Shows the quality, format and playlist items before anything downloads. Best when you need to choose.</span></div></label>
           <label class="opt ${s.paste_flow === "hold" ? "on" : ""}"><input type="radio" name="pf" data-setting="paste_flow" value="hold" ${s.paste_flow === "hold" ? "checked" : ""}><div><b>Add to the queue and wait</b><span>Fetches the details, then waits. Set the format on the card and press Start.</span></div></label>
           <div class="small muted">Playlists always get an item list in Review first. In Download now they download everything, and you can skip items afterwards from the queue.</div></div>`;
     case "playlist_folders": return `<label class="check"><input type="checkbox" data-setting="playlist_folders" ${s.playlist_folders ? "checked" : ""}>Put each playlist in its own folder <span class="muted">(named after the playlist; items keep their numbers)</span></label>`;
-    case "playlist_workers": return `<label class="row small muted" style="gap:8px">Playlist items at once
+    case "playlist_workers": return `<label class="row small muted g8">Playlist items at once
           <select class="select" style="height:28px" data-setting="playlist_workers" aria-label="Playlist items at once">${[1, 2, 3, 4].map(n => `<option ${s.playlist_workers === n ? "selected" : ""}>${n}</option>`).join("")}</select>
           <span>Fewer is gentler on the site; 3 is a good balance.</span></label>`;
     case "subtitles": return subsControls(s);
     case "speed_limit": return lean(netSpeed(s), compact);
     case "proxy": return lean(netProxy(s), compact);
     case "name_template": return lean(netNames(s), compact);
-    case "clip_watch": return `<label class="check"><input type="checkbox" data-setting="clip_watch" ${s.clip_watch ? "checked" : ""}>Collect links as I copy them</label>${compact ? "" : `<div class="small muted" style="line-height:1.5">While Yanky is open, links you copy gather in a note above the queue so you can review and add them together. Nothing downloads on its own, and Yanky only looks at clipboard text that contains web links.</div>`}`;
+    case "clip_watch": return `<label class="check"><input type="checkbox" data-setting="clip_watch" ${s.clip_watch ? "checked" : ""}>Collect links as I copy them</label>${compact ? "" : `<div class="small muted lh15">While Yanky is open, links you copy gather in a note above the queue so you can review and add them together. Nothing downloads on its own, and Yanky only looks at clipboard text that contains web links.</div>`}`;
     case "archive": return archiveControls(s, compact);
     case "show_thumbs": return `<label class="check"><input type="checkbox" data-setting="show_thumbs" ${s.show_thumbs ? "checked" : ""}>Show pictures on queue and Library rows</label>${compact ? "" : `<div class="small muted">Turn off to save space. Compact rows never show pictures.</div>`}`;
-    case "legend": return `<div class="row wrap" style="gap:8px">${chip("vid", "Video", ICON.film)}${chip("aud", "Audio", ICON.music)}${chip("site", "Site")}${chip("q", "1080p")}${chip("sz", "48 MB")}${chip("bad", "Problem")}</div><div class="small muted" style="line-height:1.5">Blue is video and yellow is audio. Orange only ever means something went wrong. Purple is a merge in progress, and green is done.</div>`;
-    case "library_size": return `<div class="stack" style="gap:8px"><div class="seg" role="group" aria-label="Row size">${[["compact", "Compact"], ["default", "Default"], ["comfy", "Comfy"]].map(([k, l]) => `<button data-sizeset="${k}" class="${s.library_size === k ? "on" : ""}">${l}</button>`).join("")}</div>${compact ? "" : `<div class="small muted">Applies to the queue, the Library and long lists like playlist items.</div>`}</div>`;
+    case "legend": return `<div class="row wrap g8">${chip("vid", "Video", ICON.film)}${chip("aud", "Audio", ICON.music)}${chip("site", "Site")}${chip("q", "1080p")}${chip("sz", "48 MB")}${chip("bad", "Problem")}</div><div class="small muted lh15">Blue is video and yellow is audio. Orange only ever means something went wrong. Purple is a merge in progress, and green is done.</div>`;
+    case "library_size": return `<div class="stack g8"><div class="seg" role="group" aria-label="Row size">${[["compact", "Compact"], ["default", "Default"], ["comfy", "Comfy"]].map(([k, l]) => `<button data-sizeset="${k}" class="${s.library_size === k ? "on" : ""}">${l}</button>`).join("")}</div>${compact ? "" : `<div class="small muted">Applies to the queue, the Library and long lists like playlist items.</div>`}</div>`;
   }
   return "";
 }
@@ -1968,15 +1983,15 @@ function controls(key, compact) {
       if (parts.has("mode") || audio) h += `<div class="seg" role="group" aria-label="Download as">
           <button data-session-mode="video" class="${audio ? "" : "on"}">${ICON.film}Video</button>
           <button data-session-mode="audio" class="${audio ? "on" : ""}">${ICON.music}Audio</button></div>`;
-      if (!audio && parts.has("quality")) h += `<div class="row wrap" role="group" aria-label="Quality" style="gap:6px">
+      if (!audio && parts.has("quality")) h += `<div class="row wrap g6" role="group" aria-label="Quality">
           ${st.qualities.map(q => `<button class="pill ${ss.quality === q ? "on" : ""}" data-session-quality="${q}" ${locked ? "disabled" : ""}>${q}</button>`).join("")}
         </div>${note ? `<div class="small muted">${esc(note)}: per-item quality is ignored.</div>` : ""}`;
       if (audio && parts.has("audio_format")) {
         const conv = s.audio_format !== "original";
-        h += `<div class="stack" style="gap:6px"><div class="eyebrow">Format</div>
-          <div class="row wrap" role="group" aria-label="Audio format" style="gap:6px">
+        h += `<div class="stack g6"><div class="eyebrow">Format</div>
+          <div class="row wrap g6" role="group" aria-label="Audio format">
             ${st.audio_formats.map(([k, l]) => `<button class="pill ${s.audio_format === k ? "on" : ""}" data-audio-format="${k}">${l}</button>`).join("")}</div>
-          ${conv ? `<div class="eyebrow" style="margin-top:4px">Bitrate</div><div class="row wrap" role="group" aria-label="Audio bitrate" style="gap:6px">
+          ${conv ? `<div class="eyebrow" style="margin-top:4px">Bitrate</div><div class="row wrap g6" role="group" aria-label="Audio bitrate">
             ${st.audio_qualities.map(q => `<button class="pill ${s.audio_quality === q ? "on" : ""}" data-audio-quality="${q}">${q === "auto" ? "Auto" : q + "k"}</button>`).join("")}</div>` : ""}
           <div class="small muted">${conv ? "Converted from the site's audio, which is usually 128-160k: a higher bitrate can't add quality that isn't there." : "Saved exactly as the site served it: nothing is re-encoded, so nothing is lost."}</div></div>`;
       }
@@ -2000,7 +2015,7 @@ function controls(key, compact) {
       return `<label class="check"><input type="checkbox" data-setting="embed_thumbnail" ${s.embed_thumbnail ? "checked" : ""}>Embed thumbnail in audio downloads</label>`;
     case "cookies":
       if (compact) {
-        return `<div class="stack" style="gap:6px">${profileRows(true)}</div>
+        return `<div class="stack g6">${profileRows(true)}</div>
           <div class="row wrap">${(st.signin_sites || []).map(x => `<button class="btn" data-action="signin" data-target="${esc(x.key)}">Sign in to ${esc(x.label)}</button>`).join("")}
             <button class="btn" data-goto="cookies">More…</button></div>`;
       }
@@ -2045,7 +2060,7 @@ function renderQuick() {
   const pins = S.settings.pinned_categories;
   let html = `<div class="row" style="justify-content:space-between">
       <span class="eyebrow">Quick options</span>
-      <div style="position:relative"><a class="small" data-custom="toggle" role="button" tabindex="0" aria-expanded="${!!S.custom}" style="cursor:pointer;text-decoration:none">Customize</a>${S.custom ? customizePop() : ""}</div>
+      <div style="position:relative"><a class="small" data-custom="toggle" role="button" tabindex="0" aria-expanded="${!!S.custom}" style="text-decoration:none">Customize</a>${S.custom ? customizePop() : ""}</div>
     </div>`;
   const nd = S.settings.nudge;
   if (nd) html += `<div class="nudge"><span class="grow">You've changed ${esc(CATEGORY_LABELS[nd].toLowerCase())} settings a few times. Keep them here?</span>
@@ -2084,7 +2099,7 @@ function customizePop() {
     ${parts.map(([k, l]) => `<label class="check"><input type="checkbox" data-part="${k}" ${s.quick_parts.includes(k) ? "checked" : ""}>${l}</label>`).join("")}
     <div class="eyebrow" style="margin-top:4px">Pin a Settings section</div>
     ${secs.map(k => `<label class="check"><input type="checkbox" data-cpin="${k}" ${s.pinned_categories.includes(k) ? "checked" : ""}>${esc(CATEGORY_LABELS[k])}</label>`).join("")}
-    <a class="small" data-goto="downloads" role="button" tabindex="0" style="cursor:pointer">More in Settings</a></div>`;
+    <a class="small" data-goto="downloads" role="button" tabindex="0">More in Settings</a></div>`;
 }
 
 /* Shared handlers for any rendered control block */
@@ -2363,7 +2378,7 @@ function renderItems() {
   $("ov-tags").innerHTML = `<span class="tag">Playlist</span><span class="tag">${esc(tagLabel(job))}</span><span class="tag">${plTotal(job)} items</span>`;
   const c = job.counts || {done: 0, failed: 0, active: 0, pending: 0, paused: 0, skipped: 0};
   const wanted = plTotal(job) - c.skipped;
-  $("ov-sum").innerHTML = `<span style="color:var(--gold-hi)">${c.done} of ${wanted} saved</span>${c.active ? `<span>${c.active} downloading</span>` : ""}${c.failed ? `<span style="color:var(--bad-text)">${c.failed} failed</span>` : ""}${job.speed ? `<span>${esc(job.speed)}</span>` : ""}${job.eta ? `<span>ETA ${esc(job.eta)}</span>` : ""}${job.pool_note ? `<span style="color:var(--bad-text)">${esc(job.pool_note)}</span>` : ""}<div class="bar ${job.state === "paused" ? "idle" : ""}"><div style="width:${job.overall}%"></div></div>`;
+  $("ov-sum").innerHTML = `<span class="c-gold">${c.done} of ${wanted} saved</span>${c.active ? `<span>${c.active} downloading</span>` : ""}${c.failed ? `<span class="bad-text">${c.failed} failed</span>` : ""}${job.speed ? `<span>${esc(job.speed)}</span>` : ""}${job.eta ? `<span>ETA ${esc(job.eta)}</span>` : ""}${job.pool_note ? `<span class="bad-text">${esc(job.pool_note)}</span>` : ""}<div class="bar ${job.state === "paused" ? "idle" : ""}"><div style="width:${job.overall}%"></div></div>`;
   renderOvArch(d);
   const counts = {all: plTotal(job), downloading: c.active + c.paused, pending: c.pending, done: c.done, failed: c.failed, skipped: c.skipped};
   $("ov-pills").innerHTML = FILTERS.filter(([k]) => k !== "skipped" || counts.skipped).map(([k, l]) =>
@@ -2396,7 +2411,7 @@ function renderOvArch(d) {
   el.classList.remove("hidden");
   const html = b?.running
     ? `<span class="spin"></span><span class="grow">Checking archives: ${b.done} of ${b.total} · one at a time, with a short pause</span><button class="btn" data-ba="stop">Stop</button>`
-    : `<span class="grow">${n} private or deleted ${n === 1 ? "video" : "videos"}${b?.note ? ` · <span style="color:var(--bad-text)">${esc(b.note)}</span>` : ""}</span><button class="find" data-ba="start">${ICON.archive}Find archived copies (${n})</button>`;
+    : `<span class="grow">${n} private or deleted ${n === 1 ? "video" : "videos"}${b?.note ? ` · <span class="bad-text">${esc(b.note)}</span>` : ""}</span><button class="find" data-ba="start">${ICON.archive}Find archived copies (${n})</button>`;
   if (el._h !== html) { el.innerHTML = html; el._h = html; }
   el.onclick = async (e) => {
     const t = e.target.closest("[data-ba]"); if (!t) return;
@@ -2454,17 +2469,21 @@ function jobChips(j, size = "") {
   return (j.playlist ? chip("site", "Playlist") : "") + chip("vid", tagLabel(j), ICON.film) + sz;
 }
 const host = (u) => { try { return new URL(u).hostname.replace(/^www\./, ""); } catch { return ""; } };
+/* A queue card is: a title line of its own, then a row of chips on the left and the buttons on the right,
+   then (while running) the bar and its numbers. Titles wrap to two lines instead of sharing a row with buttons. */
 function jobCard(j) {
   const title = esc(j.title || j.url);
   const tag = `${jobChips(j)}${j.dup_note && !j.already_downloaded ? `<span class="tag have-tag" title="${esc(j.dup_note)}">${esc(j.dup_note)}</span>` : ""}`;
   const btn = (action, label, cls = "") => `<button class="btn ${cls}" data-job="${j.id}" data-act="${action}">${label}</button>`;
   const ibtn = (action, icon, label) => `<button class="btn icon-btn" data-job="${j.id}" data-act="${action}" aria-label="${label}" title="${label}">${icon}</button>`;
   const item = j.playlist_total ? `Item ${j.playlist_current}/${j.playlist_total}` : "";
+  const head = (icon = "", cls = "") => `<div class="jt ${cls}">${icon}<span class="job-title" title="${title}">${title}</span></div>`;
+  const row = (left, acts) => `<div class="jrow2"><div class="jchips">${left}</div><div class="jact">${acts}</div></div>`;
+  const sub = (html, style = "") => `<div class="jsub small ${style}">${html}</div>`;
 
   if (j.state === "downloading" && j.seg) {
     return `<article class="job active seg st-${j.seg.stage}">
-      <div class="row"><span class="job-title grow ellipsis" title="${title}">${title}</span>${tag}
-        ${ibtn("pause", ICON.pause, "Pause")}${ibtn("cancel", ICON.x, "Cancel")}</div>
+      ${head()}${row(tag, ibtn("pause", ICON.pause, "Pause") + ibtn("cancel", ICON.x, "Cancel"))}
       ${segBarHtml(j)}
       <div class="job-meta">${segMeta(j)}</div>
     </article>`;
@@ -2474,10 +2493,9 @@ function jobCard(j) {
     const indet = j.state === "resolving" || (j.percent === 0 && !j.size);
     const lead = j.state === "resolving" ? "Fetching info…" : j.status === "Processing" ? "Processing…" : j.parallel ? j.status : `${j.status} ${j.percent ? j.percent.toFixed(1) + "%" : ""}`;
     return `<article class="job active">
-      <div class="row"><span class="job-title grow ellipsis" title="${title}">${title}</span>${tag}
-        ${j.state === "downloading" ? ibtn("pause", ICON.pause, "Pause") : ""}${ibtn("cancel", ICON.x, "Cancel")}</div>
+      ${head()}${row(tag, (j.state === "downloading" ? ibtn("pause", ICON.pause, "Pause") : "") + ibtn("cancel", ICON.x, "Cancel"))}
       <div class="bar ${(indet && !plBar) || j.status === "Processing" && !plBar ? "indet" : ""}"><div style="width:${plBar ? j.overall : j.percent}%"></div></div>
-      <div class="job-meta"><span class="lead">${esc(lead)}</span>${plBar ? "" : item ? `<span>${item}</span>` : ""}${plBar ? `<span>${j.overall.toFixed(0)}% of playlist</span>` : ""}${j.pool_note ? `<span style="color:var(--bad-text)">${esc(j.pool_note)}</span>` : ""}${j.size ? `<span>of ${esc(j.size)}</span>` : ""}${j.speed ? `<span>${esc(j.speed)}</span>` : ""}${j.eta ? `<span>ETA ${esc(j.eta)}</span>` : ""}</div>
+      <div class="job-meta"><span class="lead">${esc(lead)}</span>${plBar ? "" : item ? `<span>${item}</span>` : ""}${plBar ? `<span>${j.overall.toFixed(0)}% of playlist</span>` : ""}${j.pool_note ? `<span class="bad-text">${esc(j.pool_note)}</span>` : ""}${j.size ? `<span>of ${esc(j.size)}</span>` : ""}${j.speed ? `<span>${esc(j.speed)}</span>` : ""}${j.eta ? `<span>ETA ${esc(j.eta)}</span>` : ""}</div>
       ${plBtn(j)}
     </article>`;
   }
@@ -2485,41 +2503,39 @@ function jobCard(j) {
     const editing = S.holdEdit === j.id, aud = !!j.audio_only;
     const detail = !j.hold_ready ? "Fetching details…" : [host(j.url), j.hold_est ? "about " + j.hold_est : "", aud ? "audio" : "video"].filter(Boolean).join(" · ");
     const edit = !editing ? "" : `<div class="hold-edit"><div class="seg" role="group" aria-label="Download as"><button data-job="${j.id}" data-act="hold:mode:video" class="${aud ? "" : "on"}">${ICON.film}Video</button><button data-job="${j.id}" data-act="hold:mode:audio" class="${aud ? "on" : ""}">${ICON.music}Audio</button></div>
-        <div class="row wrap" style="gap:6px">${aud ? S.state.audio_formats.map(([k, l]) => `<button class="pill ${j.audio_format === k ? "on" : ""}" data-job="${j.id}" data-act="hold:af:${k}">${l}</button>`).join("")
+        <div class="row wrap g6">${aud ? S.state.audio_formats.map(([k, l]) => `<button class="pill ${j.audio_format === k ? "on" : ""}" data-job="${j.id}" data-act="hold:af:${k}">${l}</button>`).join("")
           : S.state.qualities.map(q => `<button class="pill ${j.quality === q ? "on" : ""}" data-job="${j.id}" data-act="hold:q:${q}">${q}</button>`).join("")}</div></div>`;
-    return `<article class="job held"><div class="row">${ICON.clock}
-      <div class="grow" style="min-width:0"><div class="job-title ellipsis" title="${title}">${title}</div><div class="small muted">${esc(detail)}</div></div>
-      ${tag}<span class="tag hold-tag">On hold</span>${btn("start", "Start", "primary")}${btn("hold:edit", editing ? "Done" : "Change")}${ibtn("remove", ICON.x, "Remove from list")}</div>${edit}</article>`;
+    return `<article class="job held">${head(ICON.clock)}${sub(esc(detail), "muted")}
+      ${row(`${tag}<span class="tag hold-tag">On hold</span>`, btn("start", "Start", "primary") + btn("hold:edit", editing ? "Done" : "Change") + ibtn("remove", ICON.x, "Remove from list"))}${edit}</article>`;
   }
   if (j.state === "queued") {
-    return `<article class="job"><div class="row" style="color:var(--muted)">${ICON.clock}<span class="grow ellipsis" style="color:var(--text2)" title="${title}">${title}</span>${tag}<span class="small">Queued</span>${ibtn("cancel", ICON.x, "Cancel")}</div></article>`;
+    return `<article class="job queued">${head(ICON.clock, "dim")}${row(`${tag}<span class="small muted">Queued</span>`, ibtn("cancel", ICON.x, "Cancel"))}</article>`;
   }
   if (j.state === "paused") {
+    const at = j.playlist && j.overall ? j.overall : j.seg ? j.seg.overall : j.percent;
     return `<article class="job">
-      <div class="row"><span class="job-title grow ellipsis" title="${title}">${title}</span>${tag}${btn("resume", ICON.play + "Resume")}${ibtn("cancel", ICON.x, "Cancel")}</div>
-      ${j.playlist && j.overall ? `<div class="bar idle"><div style="width:${j.overall}%"></div></div>` : j.seg ? `<div class="bar idle"><div style="width:${j.seg.overall}%"></div></div>` : j.percent ? `<div class="bar idle"><div style="width:${j.percent}%"></div></div>` : ""}
-      <div class="job-meta"><span>Paused${j.playlist && j.overall ? " at " + j.overall.toFixed(0) + "% of playlist" : j.seg ? " at " + Math.round(j.seg.overall) + "%" : j.percent ? " at " + j.percent.toFixed(0) + "%" : ""}</span>${item ? `<span>${item}</span>` : ""}${j.size ? `<span>${esc(j.size)}</span>` : ""}</div>
+      ${head()}${row(tag, btn("resume", ICON.play + "Resume") + ibtn("cancel", ICON.x, "Cancel"))}
+      ${at ? `<div class="bar idle"><div style="width:${at}%"></div></div>` : ""}
+      <div class="job-meta"><span>Paused${at ? ` at ${Math.round(at)}%${j.playlist && j.overall ? " of playlist" : ""}` : ""}</span>${item ? `<span>${item}</span>` : ""}${j.size ? `<span>${esc(j.size)}</span>` : ""}</div>
       ${plBtn(j)}
     </article>`;
   }
   if (j.state === "done") {
-    const meta = j.already_downloaded ? `<span>${esc(["Already downloaded", j.dup_note].filter(Boolean).join(" · "))}</span>`
-      : `<span>Done</span>${jobChips(j, j.final_size)}`;
-    return `<article class="job"><div class="row">${ICON.ok}
-      <div class="grow" style="min-width:0"><div class="job-title ellipsis" title="${title}">${title}</div><div class="small muted row" style="gap:6px;flex-wrap:wrap">${meta}</div></div>
-      ${ibtn("copy_url", ICON.copy, "Copy link")}${btn("open", j.has_file ? "Show in folder" : "Open folder")}${ibtn("remove", ICON.x, "Remove from list")}</div>${plBtn(j)}</article>`;
+    const meta = j.already_downloaded ? `<span class="small muted">${esc(["Already downloaded", j.dup_note].filter(Boolean).join(" · "))}</span>`
+      : `<span class="small muted">Done</span>${jobChips(j, j.final_size)}`;
+    return `<article class="job">${head(ICON.ok, "ok")}${row(meta, ibtn("copy_url", ICON.copy, "Copy link") + btn("open", j.has_file ? "Show in folder" : "Open folder") + ibtn("remove", ICON.x, "Remove from list"))}${plBtn(j)}</article>`;
   }
   if (j.state === "error") {
-    return `<article class="job error"><div class="row">${ICON.err}
-      <div class="grow" style="min-width:0"><div class="job-title ellipsis" title="${title}">${title}</div>
-        <div class="small" style="color:var(--bad-text)">${esc(j.hint_text || j.status || "Error")}</div></div>
-      ${["Solver missing", "ffmpeg missing"].includes(j.status) ? btn("check", "Fix it…", "bad") : ""}
-      ${j.gone && archOn() ? btn("arch", ICON.archive + "Find archived copies", "find") : ""}${j.page ? btn("scan", "Scan this page", "find") : ""}${j.hint_cookies ? (j.signin_target?.target
+    const acts = (["Solver missing", "ffmpeg missing"].includes(j.status) ? btn("check", "Fix it…", "bad") : "")
+      + (j.gone && archOn() ? btn("arch", ICON.archive + "Find archived copies", "find") : "") + (j.page ? btn("scan", "Scan this page", "find") : "")
+      + (j.hint_cookies ? (j.signin_target?.target
           ? `<button class="btn bad" data-job="${j.id}" data-act="signin" data-target="${esc(j.signin_target.target)}">Sign in to ${esc(j.signin_target.label)}</button>`
-          : btn("cookies", "Cookies…", "bad")) : ""}${btn("retry", "Retry", "bad")}${ibtn("copy_url", ICON.copy, "Copy link")}${ibtn("remove", ICON.x, "Remove from list")}</div>${plBtn(j)}</article>`;
+          : btn("cookies", "Cookies…", "bad")) : "")
+      + btn("retry", "Retry", "bad") + ibtn("copy_url", ICON.copy, "Copy link") + ibtn("remove", ICON.x, "Remove from list");
+    return `<article class="job error">${head(ICON.err, "bad")}${sub(esc(j.hint_text || j.status || "Error"), "bad-text")}<div class="jrow2"><div class="jact">${acts}</div></div>${plBtn(j)}</article>`;
   }
   // cancelled
-  return `<article class="job"><div class="row" style="color:var(--muted)">${ICON.off}<span class="grow ellipsis" title="${title}">${title}</span><span class="small">Cancelled</span>${btn("retry", "Retry")}${ibtn("remove", ICON.x, "Remove from list")}</div></article>`;
+  return `<article class="job queued">${head(ICON.off, "dim")}${row(`<span class="small muted">Cancelled</span>`, btn("retry", "Retry") + ibtn("remove", ICON.x, "Remove from list"))}</article>`;
 }
 
 /* The picture on a queue row: what the info lookup found, or YouTube's own for a YouTube link */
@@ -2565,12 +2581,16 @@ function renderQueue() {
     let el = byId.get(id);
     if (!el) { el = document.createElement("div"); el.dataset.id = id; }
     // a split-progress card only redraws when something besides its live numbers changes; the numbers are patched in place
-    const th = queueThumb(j);
-    const key = th + (j.state === "downloading" && j.seg
-      ? jobCard({...j, speed: "", eta: "", percent: 0, seg: {...j.seg, stage: "video", v: 0, a: 0, wv: .94, overall: 0, merge_age: 0}}) : html);
+    // the picture is only rebuilt when it changes, so a running card's 300 ms redraw doesn't reload it
+    const thKey = `${j.thumb || ""}|${j.audio_only ? "a" : "v"}|${j.thumb ? "" : j.url}`;
     el.className = "qrow";
+    if (el.dataset.th !== thKey) { el.querySelector(":scope > .qth")?.remove(); el.insertAdjacentHTML("afterbegin", queueThumb(j)); el.dataset.th = thKey; }
+    const key = j.state === "downloading" && j.seg
+      ? jobCard({...j, speed: "", eta: "", percent: 0, seg: {...j.seg, stage: "video", v: 0, a: 0, wv: .94, overall: 0, merge_age: 0}}) : html;
     if (cardCache.get(id) !== key) {
-      el.innerHTML = th + html; cardCache.set(id, key);
+      const art = el.querySelector(":scope > .job");
+      if (art) art.outerHTML = html; else el.insertAdjacentHTML("beforeend", html);
+      cardCache.set(id, key);
     } else if (j.state === "downloading" && j.seg) patchSeg(el, j);
     const want = prev ? prev.nextSibling : q.firstChild;
     if (el !== want) q.insertBefore(el, want);
@@ -2624,7 +2644,7 @@ const narrowLayout = () => matchMedia("(max-width:760px)").matches;
 
 function logLine(e) {
   const ic = e.kind === "done" ? LI.ok : e.kind === "warn" ? LI.warn : e.kind === "error" ? LI.err : "";
-  const show = e.job && S.jobs.some(j => j.id === e.job) ? `<a class="lshow" data-show="${e.job}" role="button" tabindex="0">Show</a>` : "";
+  const show = e.job && (isProblem(e) || e.kind === "done") && S.jobs.some(j => j.id === e.job) ? `<a class="lshow" data-show="${e.job}" role="button" tabindex="0">Show</a>` : "";
   return `${e.ts ? `<span class="ts">${esc(e.ts)}</span>` : ""}<span class="lic k-${e.kind}">${ic}</span><span class="lt k-${e.kind}">${esc(e.job ? e.text.replace(/^#\d+ /, "") : e.text)}</span>${show}`;
 }
 function logNode(e) {
@@ -2742,7 +2762,7 @@ function renderModal() {
     inner += `<div class="backdrop" style="z-index:11"><div class="modal confirm" role="alertdialog" aria-label="${esc(S.confirm.title)}">
       <div class="modal-head"><span class="modal-title">${esc(S.confirm.title)}</span></div>
       <div class="pad" style="padding:16px 18px;color:var(--text2)">${esc(S.confirm.body)}</div>
-      <div class="modal-foot" style="justify-content:flex-end"><button class="btn big" id="cf-cancel">Cancel</button><button class="btn big primary" id="cf-ok">${esc(S.confirm.okLabel)}</button></div>
+      <div class="modal-foot jend"><button class="btn big" id="cf-cancel">Cancel</button><button class="btn big primary" id="cf-ok">${esc(S.confirm.okLabel)}</button></div>
     </div></div>`;
   }
   const wasEmpty = !root.firstElementChild;
@@ -2786,16 +2806,16 @@ function settingsModal() {
     case "about": {
       const u = s.update || {}, ub = S.updBusy;
       const status = ub === "check" ? `<span class="spin"></span>Looking…` : S.updMsg
-        ? esc(S.updMsg) : u.available ? `<b style="color:var(--gold-hi)">v${esc(u.latest)} is available</b>`
+        ? esc(S.updMsg) : u.available ? `<b class="c-gold">v${esc(u.latest)} is available</b>`
         : u.checked_at ? `You're up to date · checked ${esc(ago(u.checked_at))}` : "Not checked yet";
       const updCard = `<div class="section"><div class="section-head"><span class="section-title">Yanky updates</span></div>
-        <div class="row wrap" style="gap:10px"><span class="grow small muted" style="display:flex;gap:8px;align-items:center">${status}</span>
+        <div class="row wrap g10"><span class="grow small muted" style="display:flex;gap:8px;align-items:center">${status}</span>
           <button class="btn" data-action="upd-check" ${ub ? "disabled" : ""}>Check for updates</button>
           ${u.available && u.can_self_update ? `<button class="btn primary" data-action="upd-install" ${ub ? "disabled" : ""}>${ub === "install" ? `<span class="spin"></span>Updating…` : "Update now"}</button>` : ""}</div>
         ${u.available ? `<ul style="margin:6px 0 0;padding-left:18px;color:var(--text2);display:flex;flex-direction:column;gap:4px">${(u.notes || []).map(n => `<li>${esc(n)}</li>`).join("")}</ul>
           ${u.can_self_update ? `<div class="small muted">Yanky restarts after updating. Downloads in progress pause and carry on afterwards.</div>` : `<div class="small muted">This copy updates through its installer. Download the new one from the project's releases page.</div>`}` : ""}
         <label class="check"><input type="checkbox" data-setting="auto_update_check" ${s.auto_update_check ? "checked" : ""}>Look for updates once a day <span class="muted">(only looks, never installs by itself)</span></label>
-        ${u.backup && u.can_self_update ? `<div class="small muted">Before the last update this was v${esc(u.backup)}. <a data-action="upd-restore" role="button" tabindex="0" style="cursor:pointer">Go back to it</a></div>` : ""}</div>`;
+        ${u.backup && u.can_self_update ? `<div class="small muted">Before the last update this was v${esc(u.backup)}. <a data-action="upd-restore" role="button" tabindex="0">Go back to it</a></div>` : ""}</div>`;
       content = updCard + `<div class="section"><div class="row"><div class="logo big" aria-hidden="true"></div><div><div style="font-weight:700">Yanky v${esc(S.state.version)}</div><div class="small muted">yt-dlp with a queue and a face</div></div></div>
           <div class="row wrap small muted"><span class="selectable">Data folder: ${esc(S.state.app_dir)}</span><button class="btn" data-action="open-app-folder">Open</button></div>
           <div class="row wrap small muted"><span class="grow">Put Yanky on your desktop with its icon, instead of starting it from the .bat or .py.</span><button class="btn" data-action="create-shortcut">Create desktop shortcut</button></div>
@@ -2846,7 +2866,7 @@ function profileRows(compact) {
       ${needsSignin && target ? `<button class="btn primary" data-action="signin" data-target="${esc(target)}">Sign in again</button>` : ""}
       <button class="btn icon-btn" data-action="remove-profile" data-index="${i}" aria-label="Remove ${esc(p.name)}">${ICON.x}</button>`;
     return `<div class="profile">
-      <div class="grow" style="min-width:0"><div class="row" style="gap:8px"><span style="font-weight:600" class="ellipsis">${esc(p.name)}</span><span class="badge ${cls}">${p.refreshing ? `<span class="spin" style="width:10px;height:10px;border-width:2px"></span>` : ""}${esc(label)}</span></div>
+      <div class="grow minw0"><div class="row g8"><span class="ellipsis b600">${esc(p.name)}</span><span class="badge ${cls}">${p.refreshing ? `<span class="spin" style="width:10px;height:10px;border-width:2px"></span>` : ""}${esc(label)}</span></div>
         ${compact ? "" : `<div class="small muted ellipsis">${esc(p.domains)} · ${p.source === "signin" ? "signed in with Yanky" : "imported"}${p.captured_at ? " " + ago(p.captured_at) : ""}</div>`}</div>
       ${actions}</div>`;
   }).join("");
@@ -2857,7 +2877,7 @@ function cookiesFull() {
   const sites = S.state.signin_sites || [];
   const busy = S.signin && ["open", "saving"].includes(S.signin.status);
   let html = `<div class="signin-card">
-      <div style="font-weight:600">Sign in</div>
+      <div class="b600">Sign in</div>
       <div class="small muted">Log in once in a Yanky window. Yanky saves the cookies and encrypts them for you. No extension, no exporting, and your browser can stay open.</div>
       <div class="row wrap">
         ${sites.map(x => `<button class="btn big" data-action="signin" data-target="${esc(x.key)}" ${busy ? "disabled" : ""}>Sign in to ${esc(x.label)}</button>`).join("")}
@@ -2867,22 +2887,22 @@ function cookiesFull() {
         <div class="small muted">For other sites, log in, then press "I'm signed in" in the bar at the top of Yanky.</div>` : ""}
     </div>
 
-    <div class="row"><span style="font-weight:600" class="grow">Saved sign-ins</span>${s.cookie_profiles.length > 1 ? `<button class="btn" data-action="clear-profiles">Remove all</button>` : ""}</div>
+    <div class="row"><span class="grow b600">Saved sign-ins</span>${s.cookie_profiles.length > 1 ? `<button class="btn" data-action="clear-profiles">Remove all</button>` : ""}</div>
     <div class="small muted" style="margin-top:-4px">Used by themselves when a link's site matches (youtu.be counts as YouTube, twitter.com as X). If a download says you're signed out, Yanky refreshes a Yanky sign-in and retries once.</div>
-    <div class="stack" style="gap:6px">${profileRows(false)}</div>`;
+    <div class="stack g6">${profileRows(false)}</div>`;
 
   // --- import
-  html += `<div class="row" style="margin-top:6px"><span style="font-weight:600">Import a cookies.txt</span><span class="small muted">if you already have one</span></div>`;
+  html += `<div class="row" style="margin-top:6px"><span class="b600">Import a cookies.txt</span><span class="small muted">if you already have one</span></div>`;
   if (pv) {
-    html += `<div class="section" style="gap:8px">
+    html += `<div class="section g8">
       <div class="small" style="color:var(--text2)">${esc(pv.file || "Dropped file")}: ${pv.count} cookie${pv.count === 1 ? "" : "s"} for ${esc(pv.domains.slice(0, 3).join(", "))}${pv.domains.length > 3 ? "…" : ""}</div>
-      ${pv.warning ? `<div class="small" style="color:var(--gold-hi)">${esc(pv.warning)}</div>` : pv.auth ? `<div class="small" style="color:var(--good)">Looks signed in.</div>` : ""}
+      ${pv.warning ? `<div class="small c-gold">${esc(pv.warning)}</div>` : pv.auth ? `<div class="small" style="color:var(--good)">Looks signed in.</div>` : ""}
       <div class="field">
         <label for="pf-name" class="small muted">Name</label><input id="pf-name" class="input" value="${esc(pv.name)}">
         <label for="pf-domains" class="small muted">Used for</label><input id="pf-domains" class="input" value="${esc(pv.domains_text)}">
       </div>
       ${S.profileError ? `<div class="form-error">${esc(S.profileError)}</div>` : ""}
-      <div class="row" style="justify-content:flex-end"><button class="btn big" data-action="import-cancel">Cancel</button><button class="btn big primary" data-action="import-add">Encrypt and add</button></div>
+      <div class="row jend"><button class="btn big" data-action="import-cancel">Cancel</button><button class="btn big primary" data-action="import-add">Encrypt and add</button></div>
     </div>`;
   } else {
     html += `<div class="dropzone">Drop a cookies.txt anywhere on Yanky, or <button class="btn" data-action="browse-import">choose a file…</button>
@@ -2890,12 +2910,12 @@ function cookiesFull() {
   }
   if (S.lastImport) {
     html += `<div class="section" style="background:var(--gold-bg2);border-color:#6B5427;gap:6px;flex-direction:row;align-items:center">
-      <span class="grow small" style="color:var(--gold-hi)">Added ${esc(S.lastImport.name)}. The original ${esc(S.lastImport.path.split(/[\\/]/).pop())} still holds your login in plain text.</span>
+      <span class="grow small c-gold">Added ${esc(S.lastImport.name)}. The original ${esc(S.lastImport.path.split(/[\\/]/).pop())} still holds your login in plain text.</span>
       <button class="btn" data-action="delete-txt" data-path="${esc(S.lastImport.path)}">Delete it</button><button class="btn icon-btn" data-action="dismiss-last" aria-label="Keep it">${ICON.x}</button></div>`;
   }
   if (plain.length) {
     html += `<div class="section" style="background:var(--gold-bg2);border-color:#6B5427;gap:6px">
-      <div class="small" style="color:var(--gold-hi)">Unencrypted cookie files next to Yanky. Import each one, then delete it:</div>
+      <div class="small c-gold">Unencrypted cookie files next to Yanky. Import each one, then delete it:</div>
       ${plain.map(p => {
         const done = S.imported[p];
         return `<div class="row small"><span class="grow ellipsis selectable" style="color:var(--text2)">${esc(p.split(/[\\/]/).pop())}</span>
@@ -2925,7 +2945,7 @@ function renderSignin() {
   if (st.status === "open") {
     html = `<span class="spin"></span><div class="grow"><div><b>Sign in to ${esc(st.label)}</b> in the window that just opened.
         ${st.site ? "Yanky saves it by itself once you're in." : `Log in, then press "I'm signed in".`}</div>
-        ${st.message ? `<div class="small" style="color:var(--gold-hi)">${esc(st.message)}</div>` : ""}</div>
+        ${st.message ? `<div class="small c-gold">${esc(st.message)}</div>` : ""}</div>
       <button class="btn" id="si-done">I'm signed in</button><button class="btn" id="si-cancel">Cancel</button>`;
   } else if (st.status === "saving") {
     html = `<span class="spin"></span><span class="grow">Saving your ${esc(st.label)} sign-in…</span>`;
@@ -2988,12 +3008,12 @@ function subsControls(s) {
   const off = !s.subs_enabled;
   return `<label class="check"><input type="checkbox" data-setting="subs_enabled" ${s.subs_enabled ? "checked" : ""}><span>Save subtitles with videos <span class="muted">(uses the captions a video already has; nothing is generated)</span></span></label>
     <div class="row wrap small muted" style="gap:10px;padding-left:24px">
-      <label class="row" style="gap:6px">As
+      <label class="row g6">As
         <select class="select" style="height:28px" data-setting="subs_mode" aria-label="How to save subtitles" ${off ? "disabled" : ""}>
           <option value="embed" ${s.subs_mode === "embed" ? "selected" : ""}>Embedded in the video</option>
           <option value="file" ${s.subs_mode === "file" ? "selected" : ""}>Separate .srt file</option>
           <option value="both" ${s.subs_mode === "both" ? "selected" : ""}>Both</option></select></label>
-      <label class="row" style="gap:6px">Languages
+      <label class="row g6">Languages
         <input class="input" style="height:28px;width:110px" data-setting="subs_langs" value="${esc(s.subs_langs)}" aria-label="Subtitle languages" ${off ? "disabled" : ""} placeholder="en, ms"></label></div>
     <label class="check ${off ? "dim" : ""}" style="padding-left:24px"><input type="checkbox" data-setting="subs_auto" ${s.subs_auto ? "checked" : ""} ${off ? "disabled" : ""}><span>Also use auto-generated captions <span class="muted">(often rough, and can get rate-limited)</span></span></label>
     <label class="check"><input type="checkbox" data-setting="chapters_embed" ${s.chapters_embed ? "checked" : ""}><span>Embed chapter markers <span class="muted">(when the video has them)</span></span></label>
@@ -3047,7 +3067,7 @@ function welcomeModal() {
     body = !r ? `<div class="row"><span class="spin"></span>Checking…</div>` : `<div class="welcome-steps" style="padding:0">${req.map(i => `<span class="step ${i.level === "error" ? "bad" : "good"}">${i.level === "error" ? ICON.bad : ICON.ok}${esc(i.name)}</span>`).join("")}</div>
       <div class="small muted">${missing.length ? `${missing.length} of ${req.length} required pieces missing. Yanky can fetch them for you.` : "Everything required is ready."}</div>
       ${missing.length ? `<div class="row"><button class="btn big primary" data-wel="setup" ${W.busy ? "disabled" : ""}>${W.busy ? `<span class="spin"></span>Setting up…` : "Set up everything"}</button></div>` : ""}
-      <a role="button" tabindex="0" data-wel="details" class="small" style="cursor:pointer">${W.details ? "Hide details" : "Show details"}</a>
+      <a role="button" tabindex="0" data-wel="details" class="small">${W.details ? "Hide details" : "Show details"}</a>
       ${W.details && r ? r.items.filter(i => !i.dismissed).map(i => `<div class="req-row ${i.level === "error" || i.level === "warn" ? i.level : ""}">${{ok: ICON.ok, error: ICON.bad, warn: ICON.warn, off: ICON.off}[i.level]}<span class="req-name">${esc(i.name)}</span><span class="req-detail selectable">${esc(i.detail)}</span></div>`).join("") : ""}`;
     primary = missing.length ? "Continue anyway" : "Next";
   } else if (W.step === 2) {
@@ -3066,7 +3086,7 @@ function welcomeModal() {
   return `<div class="backdrop"><div class="modal wel" role="dialog" aria-label="Welcome">
     <div class="modal-head" style="flex-direction:column;align-items:flex-start;gap:2px;padding:18px 24px 12px"><span class="modal-title" style="font-size:17px">${title}</span><span class="small muted">${sub}</span></div>
     <div class="wel-body">${body}</div>
-    <div class="modal-foot" style="padding:12px 24px">${dots}<a role="button" tabindex="0" data-wel="skip" class="small muted" style="cursor:pointer;margin-left:14px;text-decoration:underline">Skip setup</a><div class="grow"></div>
+    <div class="modal-foot" style="padding:12px 24px">${dots}<a role="button" tabindex="0" data-wel="skip" class="small muted" style="margin-left:14px;text-decoration:underline">Skip setup</a><div class="grow"></div>
       ${W.step > 1 ? `<button class="btn big" data-wel="back">Back</button>` : ""}<button class="btn big primary" data-wel="next" ${W.step === 2 && !W.style ? "disabled" : ""}>${primary}</button></div>
   </div></div>`;
 }

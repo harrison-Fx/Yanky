@@ -28,7 +28,7 @@ function renderModal() {
     inner += `<div class="backdrop" style="z-index:11"><div class="modal confirm" role="alertdialog" aria-label="${esc(S.confirm.title)}">
       <div class="modal-head"><span class="modal-title">${esc(S.confirm.title)}</span></div>
       <div class="pad" style="padding:16px 18px;color:var(--text2)">${esc(S.confirm.body)}</div>
-      <div class="modal-foot" style="justify-content:flex-end"><button class="btn big" id="cf-cancel">Cancel</button><button class="btn big primary" id="cf-ok">${esc(S.confirm.okLabel)}</button></div>
+      <div class="modal-foot jend"><button class="btn big" id="cf-cancel">Cancel</button><button class="btn big primary" id="cf-ok">${esc(S.confirm.okLabel)}</button></div>
     </div></div>`;
   }
   const wasEmpty = !root.firstElementChild;

@@ -12,9 +12,9 @@ function netSpeed(s) {
   const custom = NET.custom || !preset;
   const mb = kb >= 1024 && kb % 1024 === 0, num = kb ? (mb ? kb / 1024 : kb) : "";
   const pm = s.proxy_mode;
-  return `<div class="stack" style="gap:10px"><div class="row wrap" style="gap:6px" role="group" aria-label="Speed limit">${SPEEDS.map(([v, l]) => `<button class="pill ${!custom && kb === v ? "on" : ""}" data-speed="${v}">${l}</button>`).join("")}<button class="pill ${custom ? "on" : ""}" data-speed="custom">Custom</button></div>
-      ${custom ? `<div class="row" style="gap:8px"><input id="speed-n" class="input" style="width:90px" inputmode="numeric" value="${num}" aria-label="Speed" autocomplete="off"><select id="speed-u" class="select" aria-label="Unit"><option value="1" ${mb ? "" : "selected"}>KB/s</option><option value="1024" ${mb ? "selected" : ""}>MB/s</option></select></div>` : ""}
-      <div class="small muted" style="line-height:1.5">Caps each download so Yanky doesn't use your whole connection. When a playlist runs several at once, the limit is shared between them.</div></div>`;
+  return `<div class="stack g10"><div class="row wrap g6" role="group" aria-label="Speed limit">${SPEEDS.map(([v, l]) => `<button class="pill ${!custom && kb === v ? "on" : ""}" data-speed="${v}">${l}</button>`).join("")}<button class="pill ${custom ? "on" : ""}" data-speed="custom">Custom</button></div>
+      ${custom ? `<div class="row g8"><input id="speed-n" class="input" style="width:90px" inputmode="numeric" value="${num}" aria-label="Speed" autocomplete="off"><select id="speed-u" class="select" aria-label="Unit"><option value="1" ${mb ? "" : "selected"}>KB/s</option><option value="1024" ${mb ? "selected" : ""}>MB/s</option></select></div>` : ""}
+      <div class="small muted lh15">Caps each download so Yanky doesn't use your whole connection. When a playlist runs several at once, the limit is shared between them.</div></div>`;
 }
 
 function netProxy(s) {
@@ -22,10 +22,10 @@ function netProxy(s) {
   const custom = NET.custom || !preset;
   const mb = kb >= 1024 && kb % 1024 === 0, num = kb ? (mb ? kb / 1024 : kb) : "";
   const pm = s.proxy_mode;
-  return `<div class="stack" style="gap:10px"><div class="row wrap" style="gap:6px" role="group" aria-label="Proxy">${[["system", "Use my system's"], ["none", "None"], ["custom", "Custom"]].map(([k, l]) => `<button class="pill ${pm === k ? "on" : ""}" data-proxymode="${k}">${l}</button>`).join("")}</div>
-      ${pm === "custom" ? `<div class="row" style="gap:8px"><input id="proxy-url" class="input grow" placeholder="http://host:8080 or socks5://host:1080" value="${esc(s.proxy_url)}" aria-label="Proxy address" autocomplete="off" spellcheck="false"></div>` : ""}
-      <div class="row" style="gap:10px"><button class="btn" data-action="proxy-test" ${NET.test === "…" ? "disabled" : ""}>Test</button><span class="small" id="proxy-result" style="${NET.test.startsWith("✓") ? "color:var(--good)" : NET.test === "…" ? "" : "color:var(--bad-text)"}">${esc(NET.test === "…" ? "Testing…" : NET.test)}</span></div>
-      <div class="small muted" style="line-height:1.5">Used for downloads and for looking links up. "Use my system's" is how Yanky has always worked. If the proxy needs a login, put it in the address, like http://user:pass@host:8080. It's kept on this PC only.</div></div>`;
+  return `<div class="stack g10"><div class="row wrap g6" role="group" aria-label="Proxy">${[["system", "Use my system's"], ["none", "None"], ["custom", "Custom"]].map(([k, l]) => `<button class="pill ${pm === k ? "on" : ""}" data-proxymode="${k}">${l}</button>`).join("")}</div>
+      ${pm === "custom" ? `<div class="row g8"><input id="proxy-url" class="input grow" placeholder="http://host:8080 or socks5://host:1080" value="${esc(s.proxy_url)}" aria-label="Proxy address" autocomplete="off" spellcheck="false"></div>` : ""}
+      <div class="row g10"><button class="btn" data-action="proxy-test" ${NET.test === "…" ? "disabled" : ""}>Test</button><span class="small" id="proxy-result" style="${NET.test.startsWith("✓") ? "color:var(--good)" : NET.test === "…" ? "" : "color:var(--bad-text)"}">${esc(NET.test === "…" ? "Testing…" : NET.test)}</span></div>
+      <div class="small muted lh15">Used for downloads and for looking links up. "Use my system's" is how Yanky has always worked. If the proxy needs a login, put it in the address, like http://user:pass@host:8080. It's kept on this PC only.</div></div>`;
 }
 
 function netNames(s) {
@@ -33,16 +33,10 @@ function netNames(s) {
   const custom = NET.custom || !preset;
   const mb = kb >= 1024 && kb % 1024 === 0, num = kb ? (mb ? kb / 1024 : kb) : "";
   const pm = s.proxy_mode;
-  return `<div class="stack" style="gap:10px"><input id="name-tpl" class="input" style="font-family:var(--mono);font-size:12.5px" value="${esc(s.name_template)}" aria-label="File name pattern" autocomplete="off" spellcheck="false">
-      <div class="row wrap" style="gap:6px"><span class="small muted" style="margin-right:2px">Insert</span>${NAME_PARTS.map(([l, t]) => `<button class="pill" style="height:24px;font-size:11.5px" data-namepart="${esc(t)}">+ ${l}</button>`).join("")}</div>
+  return `<div class="stack g10"><input id="name-tpl" class="input" style="font-family:var(--mono);font-size:12.5px" value="${esc(s.name_template)}" aria-label="File name pattern" autocomplete="off" spellcheck="false">
+      <div class="row wrap g6"><span class="small muted" style="margin-right:2px">Insert</span>${NAME_PARTS.map(([l, t]) => `<button class="pill" style="height:24px;font-size:11.5px" data-namepart="${esc(t)}">+ ${l}</button>`).join("")}</div>
       <div class="have-box other" style="gap:2px"><span class="small muted">Looks like</span><span id="name-prev" style="font-family:var(--mono);font-size:12.5px;color:var(--text)">${esc(nameSample(s.name_template))}</span></div>
-      <div class="small muted" style="line-height:1.5">Applies to single videos. Playlist files keep their number in front, and folders aren't affected. Characters Windows can't use are removed. <a data-action="name-reset" role="button" tabindex="0" style="cursor:pointer">Reset to default</a></div></div>`;
-}
-
-function netSettings(s) {
-  return `<div class="section"><div class="section-head"><span class="section-title">Speed limit</span></div>${netSpeed(s)}</div>
-    <div class="section"><div class="section-head"><span class="section-title">Proxy</span></div>${netProxy(s)}</div>
-    <div class="section"><div class="section-head"><span class="section-title">File names</span></div>${netNames(s)}</div>`;
+      <div class="small muted lh15">Applies to single videos. Playlist files keep their number in front, and folders aren't affected. Characters Windows can't use are removed. <a data-action="name-reset" role="button" tabindex="0">Reset to default</a></div></div>`;
 }
 
 function bindNetwork(root) {

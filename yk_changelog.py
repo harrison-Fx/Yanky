@@ -4,6 +4,15 @@
 
 CHANGELOG: list[dict] = [
     {
+        "version": "1.14.1",
+        "date": "2026-12-06",
+        "notes": [
+            "Queue cards give the title its own line (up to two lines), with the chips and buttons on a row below, so long titles are no longer cut off by the buttons",
+            "The log's Show link now appears only on done, warning and failed lines",
+            "Tidied the page's styles and code (shared colour values, fewer inline styles, a picture on a running card is no longer reloaded on every refresh)",
+        ],
+    },
+    {
         "version": "1.14.0",
         "date": "2026-12-06",
         "notes": [

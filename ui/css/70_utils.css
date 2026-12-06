@@ -1,0 +1,10 @@
+/* Small shared helpers (these replace repeated inline styles) */
+.g6{gap:6px}.g8{gap:8px}.g10{gap:10px}
+.jend{justify-content:flex-end}
+.h15{font-size:15px;font-weight:600}
+.b600{font-weight:600}
+.c-gold{color:var(--gold-hi)}.c-text{color:var(--text)}
+.lh15{line-height:1.5}
+.note{color:var(--text2);font-size:12.5px;line-height:1.55}
+.minw0{min-width:0}
+a[role=button]{cursor:pointer}

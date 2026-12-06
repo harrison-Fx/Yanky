@@ -8,16 +8,16 @@ function settingsModal() {
     case "about": {
       const u = s.update || {}, ub = S.updBusy;
       const status = ub === "check" ? `<span class="spin"></span>Looking…` : S.updMsg
-        ? esc(S.updMsg) : u.available ? `<b style="color:var(--gold-hi)">v${esc(u.latest)} is available</b>`
+        ? esc(S.updMsg) : u.available ? `<b class="c-gold">v${esc(u.latest)} is available</b>`
         : u.checked_at ? `You're up to date · checked ${esc(ago(u.checked_at))}` : "Not checked yet";
       const updCard = `<div class="section"><div class="section-head"><span class="section-title">Yanky updates</span></div>
-        <div class="row wrap" style="gap:10px"><span class="grow small muted" style="display:flex;gap:8px;align-items:center">${status}</span>
+        <div class="row wrap g10"><span class="grow small muted" style="display:flex;gap:8px;align-items:center">${status}</span>
           <button class="btn" data-action="upd-check" ${ub ? "disabled" : ""}>Check for updates</button>
           ${u.available && u.can_self_update ? `<button class="btn primary" data-action="upd-install" ${ub ? "disabled" : ""}>${ub === "install" ? `<span class="spin"></span>Updating…` : "Update now"}</button>` : ""}</div>
         ${u.available ? `<ul style="margin:6px 0 0;padding-left:18px;color:var(--text2);display:flex;flex-direction:column;gap:4px">${(u.notes || []).map(n => `<li>${esc(n)}</li>`).join("")}</ul>
           ${u.can_self_update ? `<div class="small muted">Yanky restarts after updating. Downloads in progress pause and carry on afterwards.</div>` : `<div class="small muted">This copy updates through its installer. Download the new one from the project's releases page.</div>`}` : ""}
         <label class="check"><input type="checkbox" data-setting="auto_update_check" ${s.auto_update_check ? "checked" : ""}>Look for updates once a day <span class="muted">(only looks, never installs by itself)</span></label>
-        ${u.backup && u.can_self_update ? `<div class="small muted">Before the last update this was v${esc(u.backup)}. <a data-action="upd-restore" role="button" tabindex="0" style="cursor:pointer">Go back to it</a></div>` : ""}</div>`;
+        ${u.backup && u.can_self_update ? `<div class="small muted">Before the last update this was v${esc(u.backup)}. <a data-action="upd-restore" role="button" tabindex="0">Go back to it</a></div>` : ""}</div>`;
       content = updCard + `<div class="section"><div class="row"><div class="logo big" aria-hidden="true"></div><div><div style="font-weight:700">Yanky v${esc(S.state.version)}</div><div class="small muted">yt-dlp with a queue and a face</div></div></div>
           <div class="row wrap small muted"><span class="selectable">Data folder: ${esc(S.state.app_dir)}</span><button class="btn" data-action="open-app-folder">Open</button></div>
           <div class="row wrap small muted"><span class="grow">Put Yanky on your desktop with its icon, instead of starting it from the .bat or .py.</span><button class="btn" data-action="create-shortcut">Create desktop shortcut</button></div>
@@ -68,7 +68,7 @@ function profileRows(compact) {
       ${needsSignin && target ? `<button class="btn primary" data-action="signin" data-target="${esc(target)}">Sign in again</button>` : ""}
       <button class="btn icon-btn" data-action="remove-profile" data-index="${i}" aria-label="Remove ${esc(p.name)}">${ICON.x}</button>`;
     return `<div class="profile">
-      <div class="grow" style="min-width:0"><div class="row" style="gap:8px"><span style="font-weight:600" class="ellipsis">${esc(p.name)}</span><span class="badge ${cls}">${p.refreshing ? `<span class="spin" style="width:10px;height:10px;border-width:2px"></span>` : ""}${esc(label)}</span></div>
+      <div class="grow minw0"><div class="row g8"><span class="ellipsis b600">${esc(p.name)}</span><span class="badge ${cls}">${p.refreshing ? `<span class="spin" style="width:10px;height:10px;border-width:2px"></span>` : ""}${esc(label)}</span></div>
         ${compact ? "" : `<div class="small muted ellipsis">${esc(p.domains)} · ${p.source === "signin" ? "signed in with Yanky" : "imported"}${p.captured_at ? " " + ago(p.captured_at) : ""}</div>`}</div>
       ${actions}</div>`;
   }).join("");
@@ -79,7 +79,7 @@ function cookiesFull() {
   const sites = S.state.signin_sites || [];
   const busy = S.signin && ["open", "saving"].includes(S.signin.status);
   let html = `<div class="signin-card">
-      <div style="font-weight:600">Sign in</div>
+      <div class="b600">Sign in</div>
       <div class="small muted">Log in once in a Yanky window. Yanky saves the cookies and encrypts them for you. No extension, no exporting, and your browser can stay open.</div>
       <div class="row wrap">
         ${sites.map(x => `<button class="btn big" data-action="signin" data-target="${esc(x.key)}" ${busy ? "disabled" : ""}>Sign in to ${esc(x.label)}</button>`).join("")}
@@ -89,22 +89,22 @@ function cookiesFull() {
         <div class="small muted">For other sites, log in, then press "I'm signed in" in the bar at the top of Yanky.</div>` : ""}
     </div>
 
-    <div class="row"><span style="font-weight:600" class="grow">Saved sign-ins</span>${s.cookie_profiles.length > 1 ? `<button class="btn" data-action="clear-profiles">Remove all</button>` : ""}</div>
+    <div class="row"><span class="grow b600">Saved sign-ins</span>${s.cookie_profiles.length > 1 ? `<button class="btn" data-action="clear-profiles">Remove all</button>` : ""}</div>
     <div class="small muted" style="margin-top:-4px">Used by themselves when a link's site matches (youtu.be counts as YouTube, twitter.com as X). If a download says you're signed out, Yanky refreshes a Yanky sign-in and retries once.</div>
-    <div class="stack" style="gap:6px">${profileRows(false)}</div>`;
+    <div class="stack g6">${profileRows(false)}</div>`;
 
   // --- import
-  html += `<div class="row" style="margin-top:6px"><span style="font-weight:600">Import a cookies.txt</span><span class="small muted">if you already have one</span></div>`;
+  html += `<div class="row" style="margin-top:6px"><span class="b600">Import a cookies.txt</span><span class="small muted">if you already have one</span></div>`;
   if (pv) {
-    html += `<div class="section" style="gap:8px">
+    html += `<div class="section g8">
       <div class="small" style="color:var(--text2)">${esc(pv.file || "Dropped file")}: ${pv.count} cookie${pv.count === 1 ? "" : "s"} for ${esc(pv.domains.slice(0, 3).join(", "))}${pv.domains.length > 3 ? "…" : ""}</div>
-      ${pv.warning ? `<div class="small" style="color:var(--gold-hi)">${esc(pv.warning)}</div>` : pv.auth ? `<div class="small" style="color:var(--good)">Looks signed in.</div>` : ""}
+      ${pv.warning ? `<div class="small c-gold">${esc(pv.warning)}</div>` : pv.auth ? `<div class="small" style="color:var(--good)">Looks signed in.</div>` : ""}
       <div class="field">
         <label for="pf-name" class="small muted">Name</label><input id="pf-name" class="input" value="${esc(pv.name)}">
         <label for="pf-domains" class="small muted">Used for</label><input id="pf-domains" class="input" value="${esc(pv.domains_text)}">
       </div>
       ${S.profileError ? `<div class="form-error">${esc(S.profileError)}</div>` : ""}
-      <div class="row" style="justify-content:flex-end"><button class="btn big" data-action="import-cancel">Cancel</button><button class="btn big primary" data-action="import-add">Encrypt and add</button></div>
+      <div class="row jend"><button class="btn big" data-action="import-cancel">Cancel</button><button class="btn big primary" data-action="import-add">Encrypt and add</button></div>
     </div>`;
   } else {
     html += `<div class="dropzone">Drop a cookies.txt anywhere on Yanky, or <button class="btn" data-action="browse-import">choose a file…</button>
@@ -112,12 +112,12 @@ function cookiesFull() {
   }
   if (S.lastImport) {
     html += `<div class="section" style="background:var(--gold-bg2);border-color:#6B5427;gap:6px;flex-direction:row;align-items:center">
-      <span class="grow small" style="color:var(--gold-hi)">Added ${esc(S.lastImport.name)}. The original ${esc(S.lastImport.path.split(/[\\/]/).pop())} still holds your login in plain text.</span>
+      <span class="grow small c-gold">Added ${esc(S.lastImport.name)}. The original ${esc(S.lastImport.path.split(/[\\/]/).pop())} still holds your login in plain text.</span>
       <button class="btn" data-action="delete-txt" data-path="${esc(S.lastImport.path)}">Delete it</button><button class="btn icon-btn" data-action="dismiss-last" aria-label="Keep it">${ICON.x}</button></div>`;
   }
   if (plain.length) {
     html += `<div class="section" style="background:var(--gold-bg2);border-color:#6B5427;gap:6px">
-      <div class="small" style="color:var(--gold-hi)">Unencrypted cookie files next to Yanky. Import each one, then delete it:</div>
+      <div class="small c-gold">Unencrypted cookie files next to Yanky. Import each one, then delete it:</div>
       ${plain.map(p => {
         const done = S.imported[p];
         return `<div class="row small"><span class="grow ellipsis selectable" style="color:var(--text2)">${esc(p.split(/[\\/]/).pop())}</span>

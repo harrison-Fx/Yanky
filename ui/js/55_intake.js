@@ -74,29 +74,29 @@ function renderIntake() {
       (hidden ? `<div class="in-more"><a data-in="more" data-g="${esc(g.name)}" role="button" tabindex="0">Show ${hidden} more</a></div>` : "");
   }).join("") || `<div class="in-empty small muted">No links match "${esc(IN.filter)}".</div>`;
   let opts = `<div class="seg" role="group" aria-label="Download as" style="align-self:flex-start"><button data-inmode="video" class="${audio ? "" : "on"}">${ICON.film}Video</button><button data-inmode="audio" class="${audio ? "on" : ""}">${ICON.music}Audio</button></div>`;
-  if (!audio) opts += `<div class="row wrap" style="gap:6px" role="group" aria-label="Quality">${st.qualities.map(x => `<button class="pill ${IN.quality === x ? "on" : ""}" data-inq="${x}" ${locked ? "disabled" : ""}>${x}</button>`).join("")}</div>` +
+  if (!audio) opts += `<div class="row wrap g6" role="group" aria-label="Quality">${st.qualities.map(x => `<button class="pill ${IN.quality === x ? "on" : ""}" data-inq="${x}" ${locked ? "disabled" : ""}>${x}</button>`).join("")}</div>` +
     (locked ? `<div class="small muted">Override: ${s.always_max ? "always max" : "always " + esc(s.preferred_quality)} (Settings → Quality override).</div>` : "");
   else {
-    opts += `<div class="row wrap" style="gap:6px">${st.audio_formats.map(([k, l]) => `<button class="pill ${IN.aformat === k ? "on" : ""}" data-inaf="${k}">${l}</button>`).join("")}</div>`;
-    if (IN.aformat !== "original") opts += `<div class="row wrap" style="gap:6px">${st.audio_qualities.map(x => `<button class="pill ${IN.aquality === x ? "on" : ""}" data-inaq="${x}">${x === "auto" ? "Auto" : x + "k"}</button>`).join("")}</div>`;
+    opts += `<div class="row wrap g6">${st.audio_formats.map(([k, l]) => `<button class="pill ${IN.aformat === k ? "on" : ""}" data-inaf="${k}">${l}</button>`).join("")}</div>`;
+    if (IN.aformat !== "original") opts += `<div class="row wrap g6">${st.audio_qualities.map(x => `<button class="pill ${IN.aquality === x ? "on" : ""}" data-inaq="${x}">${x === "auto" ? "Auto" : x + "k"}</button>`).join("")}</div>`;
     opts += `<label class="check"><input type="checkbox" id="in-thumb" ${IN.thumb ? "checked" : ""}>Embed thumbnail</label>`;
   }
   const wasEmpty = !root.firstElementChild;
   root.innerHTML = `<div class="backdrop"><div class="modal rv wide in-modal" role="dialog" aria-label="Add links">
-    <div class="modal-head"><div class="grow"><div style="font-size:15px;font-weight:600">Add ${total} ${total === 1 ? "link" : "links"}</div><div class="small muted">From ${esc(IN.src)} · nothing has started${IN.truncated ? " · only the first 500 are shown" : ""}</div></div>
+    <div class="modal-head"><div class="grow"><div class="h15">Add ${total} ${total === 1 ? "link" : "links"}</div><div class="small muted">From ${esc(IN.src)} · nothing has started${IN.truncated ? " · only the first 500 are shown" : ""}</div></div>
       <button class="btn icon-btn" data-in="close" aria-label="Close">${ICON.x}</button></div>
     <div class="rv-body">
-      <div class="row small wrap" style="gap:8px"><span style="color:var(--gold-hi);font-weight:600">${n} of ${total} selected</span>
+      <div class="row small wrap g8"><span style="color:var(--gold-hi);font-weight:600">${n} of ${total} selected</span>
         <input id="in-q" class="input" style="height:28px;width:150px;font-size:12px" placeholder="Filter…" value="${esc(IN.filter)}" autocomplete="off" spellcheck="false">
         <div class="grow"></div>
         ${dups ? `<button class="pill" data-in="nodup">Remove duplicates (${dups})</button>` : ""}${haves ? `<button class="pill" data-in="nohave">Skip already downloaded (${haves})</button>` : ""}
-        <a data-in="all" role="button" tabindex="0" style="cursor:pointer">All</a><a data-in="none" role="button" tabindex="0" style="cursor:pointer">None</a></div>
+        <a data-in="all" role="button" tabindex="0">All</a><a data-in="none" role="button" tabindex="0">None</a></div>
       <div class="rv-list in-list">${list}</div>
-      <div class="stack in-preset" style="gap:10px"><div class="small muted">Same for all ${n}</div>${opts}
+      <div class="stack in-preset g10"><div class="small muted">Same for all ${n}</div>${opts}
         ${pls ? `<div class="small muted">${pls} ${pls === 1 ? "playlist downloads" : "playlists download"} whole.</div>` : ""}
-        <div class="row wrap" style="gap:10px"><label class="check"><input type="checkbox" id="in-folder" ${IN.folder ? "checked" : ""}>Put these in one folder</label>
+        <div class="row wrap g10"><label class="check"><input type="checkbox" id="in-folder" ${IN.folder ? "checked" : ""}>Put these in one folder</label>
           <input id="in-fname" class="input" style="height:28px;width:200px;font-size:12px" value="${esc(IN.fname)}" ${IN.folder ? "" : "disabled"} aria-label="Folder name" autocomplete="off" spellcheck="false"></div>
-        <div class="row small muted" style="gap:8px">${ICON.folder}<span class="grow ellipsis">${esc(s.download_dir)}${IN.folder && IN.fname.trim() ? "\\" + esc(IN.fname.trim()) : ""}</span></div></div>
+        <div class="row small muted g8">${ICON.folder}<span class="grow ellipsis">${esc(s.download_dir)}${IN.folder && IN.fname.trim() ? "\\" + esc(IN.fname.trim()) : ""}</span></div></div>
     </div>
     <div class="modal-foot"><label class="check small"><input type="checkbox" id="in-start" ${IN.start ? "checked" : ""}>Start downloading right away</label><div class="grow"></div>
       <button class="btn big" data-in="close">Cancel</button><button class="btn big primary" data-in="add" ${n && !IN.busy ? "" : "disabled"}>Add ${n} ${n === 1 ? "link" : "links"}</button></div>

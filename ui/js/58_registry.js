@@ -26,7 +26,7 @@ function archiveControls(s, compact) {
     ${compact ? "" : `<div class="small muted">Adds a button to videos that failed because they're gone. It only searches when you press it, and never downloads from an archive.</div>
     <label class="check"><input type="checkbox" data-setting="archive_ask" ${s.archive_ask ? "checked" : ""} ${off}>Explain what is sent before the first lookup of each session</label>
     <label class="check"><input type="checkbox" data-setting="archive_remember" ${s.archive_remember ? "checked" : ""} ${off}>Remember results between sessions <span class="muted">(found: 30 days, nothing found: 1 day)</span></label>
-    <div class="row small muted" style="gap:10px"><span class="grow">Saved lookups are only video IDs and what the archives reported.</span><button class="btn" data-action="arch-clear">Clear saved lookups</button></div>`}`;
+    <div class="row small muted g10"><span class="grow">Saved lookups are only video IDs and what the archives reported.</span><button class="btn" data-action="arch-clear">Clear saved lookups</button></div>`}`;
 }
 
 function outdirBody() {
@@ -88,7 +88,7 @@ function resultsHtml(hits) {
     const rows = hits.filter(h => h.sec === sec.key);
     if (!rows.length) return "";
     return `<div class="sgroup"><div class="sgroup-head"><span class="sic" style="color:${sec.c}">${sec.ic}</span>${esc(sec.label)}<span class="scount">${rows.length}</span></div>
-      ${rows.map(h => `<div class="srow"><div class="grow" style="min-width:0"><div class="srow-t">${esc(h.label)}</div><div class="small muted ellipsis">${esc(h.d)}</div></div>${pinBtn(h, false)}<button class="btn" data-sgo="${h.id}">Go</button></div>`).join("")}</div>`;
+      ${rows.map(h => `<div class="srow"><div class="grow minw0"><div class="srow-t">${esc(h.label)}</div><div class="small muted ellipsis">${esc(h.d)}</div></div>${pinBtn(h, false)}<button class="btn" data-sgo="${h.id}">Go</button></div>`).join("")}</div>`;
   }).join("");
 }
 

@@ -44,20 +44,20 @@ function renderGrab() {
   let html = "";
   if (g.mode === "notmedia") {
     html = `<div class="modal ar" role="dialog" aria-label="This link is a web page">${head("Review before download")}
-      <div class="ar-body"><div class="stack" style="gap:6px"><div class="small muted ellipsis">${esc(disp)}</div><div style="font-size:15px;font-weight:600">This link is a web page, not a video</div>
-        <div style="color:var(--text2);font-size:12.5px;line-height:1.55">yt-dlp can't read media from it directly. Yanky can scan the page and list the video and audio files it links to. It fetches the page once and doesn't follow any links.</div></div></div>
-      <div class="modal-foot" style="justify-content:flex-end"><button class="btn big" data-gr="close">Close</button><button class="btn big primary" data-gr="scan">Scan this page</button></div></div>`;
+      <div class="ar-body"><div class="stack g6"><div class="small muted ellipsis">${esc(disp)}</div><div class="h15">This link is a web page, not a video</div>
+        <div class="note">yt-dlp can't read media from it directly. Yanky can scan the page and list the video and audio files it links to. It fetches the page once and doesn't follow any links.</div></div></div>
+      <div class="modal-foot jend"><button class="btn big" data-gr="close">Close</button><button class="btn big primary" data-gr="scan">Scan this page</button></div></div>`;
   } else if (g.mode === "scanning") {
-    html = `<div class="modal ar">${head("Media on this page")}<div class="ar-body"><div class="row" style="gap:12px"><span class="spin"></span><div class="stack" style="gap:3px"><div style="font-weight:600">Reading ${esc(disp.split("/")[0])}…</div><div class="small muted">Fetching the page once. Nothing is followed.</div></div></div></div>
-      <div class="modal-foot" style="justify-content:flex-end"><button class="btn big" data-gr="close">Cancel</button></div></div>`;
+    html = `<div class="modal ar">${head("Media on this page")}<div class="ar-body"><div class="row" style="gap:12px"><span class="spin"></span><div class="stack" style="gap:3px"><div class="b600">Reading ${esc(disp.split("/")[0])}…</div><div class="small muted">Fetching the page once. Nothing is followed.</div></div></div></div>
+      <div class="modal-foot jend"><button class="btn big" data-gr="close">Cancel</button></div></div>`;
   } else if (g.mode === "empty") {
-    html = `<div class="modal ar">${head("Media on this page")}<div class="ar-body"><div class="stack" style="gap:6px"><div style="font-size:15px;font-weight:600">No media found</div>
-      <div style="color:var(--text2);font-size:12.5px;line-height:1.55">Some pages build their media list with scripts, which Yanky doesn't run. Try opening the page in your browser and copying the video's own link instead.</div></div></div>
-      <div class="modal-foot" style="justify-content:flex-end"><button class="btn big primary" data-gr="close">Done</button></div></div>`;
+    html = `<div class="modal ar">${head("Media on this page")}<div class="ar-body"><div class="stack g6"><div class="h15">No media found</div>
+      <div class="note">Some pages build their media list with scripts, which Yanky doesn't run. Try opening the page in your browser and copying the video's own link instead.</div></div></div>
+      <div class="modal-foot jend"><button class="btn big primary" data-gr="close">Done</button></div></div>`;
   } else if (g.mode === "error") {
-    html = `<div class="modal ar">${head("Media on this page")}<div class="ar-body"><div class="row" style="gap:12px;align-items:flex-start;color:var(--bad-text)">${ICON.warn}<div class="stack" style="gap:6px"><div style="font-size:15px;font-weight:600;color:var(--text)">Couldn't open the page</div>
-      <div style="color:var(--text2);font-size:12.5px;line-height:1.55">${esc(g.msg)} Nothing was changed.</div></div></div></div>
-      <div class="modal-foot" style="justify-content:flex-end"><button class="btn big" data-gr="close">Close</button><button class="btn big primary" data-gr="scan">Try again</button></div></div>`;
+    html = `<div class="modal ar">${head("Media on this page")}<div class="ar-body"><div class="row" style="gap:12px;align-items:flex-start;color:var(--bad-text)">${ICON.warn}<div class="stack g6"><div style="font-size:15px;font-weight:600;color:var(--text)">Couldn't open the page</div>
+      <div class="note">${esc(g.msg)} Nothing was changed.</div></div></div></div>
+      <div class="modal-foot jend"><button class="btn big" data-gr="close">Close</button><button class="btn big primary" data-gr="scan">Try again</button></div></div>`;
   } else {
     const q = g.filter.toLowerCase(), rows = g.rows.filter(x => !q || x.name.toLowerCase().includes(q) || x.host.includes(q));
     const n = g.sel.size, checkN = g.rows.filter(x => g.sel.has(x.i) && !g.checks[x.i]).length;
@@ -67,9 +67,9 @@ function renderGrab() {
       if (c.s === "bad") return `<span class="have-chip" style="color:var(--bad-text);background:none;border-color:var(--bad-line)">Can't read</span>`;
       return `<span class="have-chip" style="color:var(--good, #7FD6A0);background:none;border-color:#2F4A38">${[c.h ? c.h + "p" : "Playable", c.d ? fmtDur(c.d) : ""].filter(Boolean).join(" · ")}</span>`; };
     html = `<div class="modal rv wide" role="dialog" aria-label="Media on this page">${head("Media on this page")}
-      <div class="rv-body"><div><div style="font-size:15px;font-weight:600">${g.rows.length} found on this page</div><div class="small muted ellipsis" style="margin-top:3px">${esc(disp)} · scanned ${esc(ago2(g.at / 1000))} · found in the page's HTML</div></div>
-        <div class="row small" style="gap:10px"><span style="color:var(--gold-hi);font-weight:600">${n} of ${g.rows.length} selected</span><div class="grow"></div>
-          <a data-gr="all" role="button" tabindex="0" style="cursor:pointer">All</a><a data-gr="none" role="button" tabindex="0" style="cursor:pointer">None</a><a data-gr="invert" role="button" tabindex="0" style="cursor:pointer">Invert</a>
+      <div class="rv-body"><div><div class="h15">${g.rows.length} found on this page</div><div class="small muted ellipsis" style="margin-top:3px">${esc(disp)} · scanned ${esc(ago2(g.at / 1000))} · found in the page's HTML</div></div>
+        <div class="row small g10"><span style="color:var(--gold-hi);font-weight:600">${n} of ${g.rows.length} selected</span><div class="grow"></div>
+          <a data-gr="all" role="button" tabindex="0">All</a><a data-gr="none" role="button" tabindex="0">None</a><a data-gr="invert" role="button" tabindex="0">Invert</a>
           <input id="gr-q" class="input" style="height:28px;width:130px;font-size:12px" placeholder="Filter…" value="${esc(g.filter)}" autocomplete="off" spellcheck="false"></div>
         <div class="rv-list">${rows.map(x => `<label class="rv-row ${g.sel.has(x.i) ? "" : "off"}"><input type="checkbox" data-gri="${x.i}" ${g.sel.has(x.i) ? "checked" : ""}>
           <span class="have-chip" style="min-width:42px;text-align:center">${x.type === "audio" ? "AUDIO" : "VIDEO"}</span><span class="t" title="${esc(x.url)}">${esc(x.name)}</span><span class="small muted ellipsis" style="max-width:150px">${esc(x.host)}</span>${chip(x)}</label>`).join("") || `<div class="ov-empty">Nothing matches.</div>`}</div>

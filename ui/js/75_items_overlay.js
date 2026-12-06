@@ -74,7 +74,7 @@ function renderItems() {
   $("ov-tags").innerHTML = `<span class="tag">Playlist</span><span class="tag">${esc(tagLabel(job))}</span><span class="tag">${plTotal(job)} items</span>`;
   const c = job.counts || {done: 0, failed: 0, active: 0, pending: 0, paused: 0, skipped: 0};
   const wanted = plTotal(job) - c.skipped;
-  $("ov-sum").innerHTML = `<span style="color:var(--gold-hi)">${c.done} of ${wanted} saved</span>${c.active ? `<span>${c.active} downloading</span>` : ""}${c.failed ? `<span style="color:var(--bad-text)">${c.failed} failed</span>` : ""}${job.speed ? `<span>${esc(job.speed)}</span>` : ""}${job.eta ? `<span>ETA ${esc(job.eta)}</span>` : ""}${job.pool_note ? `<span style="color:var(--bad-text)">${esc(job.pool_note)}</span>` : ""}<div class="bar ${job.state === "paused" ? "idle" : ""}"><div style="width:${job.overall}%"></div></div>`;
+  $("ov-sum").innerHTML = `<span class="c-gold">${c.done} of ${wanted} saved</span>${c.active ? `<span>${c.active} downloading</span>` : ""}${c.failed ? `<span class="bad-text">${c.failed} failed</span>` : ""}${job.speed ? `<span>${esc(job.speed)}</span>` : ""}${job.eta ? `<span>ETA ${esc(job.eta)}</span>` : ""}${job.pool_note ? `<span class="bad-text">${esc(job.pool_note)}</span>` : ""}<div class="bar ${job.state === "paused" ? "idle" : ""}"><div style="width:${job.overall}%"></div></div>`;
   renderOvArch(d);
   const counts = {all: plTotal(job), downloading: c.active + c.paused, pending: c.pending, done: c.done, failed: c.failed, skipped: c.skipped};
   $("ov-pills").innerHTML = FILTERS.filter(([k]) => k !== "skipped" || counts.skipped).map(([k, l]) =>
@@ -107,7 +107,7 @@ function renderOvArch(d) {
   el.classList.remove("hidden");
   const html = b?.running
     ? `<span class="spin"></span><span class="grow">Checking archives: ${b.done} of ${b.total} · one at a time, with a short pause</span><button class="btn" data-ba="stop">Stop</button>`
-    : `<span class="grow">${n} private or deleted ${n === 1 ? "video" : "videos"}${b?.note ? ` · <span style="color:var(--bad-text)">${esc(b.note)}</span>` : ""}</span><button class="find" data-ba="start">${ICON.archive}Find archived copies (${n})</button>`;
+    : `<span class="grow">${n} private or deleted ${n === 1 ? "video" : "videos"}${b?.note ? ` · <span class="bad-text">${esc(b.note)}</span>` : ""}</span><button class="find" data-ba="start">${ICON.archive}Find archived copies (${n})</button>`;
   if (el._h !== html) { el.innerHTML = html; el._h = html; }
   el.onclick = async (e) => {
     const t = e.target.closest("[data-ba]"); if (!t) return;
@@ -165,17 +165,21 @@ function jobChips(j, size = "") {
   return (j.playlist ? chip("site", "Playlist") : "") + chip("vid", tagLabel(j), ICON.film) + sz;
 }
 const host = (u) => { try { return new URL(u).hostname.replace(/^www\./, ""); } catch { return ""; } };
+/* A queue card is: a title line of its own, then a row of chips on the left and the buttons on the right,
+   then (while running) the bar and its numbers. Titles wrap to two lines instead of sharing a row with buttons. */
 function jobCard(j) {
   const title = esc(j.title || j.url);
   const tag = `${jobChips(j)}${j.dup_note && !j.already_downloaded ? `<span class="tag have-tag" title="${esc(j.dup_note)}">${esc(j.dup_note)}</span>` : ""}`;
   const btn = (action, label, cls = "") => `<button class="btn ${cls}" data-job="${j.id}" data-act="${action}">${label}</button>`;
   const ibtn = (action, icon, label) => `<button class="btn icon-btn" data-job="${j.id}" data-act="${action}" aria-label="${label}" title="${label}">${icon}</button>`;
   const item = j.playlist_total ? `Item ${j.playlist_current}/${j.playlist_total}` : "";
+  const head = (icon = "", cls = "") => `<div class="jt ${cls}">${icon}<span class="job-title" title="${title}">${title}</span></div>`;
+  const row = (left, acts) => `<div class="jrow2"><div class="jchips">${left}</div><div class="jact">${acts}</div></div>`;
+  const sub = (html, style = "") => `<div class="jsub small ${style}">${html}</div>`;
 
   if (j.state === "downloading" && j.seg) {
     return `<article class="job active seg st-${j.seg.stage}">
-      <div class="row"><span class="job-title grow ellipsis" title="${title}">${title}</span>${tag}
-        ${ibtn("pause", ICON.pause, "Pause")}${ibtn("cancel", ICON.x, "Cancel")}</div>
+      ${head()}${row(tag, ibtn("pause", ICON.pause, "Pause") + ibtn("cancel", ICON.x, "Cancel"))}
       ${segBarHtml(j)}
       <div class="job-meta">${segMeta(j)}</div>
     </article>`;
@@ -185,10 +189,9 @@ function jobCard(j) {
     const indet = j.state === "resolving" || (j.percent === 0 && !j.size);
     const lead = j.state === "resolving" ? "Fetching info…" : j.status === "Processing" ? "Processing…" : j.parallel ? j.status : `${j.status} ${j.percent ? j.percent.toFixed(1) + "%" : ""}`;
     return `<article class="job active">
-      <div class="row"><span class="job-title grow ellipsis" title="${title}">${title}</span>${tag}
-        ${j.state === "downloading" ? ibtn("pause", ICON.pause, "Pause") : ""}${ibtn("cancel", ICON.x, "Cancel")}</div>
+      ${head()}${row(tag, (j.state === "downloading" ? ibtn("pause", ICON.pause, "Pause") : "") + ibtn("cancel", ICON.x, "Cancel"))}
       <div class="bar ${(indet && !plBar) || j.status === "Processing" && !plBar ? "indet" : ""}"><div style="width:${plBar ? j.overall : j.percent}%"></div></div>
-      <div class="job-meta"><span class="lead">${esc(lead)}</span>${plBar ? "" : item ? `<span>${item}</span>` : ""}${plBar ? `<span>${j.overall.toFixed(0)}% of playlist</span>` : ""}${j.pool_note ? `<span style="color:var(--bad-text)">${esc(j.pool_note)}</span>` : ""}${j.size ? `<span>of ${esc(j.size)}</span>` : ""}${j.speed ? `<span>${esc(j.speed)}</span>` : ""}${j.eta ? `<span>ETA ${esc(j.eta)}</span>` : ""}</div>
+      <div class="job-meta"><span class="lead">${esc(lead)}</span>${plBar ? "" : item ? `<span>${item}</span>` : ""}${plBar ? `<span>${j.overall.toFixed(0)}% of playlist</span>` : ""}${j.pool_note ? `<span class="bad-text">${esc(j.pool_note)}</span>` : ""}${j.size ? `<span>of ${esc(j.size)}</span>` : ""}${j.speed ? `<span>${esc(j.speed)}</span>` : ""}${j.eta ? `<span>ETA ${esc(j.eta)}</span>` : ""}</div>
       ${plBtn(j)}
     </article>`;
   }
@@ -196,41 +199,39 @@ function jobCard(j) {
     const editing = S.holdEdit === j.id, aud = !!j.audio_only;
     const detail = !j.hold_ready ? "Fetching details…" : [host(j.url), j.hold_est ? "about " + j.hold_est : "", aud ? "audio" : "video"].filter(Boolean).join(" · ");
     const edit = !editing ? "" : `<div class="hold-edit"><div class="seg" role="group" aria-label="Download as"><button data-job="${j.id}" data-act="hold:mode:video" class="${aud ? "" : "on"}">${ICON.film}Video</button><button data-job="${j.id}" data-act="hold:mode:audio" class="${aud ? "on" : ""}">${ICON.music}Audio</button></div>
-        <div class="row wrap" style="gap:6px">${aud ? S.state.audio_formats.map(([k, l]) => `<button class="pill ${j.audio_format === k ? "on" : ""}" data-job="${j.id}" data-act="hold:af:${k}">${l}</button>`).join("")
+        <div class="row wrap g6">${aud ? S.state.audio_formats.map(([k, l]) => `<button class="pill ${j.audio_format === k ? "on" : ""}" data-job="${j.id}" data-act="hold:af:${k}">${l}</button>`).join("")
           : S.state.qualities.map(q => `<button class="pill ${j.quality === q ? "on" : ""}" data-job="${j.id}" data-act="hold:q:${q}">${q}</button>`).join("")}</div></div>`;
-    return `<article class="job held"><div class="row">${ICON.clock}
-      <div class="grow" style="min-width:0"><div class="job-title ellipsis" title="${title}">${title}</div><div class="small muted">${esc(detail)}</div></div>
-      ${tag}<span class="tag hold-tag">On hold</span>${btn("start", "Start", "primary")}${btn("hold:edit", editing ? "Done" : "Change")}${ibtn("remove", ICON.x, "Remove from list")}</div>${edit}</article>`;
+    return `<article class="job held">${head(ICON.clock)}${sub(esc(detail), "muted")}
+      ${row(`${tag}<span class="tag hold-tag">On hold</span>`, btn("start", "Start", "primary") + btn("hold:edit", editing ? "Done" : "Change") + ibtn("remove", ICON.x, "Remove from list"))}${edit}</article>`;
   }
   if (j.state === "queued") {
-    return `<article class="job"><div class="row" style="color:var(--muted)">${ICON.clock}<span class="grow ellipsis" style="color:var(--text2)" title="${title}">${title}</span>${tag}<span class="small">Queued</span>${ibtn("cancel", ICON.x, "Cancel")}</div></article>`;
+    return `<article class="job queued">${head(ICON.clock, "dim")}${row(`${tag}<span class="small muted">Queued</span>`, ibtn("cancel", ICON.x, "Cancel"))}</article>`;
   }
   if (j.state === "paused") {
+    const at = j.playlist && j.overall ? j.overall : j.seg ? j.seg.overall : j.percent;
     return `<article class="job">
-      <div class="row"><span class="job-title grow ellipsis" title="${title}">${title}</span>${tag}${btn("resume", ICON.play + "Resume")}${ibtn("cancel", ICON.x, "Cancel")}</div>
-      ${j.playlist && j.overall ? `<div class="bar idle"><div style="width:${j.overall}%"></div></div>` : j.seg ? `<div class="bar idle"><div style="width:${j.seg.overall}%"></div></div>` : j.percent ? `<div class="bar idle"><div style="width:${j.percent}%"></div></div>` : ""}
-      <div class="job-meta"><span>Paused${j.playlist && j.overall ? " at " + j.overall.toFixed(0) + "% of playlist" : j.seg ? " at " + Math.round(j.seg.overall) + "%" : j.percent ? " at " + j.percent.toFixed(0) + "%" : ""}</span>${item ? `<span>${item}</span>` : ""}${j.size ? `<span>${esc(j.size)}</span>` : ""}</div>
+      ${head()}${row(tag, btn("resume", ICON.play + "Resume") + ibtn("cancel", ICON.x, "Cancel"))}
+      ${at ? `<div class="bar idle"><div style="width:${at}%"></div></div>` : ""}
+      <div class="job-meta"><span>Paused${at ? ` at ${Math.round(at)}%${j.playlist && j.overall ? " of playlist" : ""}` : ""}</span>${item ? `<span>${item}</span>` : ""}${j.size ? `<span>${esc(j.size)}</span>` : ""}</div>
       ${plBtn(j)}
     </article>`;
   }
   if (j.state === "done") {
-    const meta = j.already_downloaded ? `<span>${esc(["Already downloaded", j.dup_note].filter(Boolean).join(" · "))}</span>`
-      : `<span>Done</span>${jobChips(j, j.final_size)}`;
-    return `<article class="job"><div class="row">${ICON.ok}
-      <div class="grow" style="min-width:0"><div class="job-title ellipsis" title="${title}">${title}</div><div class="small muted row" style="gap:6px;flex-wrap:wrap">${meta}</div></div>
-      ${ibtn("copy_url", ICON.copy, "Copy link")}${btn("open", j.has_file ? "Show in folder" : "Open folder")}${ibtn("remove", ICON.x, "Remove from list")}</div>${plBtn(j)}</article>`;
+    const meta = j.already_downloaded ? `<span class="small muted">${esc(["Already downloaded", j.dup_note].filter(Boolean).join(" · "))}</span>`
+      : `<span class="small muted">Done</span>${jobChips(j, j.final_size)}`;
+    return `<article class="job">${head(ICON.ok, "ok")}${row(meta, ibtn("copy_url", ICON.copy, "Copy link") + btn("open", j.has_file ? "Show in folder" : "Open folder") + ibtn("remove", ICON.x, "Remove from list"))}${plBtn(j)}</article>`;
   }
   if (j.state === "error") {
-    return `<article class="job error"><div class="row">${ICON.err}
-      <div class="grow" style="min-width:0"><div class="job-title ellipsis" title="${title}">${title}</div>
-        <div class="small" style="color:var(--bad-text)">${esc(j.hint_text || j.status || "Error")}</div></div>
-      ${["Solver missing", "ffmpeg missing"].includes(j.status) ? btn("check", "Fix it…", "bad") : ""}
-      ${j.gone && archOn() ? btn("arch", ICON.archive + "Find archived copies", "find") : ""}${j.page ? btn("scan", "Scan this page", "find") : ""}${j.hint_cookies ? (j.signin_target?.target
+    const acts = (["Solver missing", "ffmpeg missing"].includes(j.status) ? btn("check", "Fix it…", "bad") : "")
+      + (j.gone && archOn() ? btn("arch", ICON.archive + "Find archived copies", "find") : "") + (j.page ? btn("scan", "Scan this page", "find") : "")
+      + (j.hint_cookies ? (j.signin_target?.target
           ? `<button class="btn bad" data-job="${j.id}" data-act="signin" data-target="${esc(j.signin_target.target)}">Sign in to ${esc(j.signin_target.label)}</button>`
-          : btn("cookies", "Cookies…", "bad")) : ""}${btn("retry", "Retry", "bad")}${ibtn("copy_url", ICON.copy, "Copy link")}${ibtn("remove", ICON.x, "Remove from list")}</div>${plBtn(j)}</article>`;
+          : btn("cookies", "Cookies…", "bad")) : "")
+      + btn("retry", "Retry", "bad") + ibtn("copy_url", ICON.copy, "Copy link") + ibtn("remove", ICON.x, "Remove from list");
+    return `<article class="job error">${head(ICON.err, "bad")}${sub(esc(j.hint_text || j.status || "Error"), "bad-text")}<div class="jrow2"><div class="jact">${acts}</div></div>${plBtn(j)}</article>`;
   }
   // cancelled
-  return `<article class="job"><div class="row" style="color:var(--muted)">${ICON.off}<span class="grow ellipsis" title="${title}">${title}</span><span class="small">Cancelled</span>${btn("retry", "Retry")}${ibtn("remove", ICON.x, "Remove from list")}</div></article>`;
+  return `<article class="job queued">${head(ICON.off, "dim")}${row(`<span class="small muted">Cancelled</span>`, btn("retry", "Retry") + ibtn("remove", ICON.x, "Remove from list"))}</article>`;
 }
 
 /* The picture on a queue row: what the info lookup found, or YouTube's own for a YouTube link */
@@ -276,12 +277,16 @@ function renderQueue() {
     let el = byId.get(id);
     if (!el) { el = document.createElement("div"); el.dataset.id = id; }
     // a split-progress card only redraws when something besides its live numbers changes; the numbers are patched in place
-    const th = queueThumb(j);
-    const key = th + (j.state === "downloading" && j.seg
-      ? jobCard({...j, speed: "", eta: "", percent: 0, seg: {...j.seg, stage: "video", v: 0, a: 0, wv: .94, overall: 0, merge_age: 0}}) : html);
+    // the picture is only rebuilt when it changes, so a running card's 300 ms redraw doesn't reload it
+    const thKey = `${j.thumb || ""}|${j.audio_only ? "a" : "v"}|${j.thumb ? "" : j.url}`;
     el.className = "qrow";
+    if (el.dataset.th !== thKey) { el.querySelector(":scope > .qth")?.remove(); el.insertAdjacentHTML("afterbegin", queueThumb(j)); el.dataset.th = thKey; }
+    const key = j.state === "downloading" && j.seg
+      ? jobCard({...j, speed: "", eta: "", percent: 0, seg: {...j.seg, stage: "video", v: 0, a: 0, wv: .94, overall: 0, merge_age: 0}}) : html;
     if (cardCache.get(id) !== key) {
-      el.innerHTML = th + html; cardCache.set(id, key);
+      const art = el.querySelector(":scope > .job");
+      if (art) art.outerHTML = html; else el.insertAdjacentHTML("beforeend", html);
+      cardCache.set(id, key);
     } else if (j.state === "downloading" && j.seg) patchSeg(el, j);
     const want = prev ? prev.nextSibling : q.firstChild;
     if (el !== want) q.insertBefore(el, want);

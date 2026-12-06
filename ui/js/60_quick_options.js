@@ -10,24 +10,24 @@ const lean = (html, compact) => compact ? html.replace(/<div class="small muted"
 function singleControls(key, compact) {
   const s = S.settings;
   switch (key) {
-    case "paste_flow": return `<div class="stack" style="gap:8px">
+    case "paste_flow": return `<div class="stack g8">
           <label class="opt ${s.paste_flow === "now" ? "on" : ""}"><input type="radio" name="pf" data-setting="paste_flow" value="now" ${s.paste_flow === "now" ? "checked" : ""}><div><b>Download now</b><span>Starts right away with the options on the main screen. Best for videos you just want.</span></div></label>
           <label class="opt ${s.paste_flow === "review" ? "on" : ""}"><input type="radio" name="pf" data-setting="paste_flow" value="review" ${s.paste_flow === "review" ? "checked" : ""}><div><b>Review first</b><span>Shows the quality, format and playlist items before anything downloads. Best when you need to choose.</span></div></label>
           <label class="opt ${s.paste_flow === "hold" ? "on" : ""}"><input type="radio" name="pf" data-setting="paste_flow" value="hold" ${s.paste_flow === "hold" ? "checked" : ""}><div><b>Add to the queue and wait</b><span>Fetches the details, then waits. Set the format on the card and press Start.</span></div></label>
           <div class="small muted">Playlists always get an item list in Review first. In Download now they download everything, and you can skip items afterwards from the queue.</div></div>`;
     case "playlist_folders": return `<label class="check"><input type="checkbox" data-setting="playlist_folders" ${s.playlist_folders ? "checked" : ""}>Put each playlist in its own folder <span class="muted">(named after the playlist; items keep their numbers)</span></label>`;
-    case "playlist_workers": return `<label class="row small muted" style="gap:8px">Playlist items at once
+    case "playlist_workers": return `<label class="row small muted g8">Playlist items at once
           <select class="select" style="height:28px" data-setting="playlist_workers" aria-label="Playlist items at once">${[1, 2, 3, 4].map(n => `<option ${s.playlist_workers === n ? "selected" : ""}>${n}</option>`).join("")}</select>
           <span>Fewer is gentler on the site; 3 is a good balance.</span></label>`;
     case "subtitles": return subsControls(s);
     case "speed_limit": return lean(netSpeed(s), compact);
     case "proxy": return lean(netProxy(s), compact);
     case "name_template": return lean(netNames(s), compact);
-    case "clip_watch": return `<label class="check"><input type="checkbox" data-setting="clip_watch" ${s.clip_watch ? "checked" : ""}>Collect links as I copy them</label>${compact ? "" : `<div class="small muted" style="line-height:1.5">While Yanky is open, links you copy gather in a note above the queue so you can review and add them together. Nothing downloads on its own, and Yanky only looks at clipboard text that contains web links.</div>`}`;
+    case "clip_watch": return `<label class="check"><input type="checkbox" data-setting="clip_watch" ${s.clip_watch ? "checked" : ""}>Collect links as I copy them</label>${compact ? "" : `<div class="small muted lh15">While Yanky is open, links you copy gather in a note above the queue so you can review and add them together. Nothing downloads on its own, and Yanky only looks at clipboard text that contains web links.</div>`}`;
     case "archive": return archiveControls(s, compact);
     case "show_thumbs": return `<label class="check"><input type="checkbox" data-setting="show_thumbs" ${s.show_thumbs ? "checked" : ""}>Show pictures on queue and Library rows</label>${compact ? "" : `<div class="small muted">Turn off to save space. Compact rows never show pictures.</div>`}`;
-    case "legend": return `<div class="row wrap" style="gap:8px">${chip("vid", "Video", ICON.film)}${chip("aud", "Audio", ICON.music)}${chip("site", "Site")}${chip("q", "1080p")}${chip("sz", "48 MB")}${chip("bad", "Problem")}</div><div class="small muted" style="line-height:1.5">Blue is video and yellow is audio. Orange only ever means something went wrong. Purple is a merge in progress, and green is done.</div>`;
-    case "library_size": return `<div class="stack" style="gap:8px"><div class="seg" role="group" aria-label="Row size">${[["compact", "Compact"], ["default", "Default"], ["comfy", "Comfy"]].map(([k, l]) => `<button data-sizeset="${k}" class="${s.library_size === k ? "on" : ""}">${l}</button>`).join("")}</div>${compact ? "" : `<div class="small muted">Applies to the queue, the Library and long lists like playlist items.</div>`}</div>`;
+    case "legend": return `<div class="row wrap g8">${chip("vid", "Video", ICON.film)}${chip("aud", "Audio", ICON.music)}${chip("site", "Site")}${chip("q", "1080p")}${chip("sz", "48 MB")}${chip("bad", "Problem")}</div><div class="small muted lh15">Blue is video and yellow is audio. Orange only ever means something went wrong. Purple is a merge in progress, and green is done.</div>`;
+    case "library_size": return `<div class="stack g8"><div class="seg" role="group" aria-label="Row size">${[["compact", "Compact"], ["default", "Default"], ["comfy", "Comfy"]].map(([k, l]) => `<button data-sizeset="${k}" class="${s.library_size === k ? "on" : ""}">${l}</button>`).join("")}</div>${compact ? "" : `<div class="small muted">Applies to the queue, the Library and long lists like playlist items.</div>`}</div>`;
   }
   return "";
 }
@@ -47,15 +47,15 @@ function controls(key, compact) {
       if (parts.has("mode") || audio) h += `<div class="seg" role="group" aria-label="Download as">
           <button data-session-mode="video" class="${audio ? "" : "on"}">${ICON.film}Video</button>
           <button data-session-mode="audio" class="${audio ? "on" : ""}">${ICON.music}Audio</button></div>`;
-      if (!audio && parts.has("quality")) h += `<div class="row wrap" role="group" aria-label="Quality" style="gap:6px">
+      if (!audio && parts.has("quality")) h += `<div class="row wrap g6" role="group" aria-label="Quality">
           ${st.qualities.map(q => `<button class="pill ${ss.quality === q ? "on" : ""}" data-session-quality="${q}" ${locked ? "disabled" : ""}>${q}</button>`).join("")}
         </div>${note ? `<div class="small muted">${esc(note)}: per-item quality is ignored.</div>` : ""}`;
       if (audio && parts.has("audio_format")) {
         const conv = s.audio_format !== "original";
-        h += `<div class="stack" style="gap:6px"><div class="eyebrow">Format</div>
-          <div class="row wrap" role="group" aria-label="Audio format" style="gap:6px">
+        h += `<div class="stack g6"><div class="eyebrow">Format</div>
+          <div class="row wrap g6" role="group" aria-label="Audio format">
             ${st.audio_formats.map(([k, l]) => `<button class="pill ${s.audio_format === k ? "on" : ""}" data-audio-format="${k}">${l}</button>`).join("")}</div>
-          ${conv ? `<div class="eyebrow" style="margin-top:4px">Bitrate</div><div class="row wrap" role="group" aria-label="Audio bitrate" style="gap:6px">
+          ${conv ? `<div class="eyebrow" style="margin-top:4px">Bitrate</div><div class="row wrap g6" role="group" aria-label="Audio bitrate">
             ${st.audio_qualities.map(q => `<button class="pill ${s.audio_quality === q ? "on" : ""}" data-audio-quality="${q}">${q === "auto" ? "Auto" : q + "k"}</button>`).join("")}</div>` : ""}
           <div class="small muted">${conv ? "Converted from the site's audio, which is usually 128-160k: a higher bitrate can't add quality that isn't there." : "Saved exactly as the site served it: nothing is re-encoded, so nothing is lost."}</div></div>`;
       }
@@ -79,7 +79,7 @@ function controls(key, compact) {
       return `<label class="check"><input type="checkbox" data-setting="embed_thumbnail" ${s.embed_thumbnail ? "checked" : ""}>Embed thumbnail in audio downloads</label>`;
     case "cookies":
       if (compact) {
-        return `<div class="stack" style="gap:6px">${profileRows(true)}</div>
+        return `<div class="stack g6">${profileRows(true)}</div>
           <div class="row wrap">${(st.signin_sites || []).map(x => `<button class="btn" data-action="signin" data-target="${esc(x.key)}">Sign in to ${esc(x.label)}</button>`).join("")}
             <button class="btn" data-goto="cookies">More…</button></div>`;
       }
@@ -124,7 +124,7 @@ function renderQuick() {
   const pins = S.settings.pinned_categories;
   let html = `<div class="row" style="justify-content:space-between">
       <span class="eyebrow">Quick options</span>
-      <div style="position:relative"><a class="small" data-custom="toggle" role="button" tabindex="0" aria-expanded="${!!S.custom}" style="cursor:pointer;text-decoration:none">Customize</a>${S.custom ? customizePop() : ""}</div>
+      <div style="position:relative"><a class="small" data-custom="toggle" role="button" tabindex="0" aria-expanded="${!!S.custom}" style="text-decoration:none">Customize</a>${S.custom ? customizePop() : ""}</div>
     </div>`;
   const nd = S.settings.nudge;
   if (nd) html += `<div class="nudge"><span class="grow">You've changed ${esc(CATEGORY_LABELS[nd].toLowerCase())} settings a few times. Keep them here?</span>
@@ -163,7 +163,7 @@ function customizePop() {
     ${parts.map(([k, l]) => `<label class="check"><input type="checkbox" data-part="${k}" ${s.quick_parts.includes(k) ? "checked" : ""}>${l}</label>`).join("")}
     <div class="eyebrow" style="margin-top:4px">Pin a Settings section</div>
     ${secs.map(k => `<label class="check"><input type="checkbox" data-cpin="${k}" ${s.pinned_categories.includes(k) ? "checked" : ""}>${esc(CATEGORY_LABELS[k])}</label>`).join("")}
-    <a class="small" data-goto="downloads" role="button" tabindex="0" style="cursor:pointer">More in Settings</a></div>`;
+    <a class="small" data-goto="downloads" role="button" tabindex="0">More in Settings</a></div>`;
 }
 
 /* Shared handlers for any rendered control block */

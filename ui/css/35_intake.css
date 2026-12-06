@@ -4,7 +4,7 @@
 .in-grp{display:flex;align-items:center;gap:8px;padding:6px 10px;background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:1}
 .in-grp input{accent-color:var(--gold);width:15px;height:15px;margin:0}
 .in-chev{width:22px;height:22px;border:0;background:transparent;color:var(--muted);padding:0;border-radius:4px}
-.in-chev:hover{background:#2A2D34;color:var(--text)}
+.in-chev:hover{background:var(--line);color:var(--text)}
 .in-row{padding-left:20px}
 .in-row .t.mono{font:12px var(--mono)}
 .in-tag{flex:none;padding:1px 8px;border-radius:999px;background:var(--line);color:var(--text2);font-size:11px}

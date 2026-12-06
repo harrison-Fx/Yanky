@@ -9,7 +9,7 @@ function welcomeModal() {
     body = !r ? `<div class="row"><span class="spin"></span>Checking…</div>` : `<div class="welcome-steps" style="padding:0">${req.map(i => `<span class="step ${i.level === "error" ? "bad" : "good"}">${i.level === "error" ? ICON.bad : ICON.ok}${esc(i.name)}</span>`).join("")}</div>
       <div class="small muted">${missing.length ? `${missing.length} of ${req.length} required pieces missing. Yanky can fetch them for you.` : "Everything required is ready."}</div>
       ${missing.length ? `<div class="row"><button class="btn big primary" data-wel="setup" ${W.busy ? "disabled" : ""}>${W.busy ? `<span class="spin"></span>Setting up…` : "Set up everything"}</button></div>` : ""}
-      <a role="button" tabindex="0" data-wel="details" class="small" style="cursor:pointer">${W.details ? "Hide details" : "Show details"}</a>
+      <a role="button" tabindex="0" data-wel="details" class="small">${W.details ? "Hide details" : "Show details"}</a>
       ${W.details && r ? r.items.filter(i => !i.dismissed).map(i => `<div class="req-row ${i.level === "error" || i.level === "warn" ? i.level : ""}">${{ok: ICON.ok, error: ICON.bad, warn: ICON.warn, off: ICON.off}[i.level]}<span class="req-name">${esc(i.name)}</span><span class="req-detail selectable">${esc(i.detail)}</span></div>`).join("") : ""}`;
     primary = missing.length ? "Continue anyway" : "Next";
   } else if (W.step === 2) {
@@ -28,7 +28,7 @@ function welcomeModal() {
   return `<div class="backdrop"><div class="modal wel" role="dialog" aria-label="Welcome">
     <div class="modal-head" style="flex-direction:column;align-items:flex-start;gap:2px;padding:18px 24px 12px"><span class="modal-title" style="font-size:17px">${title}</span><span class="small muted">${sub}</span></div>
     <div class="wel-body">${body}</div>
-    <div class="modal-foot" style="padding:12px 24px">${dots}<a role="button" tabindex="0" data-wel="skip" class="small muted" style="cursor:pointer;margin-left:14px;text-decoration:underline">Skip setup</a><div class="grow"></div>
+    <div class="modal-foot" style="padding:12px 24px">${dots}<a role="button" tabindex="0" data-wel="skip" class="small muted" style="margin-left:14px;text-decoration:underline">Skip setup</a><div class="grow"></div>
       ${W.step > 1 ? `<button class="btn big" data-wel="back">Back</button>` : ""}<button class="btn big primary" data-wel="next" ${W.step === 2 && !W.style ? "disabled" : ""}>${primary}</button></div>
   </div></div>`;
 }

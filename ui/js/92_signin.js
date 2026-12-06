@@ -6,7 +6,7 @@ function renderSignin() {
   if (st.status === "open") {
     html = `<span class="spin"></span><div class="grow"><div><b>Sign in to ${esc(st.label)}</b> in the window that just opened.
         ${st.site ? "Yanky saves it by itself once you're in." : `Log in, then press "I'm signed in".`}</div>
-        ${st.message ? `<div class="small" style="color:var(--gold-hi)">${esc(st.message)}</div>` : ""}</div>
+        ${st.message ? `<div class="small c-gold">${esc(st.message)}</div>` : ""}</div>
       <button class="btn" id="si-done">I'm signed in</button><button class="btn" id="si-cancel">Cancel</button>`;
   } else if (st.status === "saving") {
     html = `<span class="spin"></span><span class="grow">Saving your ${esc(st.label)} sign-in…</span>`;
@@ -69,12 +69,12 @@ function subsControls(s) {
   const off = !s.subs_enabled;
   return `<label class="check"><input type="checkbox" data-setting="subs_enabled" ${s.subs_enabled ? "checked" : ""}><span>Save subtitles with videos <span class="muted">(uses the captions a video already has; nothing is generated)</span></span></label>
     <div class="row wrap small muted" style="gap:10px;padding-left:24px">
-      <label class="row" style="gap:6px">As
+      <label class="row g6">As
         <select class="select" style="height:28px" data-setting="subs_mode" aria-label="How to save subtitles" ${off ? "disabled" : ""}>
           <option value="embed" ${s.subs_mode === "embed" ? "selected" : ""}>Embedded in the video</option>
           <option value="file" ${s.subs_mode === "file" ? "selected" : ""}>Separate .srt file</option>
           <option value="both" ${s.subs_mode === "both" ? "selected" : ""}>Both</option></select></label>
-      <label class="row" style="gap:6px">Languages
+      <label class="row g6">Languages
         <input class="input" style="height:28px;width:110px" data-setting="subs_langs" value="${esc(s.subs_langs)}" aria-label="Subtitle languages" ${off ? "disabled" : ""} placeholder="en, ms"></label></div>
     <label class="check ${off ? "dim" : ""}" style="padding-left:24px"><input type="checkbox" data-setting="subs_auto" ${s.subs_auto ? "checked" : ""} ${off ? "disabled" : ""}><span>Also use auto-generated captions <span class="muted">(often rough, and can get rate-limited)</span></span></label>
     <label class="check"><input type="checkbox" data-setting="chapters_embed" ${s.chapters_embed ? "checked" : ""}><span>Embed chapter markers <span class="muted">(when the video has them)</span></span></label>
