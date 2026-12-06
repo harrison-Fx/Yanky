@@ -11,6 +11,14 @@ def load_engine(tmp):
     """Fresh copy of the engine in its own folder, so settings / queue files stay in tmp."""
     dst = os.path.join(tmp, "yanky_web.py")
     shutil.copy(os.path.join(ROOT, "yanky_web.py"), dst)
+    for f in os.listdir(ROOT):                       # the engine's modules sit beside it
+        if f.startswith("yk_") and f.endswith(".py"):
+            shutil.copy(os.path.join(ROOT, f), os.path.join(tmp, f))
+    for name in [m for m in sys.modules if m.startswith("yk_")]:
+        del sys.modules[name]                        # fresh modules per load, so paths point at tmp
+    if tmp in sys.path:
+        sys.path.remove(tmp)
+    sys.path.insert(0, tmp)
     spec = importlib.util.spec_from_file_location("yanky_web_t%d" % int(time.time() * 1000), dst)
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
@@ -491,7 +499,7 @@ def t_update():
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     base = "http://127.0.0.1:%d/" % srv.server_address[1]
     mod = c.mod
-    mod.UPDATE_BASE = base
+    sys.modules["yk_api_updater"].UPDATE_BASE = base
     open(os.path.join(c.tmp, "yanky_ui.html"), "w").write("<html>old ui</html>")
     api = c.api
     restarts = []
@@ -528,7 +536,7 @@ def t_update():
     check(r["ok"] and open(os.path.join(c.tmp, "yanky_web.py"), encoding="utf-8").read() == old_web, "restore puts the old engine back")
     check(open(os.path.join(c.tmp, "yanky_ui.html")).read() == "<html>old ui</html>", "restore puts the old UI back")
     # the feed decides which files are replaced: a new module file arrives, and restore removes it again
-    mod.UPDATE_BASE = base
+    sys.modules["yk_api_updater"].UPDATE_BASE = base
     open(os.path.join(feed, "yk_extra.py"), "w").write("X = 1\n")
     def write_feed2(files, extra=None):
         sums = {n: hashlib.sha256(open(os.path.join(feed, n), "rb").read()).hexdigest() for n in files}
@@ -549,10 +557,10 @@ def t_update():
     r = api.install_update()
     check(not r["ok"], "a feed without the engine is refused")
     # feed missing / unreachable
-    mod.UPDATE_BASE = base + "nope/"
+    sys.modules["yk_api_updater"].UPDATE_BASE = base + "nope/"
     r = api.check_update()
     check(not r["ok"] and "private" in r["error"], "missing feed explains itself")
-    mod.UPDATE_BASE = "http://127.0.0.1:9/"
+    sys.modules["yk_api_updater"].UPDATE_BASE = "http://127.0.0.1:9/"
     check(not api.check_update()["ok"], "unreachable network is reported, not raised")
     check(api._vtuple("1.10.0") > api._vtuple("1.9.2") and api._vtuple("1.5.0") == api._vtuple("v1.5.0"), "versions compare numerically")
     api._settings["auto_update_check"] = False
@@ -742,7 +750,7 @@ def t_archive():
     srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), H)
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     os.environ["YANKY_ARCHIVE_BASE"] = "http://127.0.0.1:%d/api/v5/" % srv.server_address[1]
-    mod.ARCHIVE_GAP = 0.3
+    sys.modules["yk_api_archive"].ARCHIVE_GAP = 0.3
     A, B, C2, D = "aaaaaaaaaaa", "bbbbbbbbbbb", "ccccccccccc", "ddddddddddd"
     svc = lambda name, **k: dict({"name": name, "archived": False, "available": [], "error": None, "lastupdated": "2026-01-02", "metaonly": False, "comments": False, "note": ""}, **k)
     answers[A] = (200, {"id": A, "status": "ok", "keys": [
@@ -797,7 +805,7 @@ def t_archive():
     check(all(b - a >= 0.25 for a, b in zip(times, times[1:])), "requests are spaced out")
     # --- links only from results
     opened = []
-    mod.webbrowser.open = lambda u: opened.append(u)
+    __import__("webbrowser").open = lambda u: opened.append(u)
     check(not api.archive_open("https://evil.test/")["ok"] and not opened, "links not from a result are refused")
     check(api.archive_open(res["services"][0]["links"][0]["url"])["ok"] and len(opened) == 1, "a link from a result opens")
     # --- persistence

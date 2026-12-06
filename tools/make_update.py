@@ -4,7 +4,9 @@ Run it after the last edit and before committing a release:  python tools/make_u
 import hashlib, importlib.util, json, os, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-FILES = ("yanky_web.py", "yanky_ui.html")          # what the in-app updater replaces
+sys.path.insert(0, ROOT)
+MODULES = tuple(sorted(f for f in os.listdir(ROOT) if f.startswith("yk_") and f.endswith(".py")))   # the engine's parts
+FILES = ("yanky_web.py", "yanky_ui.html") + MODULES      # what the in-app updater replaces
 BUNDLE = FILES + ("yanky.ico", "yanky.png", "README.md", "requirements.txt", "Start Yanky.bat")   # what the installer packs
 
 
