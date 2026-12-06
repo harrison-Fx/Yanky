@@ -8,7 +8,7 @@
     "Single-stream downloads, audio-only downloads and playlists keep their usual bar."
   ],
   "files": {
-    "yanky_web.py": "87ced592ea255b7ea3420b40a8c8d4a469137468eb3c0eae8d9a6a7857404f79",
+    "yanky_web.py": "b5430e2fb6a65f9994df56da435537a06ea9dd27662faa2ff04ae190f835e1d3",
     "yanky_ui.html": "979705ebf74315acff6555e457ea68f75c8643f2420b38a030247b790d093e87",
     "yk_api_archive.py": "661f64c7c0194562ce07e48a9e1829530f9d021e342f7e022582801c1ea6def9",
     "yk_api_cookies.py": "379ee6ff91afaba5223140841ec397763e46b5eb39c680641459ee9eea25742a",
@@ -28,7 +28,7 @@
     "yk_winutil.py": "2d227d937c2c96660138062abaf7161a1bd84047c7373e30c3d7c4ccc2740af8"
   },
   "bundle": {
-    "yanky_web.py": "87ced592ea255b7ea3420b40a8c8d4a469137468eb3c0eae8d9a6a7857404f79",
+    "yanky_web.py": "b5430e2fb6a65f9994df56da435537a06ea9dd27662faa2ff04ae190f835e1d3",
     "yanky_ui.html": "979705ebf74315acff6555e457ea68f75c8643f2420b38a030247b790d093e87",
     "yk_api_archive.py": "661f64c7c0194562ce07e48a9e1829530f9d021e342f7e022582801c1ea6def9",
     "yk_api_cookies.py": "379ee6ff91afaba5223140841ec397763e46b5eb39c680641459ee9eea25742a",
