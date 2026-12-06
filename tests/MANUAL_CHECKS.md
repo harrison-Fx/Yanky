@@ -45,6 +45,18 @@ The automated tests cover the engine and the page in a fake setup. These are the
 - [ ] Minimised to the tray, copy a link, bring Yanky back: is the note there?
 - [ ] Dismiss with the ×, copy the same link again: it comes back.
 
+## Settings, row size and log (1.14)
+- [ ] Settings: type in the search box ("proxy", "folder", "cover"). Go jumps to the setting, flashes it, and "Back to results" returns. "/" focuses the box.
+- [ ] Change something in a section: it gets a gold dot, and "Reset this section" puts it back. Your folders, sign-ins and pins are not touched.
+- [ ] Pin a single setting (say Speed limit) with its pin button: it shows under Quick options and works there. Unpin it again.
+- [ ] Your old pins (Cookies, Notifications and so on) are still there after updating.
+- [ ] Row size switch above the queue: Compact, Default and Comfy change the queue, the Library, and the playlist/Review lists.
+- [ ] Queue pictures: YouTube links show their picture straight away; other sites show it once the info lookup finishes. Turn pictures off in Settings > Appearance.
+- [ ] Log: warnings are gold, failures orange, done green. Problems shows only those. Copy puts the text on the clipboard (no proxy password in it).
+- [ ] "Show" next to a line scrolls the queue to that item.
+- [ ] Expand button: the log fills the queue's spot, Back to queue returns, Esc returns. Save log writes a .txt where you pick.
+- [ ] Narrow window: the log folds under the queue; a new failure lights the orange dot and "1 problem".
+
 ## Real sites (whenever you use them)
 - [ ] Friendly errors: a login-only or region-locked video gives a plain message, not raw yt-dlp text.
 - [ ] Vimeo and X: split progress bar (video / audio / merge) behaves.

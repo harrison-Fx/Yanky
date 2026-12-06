@@ -4,6 +4,17 @@
 
 CHANGELOG: list[dict] = [
     {
+        "version": "1.14.0",
+        "date": "2026-12-06",
+        "notes": [
+            "Settings has a search box (press / to jump to it), a section list with icons and colours, a dot on sections you've changed, and Reset this section",
+            "You can pin any single setting to Quick options, not just a whole section",
+            "One row size (Compact, Default, Comfy) now covers the queue, the Library and the long lists, with a switch above the queue and a new Appearance section",
+            "Queue rows show a picture once the link has been looked up",
+            "The log panel marks done, warning and failed lines, has an All / Problems switch, Copy, a Show link to the queue item, and an expanded view with Save log; in a narrow window it folds under the queue",
+        ],
+    },
+    {
         "version": "1.13.0",
         "date": "2026-12-06",
         "notes": [
