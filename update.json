@@ -8,11 +8,11 @@
     "Single-stream downloads, audio-only downloads and playlists keep their usual bar."
   ],
   "files": {
-    "yanky_web.py": "ef34a26947c8001ff08adeba2e58ea951210d1ba35b5a6714a9186b94319996c",
+    "yanky_web.py": "d74257c34d399c104c645250f9e1c947bb7937064876d25546c14b395fc14189",
     "yanky_ui.html": "979705ebf74315acff6555e457ea68f75c8643f2420b38a030247b790d093e87"
   },
   "bundle": {
-    "yanky_web.py": "ef34a26947c8001ff08adeba2e58ea951210d1ba35b5a6714a9186b94319996c",
+    "yanky_web.py": "d74257c34d399c104c645250f9e1c947bb7937064876d25546c14b395fc14189",
     "yanky_ui.html": "979705ebf74315acff6555e457ea68f75c8643f2420b38a030247b790d093e87",
     "yanky.ico": "092221d0de3d4abefcb5fb15b5758f9527e702d0ba12feed18053181e9b114ee",
     "yanky.png": "ea74920f8fc0c49160afc10aff995cdf8ec87b1447d59672d16317e3f859ad5b",

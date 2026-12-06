@@ -45,12 +45,18 @@ from urllib.parse import urlparse
 if os.name == "nt":
     import ctypes.wintypes
 
+class _NotifyState:
+    """Whether toast notifications (the optional winotify package) can be used. One shared holder, so
+    installing winotify while Yanky runs is seen by every part of the app."""
+    cls = None
+    ok = False
+
+
 try:
-    from winotify import Notification as _WinNotify
-    _WINOTIFY = True
+    from winotify import Notification as _WinNotifyClass
+    _NotifyState.cls, _NotifyState.ok = _WinNotifyClass, True
 except ImportError:
-    _WinNotify = None
-    _WINOTIFY = False
+    pass
 
 
 _APP_DIR: str = (
@@ -1604,7 +1610,7 @@ class Api:
             "audio_qualities": AUDIO_QUALITIES,
             "quick_parts": QUICK_PARTS,
             "browsers": BROWSER_OPTIONS,
-            "winotify": _WINOTIFY,
+            "winotify": _NotifyState.ok,
             "tray": self._tray is not None,
             "frozen": _FROZEN,
             "app_dir": _APP_DIR,
@@ -3235,7 +3241,7 @@ class Api:
                 [{"id": "install:tray", "label": "Install"}] if can_pip else [])
 
         if os.name == "nt":
-            if _WINOTIFY:
+            if _NotifyState.ok:
                 add("optional", "winotify", "winotify", "ok", "Toast when a download finishes")
             else:
                 add("optional", "winotify", "winotify", "off",
@@ -3611,15 +3617,14 @@ class Api:
         return {"ok": True, "task": key}
 
     def _refresh_winotify(self) -> None:
-        global _WINOTIFY, _WinNotify
         if importlib.util.find_spec("winotify"):
             try:
-                _WinNotify = importlib.import_module("winotify").Notification
-                _WINOTIFY = True
+                _NotifyState.cls = importlib.import_module("winotify").Notification
+                _NotifyState.ok = True
                 return
             except Exception:
                 pass
-        _WINOTIFY, _WinNotify = False, None
+        _NotifyState.cls, _NotifyState.ok = None, False
 
     def _dialog(self, kind: str, file_types: tuple = ()) -> Optional[str]:
         if not self._window:
@@ -3714,10 +3719,10 @@ class Api:
     def _notify(self, title: str, message: str) -> None:
         if not self._settings["notifications_enabled"]:
             return
-        if _WINOTIFY:
+        if _NotifyState.ok:
             try:
                 icon = ICON_PNG if os.path.isfile(ICON_PNG) else ""
-                _WinNotify(app_id="Yanky", title=title, msg=message, icon=icon).show()
+                _NotifyState.cls(app_id="Yanky", title=title, msg=message, icon=icon).show()
                 return
             except Exception:
                 pass
