@@ -875,9 +875,23 @@ def t_archive():
     os.environ.pop("YANKY_ARCHIVE_BASE", None)
 
 
+def t_contract():
+    print("18. the page and the engine agree")
+    import re
+    ui = open(os.path.join(ROOT, "yanky_ui.html"), encoding="utf-8").read()
+    tmp = tempfile.mkdtemp(prefix="yk_contract_")
+    mod = load_engine(tmp)
+    public = {n for n in dir(mod.Api) if not n.startswith("_") and callable(getattr(mod.Api, n))}
+    called = set(re.findall(r'\bcall\("([A-Za-z_0-9]+)"', ui)) | set(re.findall(r'\bapi\.([A-Za-z_0-9]+)', ui))
+    missing = sorted(called - public)
+    check(len(called) > 40, f"the page's calls were found ({len(called)})")
+    check(not missing, f"every call the page makes exists in the engine (missing: {missing})")
+
+
+
 if __name__ == "__main__":
     only = sys.argv[1:]
-    for fn in (t_happy, t_rate, t_net, t_auth, t_cancel_pause, t_items, t_audio, t_review, t_onboarding, t_update, t_log, t_corrupt, t_folders, t_archive, t_persist, t_scale):
+    for fn in (t_happy, t_rate, t_net, t_auth, t_cancel_pause, t_items, t_audio, t_review, t_onboarding, t_update, t_log, t_corrupt, t_folders, t_archive, t_persist, t_scale, t_contract):
         if only and fn.__name__[2:] not in only:
             continue
         try:

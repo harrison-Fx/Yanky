@@ -6,7 +6,9 @@ quality, done. It has a download queue, pause/resume, an Audio mode, playlists
 that download several items at once, and a built-in sign-in for videos that need
 you to be logged in.
 
-Windows only.
+**Windows only.** Yanky is built and tested on Windows 10 and 11. It opens files in Explorer,
+encrypts saved cookies with Windows' own protection (DPAPI), installs its helpers with winget
+and stops downloads with Windows process tools, so it isn't expected to work on macOS or Linux.
 
 ## Getting started
 
