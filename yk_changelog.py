@@ -4,6 +4,14 @@
 
 CHANGELOG: list[dict] = [
     {
+        "version": "1.12.0",
+        "date": "2026-12-06",
+        "notes": [
+            "Clipboard watcher (off by default, Settings → Downloads → Clipboard): while Yanky is open, links you copy gather in a note above the queue. One copied link offers \"Add it\"; several say \"N links copied\" with Review, which opens the Add links sheet so nothing downloads without a look.",
+            "Links on sites yt-dlp has no specific support for are marked \"Not recognised\" in the note count and in the Add links sheet. They may still work, it is only a heads-up.",
+        ],
+    },
+    {
         "version": "1.11.0",
         "date": "2026-12-06",
         "notes": [

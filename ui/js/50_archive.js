@@ -228,12 +228,50 @@ function syncAddBtn() { const b = $("add-btn"); if (b && !b.disabled) b.textCont
 function showUrlError(msg) { const e = $("url-error"); e.textContent = msg; e.classList.remove("hidden"); }
 
 async function checkClipboard() {
-  if (!api || S.modal || $("url").value.trim()) return;
+  if (!api || S.modal || $("url").value.trim() || S.settings?.clip_watch) return;
   const u = await call("clipboard_url");
   if (!u || S.clipDismissed.has(u)) return;
   $("clip").dataset.url = u;
   $("clip-text").textContent = "From clipboard: " + u.replace(/^https?:\/\/(www\.)?/, "");
+  $("clip-add").textContent = "Add it";
   $("clip").classList.remove("hidden");
 }
+
+/* Clipboard watcher (off by default): links you copy gather in the note; Review opens the Add links sheet. */
+const CW = {last: "", links: new Map()};
+async function watchClipboard() {
+  try {
+    if (api && S.settings?.clip_watch && !IN && !S.review) {
+      const r = await call("clip_links");
+      const links = r?.links || [], sig = links.map(l => l.url).join("\n");
+      if (sig !== CW.last) {
+        CW.last = sig;
+        links.forEach(l => CW.links.set(l.url, l.known));
+        renderClipNote();
+      }
+    } else if (!S.settings?.clip_watch && CW.links.size) { CW.links.clear(); renderClipNote(); }
+  } catch (e) { /* the next tick tries again */ }
+  setTimeout(watchClipboard, document.hidden ? 3000 : 1500);
+}
+function renderClipNote() {
+  const n = CW.links.size, el = $("clip");
+  if (!S.settings?.clip_watch || !n) { if (el.dataset.watch) { el.classList.add("hidden"); el.dataset.watch = ""; } return; }
+  const unk = [...CW.links.values()].filter(k => k === false).length;
+  el.dataset.watch = "1";
+  el.dataset.url = n === 1 ? [...CW.links.keys()][0] : "";
+  $("clip-text").textContent = n === 1 ? "From clipboard: " + [...CW.links.keys()][0].replace(/^https?:\/\/(www\.)?/, "")
+    : `${n} links copied${unk ? ` · ${unk} not recognised` : ""}`;
+  $("clip-add").textContent = n === 1 ? "Add it" : "Review";
+  el.classList.remove("hidden");
+}
+async function clipNoteAction() {
+  const el = $("clip");
+  if (!el.dataset.watch) { const u = el.dataset.url; hideClip(u); const err = await addUrls([u]); if (err) toast(err, true); return; }
+  const urls = [...CW.links.keys()];
+  clearClipNote();
+  if (urls.length === 1) { const err = await addUrls(urls); if (err) toast(err, true); }
+  else { const err = await openIntake(urls, "your clipboard"); if (err) toast(err, true); }
+}
+function clearClipNote() { CW.links.clear(); $("clip").dataset.watch = ""; $("clip").classList.add("hidden"); }
 function hideClip(u) { if (u) S.clipDismissed.add(u); $("clip").classList.add("hidden"); }
 

@@ -36,13 +36,49 @@ class ReviewMixin:
         return ""
 
 
+    _known_cache: dict = {}
+
+    @classmethod
+    def _known_site(cls, url: str):
+        """True when yt-dlp has a site-specific extractor for this link, False when only its generic fallback
+        would try it, None when that can't be told (yt-dlp isn't importable here)."""
+        if url in cls._known_cache:
+            return cls._known_cache[url]
+        try:
+            from yt_dlp.extractor import gen_extractor_classes
+            res = any(ie.IE_NAME != "generic" and ie.suitable(url) for ie in gen_extractor_classes())
+        except Exception:
+            res = None
+        if len(cls._known_cache) > 2000:
+            cls._known_cache.clear()
+        cls._known_cache[url] = res
+        return res
+
+    def clip_links(self) -> dict:
+        """Web links in the clipboard text, each with whether yt-dlp knows the site. For the clipboard watcher."""
+        try:
+            text = _read_clipboard_text()
+        except Exception:
+            return {"ok": True, "links": []}
+        if not text or len(text) > 20000:
+            return {"ok": True, "links": []}
+        out, seen = [], set()
+        for m in re.findall(r"https?://[^\s<>\"'`]+", text):
+            u = m.rstrip("),.;")
+            if u not in seen and len(u) < 2000 and urlparse(u).hostname:
+                seen.add(u)
+                out.append({"url": u, "known": self._known_site(u)})
+            if len(out) >= 50:
+                break
+        return {"ok": True, "links": out}
+
     def intake_check(self, urls: list) -> dict:
         """Look over a pile of dropped or pasted links before anything starts: which are links at all, which
         repeat an earlier one, which are already in the download folder, which point at a whole playlist."""
         rows, seen = [], {}
         for i, raw in enumerate((urls or [])[:INTAKE_MAX]):
             url = str(raw or "").strip()[:2000]
-            row = {"url": url, "host": "", "bad": bool(self._check_url(url)), "dup": 0, "have": False, "playlist": False}
+            row = {"url": url, "host": "", "bad": bool(self._check_url(url)), "dup": 0, "have": False, "playlist": False, "known": None}
             if not row["bad"]:
                 host = (urlparse(url).hostname or "").lower()
                 row["host"] = host[4:] if host.startswith("www.") else host
@@ -53,6 +89,7 @@ class ReviewMixin:
                 else:
                     seen[key] = i
                 row["have"] = bool(self._lib_find(url))
+                row["known"] = self._known_site(url)
                 row["playlist"] = bool(re.search(r"[?&]list=", url) and not re.search(r"[?&]v=", url)) or "/playlist" in url
             rows.append(row)
         return {"ok": True, "rows": rows, "truncated": len(urls or []) > INTAKE_MAX}

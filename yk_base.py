@@ -147,6 +147,7 @@ SETTINGS_DEFAULTS: dict = {
     "subs_langs":            "en",        # comma-separated language codes
     "subs_auto":             False,       # also use YouTube's machine captions
     "chapters_embed":        True,        # add the video's chapter list to the file
+    "clip_watch":            False,       # collect links as they are copied, to review together
     "library_size":          "default",   # Library rows: "compact" | "default" | "comfy"
 }
 

@@ -490,4 +490,24 @@ def t_library():
     srv.shutdown()
 
 
-TESTS = (t_review, t_intake, t_library, t_onboarding, t_archive,)
+def t_clipwatch():
+    print("22. clipboard watcher: links from the clipboard, and which ones yt-dlp knows")
+    tmp = tempfile.mkdtemp(prefix="yk_clip_"); mod = load_engine(tmp); api = mod.Api()
+    import yk_api_review
+    clip = {"t": "Look: https://www.youtube.com/watch?v=abcdefghijk, and (https://example.org/page.html). https://www.youtube.com/watch?v=abcdefghijk"}
+    yk_api_review._read_clipboard_text = lambda: clip["t"]
+    r = api.clip_links()["links"]
+    check([x["url"] for x in r] == ["https://www.youtube.com/watch?v=abcdefghijk", "https://example.org/page.html"], "links are picked out of the text, trailing punctuation dropped, repeats merged")
+    check(r[0]["known"] in (True, None), "a YouTube link is a recognised site (or unknown when yt-dlp isn't installed)")
+    check(r[1]["known"] in (False, None), "an ordinary web page is flagged as not recognised")
+    clip["t"] = "no links here"
+    check(api.clip_links()["links"] == [], "text without links gives nothing")
+    clip["t"] = "https://a.test/" + "x" * 30000
+    check(api.clip_links()["links"] == [], "huge clipboard text is ignored")
+    clip["t"] = "\n".join("https://a.test/%d" % i for i in range(80))
+    check(len(api.clip_links()["links"]) == 50, "at most 50 links at a time")
+    check(api.intake_check(["https://www.youtube.com/watch?v=abcdefghijk"])["rows"][0].get("known") in (True, None) and "known" in api.intake_check(["https://example.org/p"])["rows"][0], "the Add links sheet gets the same flag")
+    check(api._settings["clip_watch"] is False and api.set_setting("clip_watch", True)["ok"], "off by default, and can be switched on")
+
+
+TESTS = (t_review, t_intake, t_library, t_clipwatch, t_onboarding, t_archive,)

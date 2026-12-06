@@ -37,9 +37,9 @@ function bindStatic() {
   };
   $("clear-finished").onclick = () => call("clear_finished");
   $("start-held").onclick = async () => { await call("hold_start_all"); const r = await call("poll", S.logSeq, S.reqRev, S.settingsRev); if (r) { applyPoll(r); renderQueue(); } };
-  $("clip-add").onclick = async () => { const u = $("clip").dataset.url; hideClip(u); const err = await addUrls([u]); if (err) toast(err, true); };
+  $("clip-add").onclick = clipNoteAction;
   $("clip-add").onkeydown = e => { if (e.key === "Enter") $("clip-add").click(); };
-  $("clip-dismiss").onclick = () => hideClip($("clip").dataset.url);
+  $("clip-dismiss").onclick = () => { if ($("clip").dataset.watch) clearClipNote(); else hideClip($("clip").dataset.url); };
   $("queue").addEventListener("click", onQueueClick);
   window.addEventListener("focus", checkClipboard);
   document.addEventListener("keydown", e => {
@@ -51,6 +51,7 @@ function bindStatic() {
     if (e.key === "Escape" && S.modal) { if (S.confirm) { S.confirm = null; renderModal(); } else closeModal(); }
   });
   checkClipboard();
+  watchClipboard();
 }
 
 /* ------------------------------------------------------------------ */

@@ -46,7 +46,8 @@ function intakeTag(r) {
   if (r.bad) return `<span class="in-tag bad">Not a link</span>`;
   return (r.playlist ? `<span class="in-tag pl">Playlist</span>` : "") +
     (r.dup ? `<span class="in-tag">Same as link ${r.dup}</span>` : "") +
-    (r.have ? `<span class="in-tag ok">Already in your folder</span>` : "");
+    (r.have ? `<span class="in-tag ok">Already in your folder</span>` : "") +
+    (r.known === false ? `<span class="in-tag" title="yt-dlp has no site-specific support for this address. It may still work.">Not recognised</span>` : "");
 }
 
 function renderIntake() {
