@@ -253,7 +253,8 @@ class PlaylistMixin:
         res = {"rc": None, "errors": [], "dests": [], "merge": None, "fmt": None, "started": False}
         cmd = build_command(job, verbose=self._settings["log_ytdlp_verbose"],
                             ffmpeg_location=self._settings.get("ffmpeg_location", ""),
-                            extra_args=self._js_runtime()["args"] + self._sub_args(job), item=(idx, pad),
+                            extra_args=self._js_runtime()["args"] + self._sub_args(job)
+                            + self._net_args(share=max(1, int(self._settings.get("playlist_workers") or 1))), item=(idx, pad),
                             item_url=job.item_urls[idx], cookies_path=cookie_path)
         if it.get("force"):
             cmd.insert(cmd.index("--newline"), "--force-overwrites")

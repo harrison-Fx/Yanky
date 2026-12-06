@@ -59,6 +59,7 @@ function renderModal() {
     $("cf-ok").focus();
   }
   bindControls(root);
+  bindNetwork(root);
 }
 
 function section(key, body, title) {

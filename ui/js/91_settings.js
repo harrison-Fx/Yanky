@@ -8,6 +8,7 @@ function settingsModal() {
       content = `<div class="stack" style="gap:6px"><label for="outdir" class="eyebrow">Save to</label>
           <div class="row"><input id="outdir" class="input grow" readonly value="${esc(s.download_dir)}"><button class="btn big" data-action="browse-folder">Browse…</button></div></div>
         ${section("download", controls("download", false))}
+        ${netSettings(s)}
         <div class="section"><div class="section-head"><span class="section-title">Clipboard</span></div>
           <label class="check"><input type="checkbox" data-setting="clip_watch" ${s.clip_watch ? "checked" : ""}>Collect links as I copy them</label>
           <div class="small muted" style="line-height:1.5">While Yanky is open, links you copy gather in a note above the queue so you can review and add them together. Nothing downloads on its own, and Yanky only looks at clipboard text that contains web links.</div></div>

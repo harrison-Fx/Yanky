@@ -18,6 +18,8 @@ from yk_base import (
     QUALITY_OPTIONS,
     QUICK_PARTS,
     SETTINGS_DEFAULTS,
+    PROXY_RE,
+    check_name_template,
     SETTING_SECTION,
     STYLE_PRESETS,
     _LOG_MAX_LINES,
@@ -73,6 +75,23 @@ class StateMixin:
             return {"ok": False, "error": "Invalid audio quality"}
         if key == "library_size" and value not in ("compact", "default", "comfy"):
             return {"ok": False, "error": "Invalid choice"}
+        if key == "speed_limit_kbps":
+            try:
+                value = int(value)
+            except (TypeError, ValueError):
+                return {"ok": False, "error": "Enter a number."}
+            if value < 0 or value > 10_000_000:
+                return {"ok": False, "error": "That speed isn't usable."}
+        if key == "proxy_mode" and value not in ("system", "none", "custom"):
+            return {"ok": False, "error": "Invalid choice"}
+        if key == "proxy_url":
+            value = value.strip()
+            if value and not PROXY_RE.match(value):
+                return {"ok": False, "error": "Use an address like http://host:8080 or socks5://host:1080."}
+        if key == "name_template":
+            value, why = check_name_template(value)
+            if why:
+                return {"ok": False, "error": why}
         if key == "subs_mode" and value not in ("embed", "file", "both"):
             return {"ok": False, "error": "Invalid choice"}
         if key == "subs_langs":
@@ -101,6 +120,53 @@ class StateMixin:
         self._save_settings()
         return {"ok": True, "settings": self._public_settings()}
 
+
+    def _net_args(self, share: int = 1) -> list:
+        """Speed limit and proxy for a yt-dlp run. share: how many runs go at once (the limit is divided between them)."""
+        s, args = self._settings, []
+        kb = int(s.get("speed_limit_kbps") or 0)
+        if kb > 0:
+            args += ["--limit-rate", f"{max(1, kb // max(1, share))}K"]
+        mode = s.get("proxy_mode", "system")
+        if mode == "custom" and s.get("proxy_url"):
+            args += ["--proxy", s["proxy_url"]]
+        elif mode == "none":
+            args += ["--proxy", ""]
+        return args
+
+    def _proxy_opts(self) -> dict:
+        """The same proxy choice for yt-dlp's Python API (looking a link up)."""
+        mode = self._settings.get("proxy_mode", "system")
+        if mode == "custom" and self._settings.get("proxy_url"):
+            return {"proxy": self._settings["proxy_url"]}
+        return {"proxy": ""} if mode == "none" else {}
+
+    def proxy_test(self, mode: str = "", url: str = "") -> dict:
+        """Fetch one tiny page the way a download would, so you know the proxy answers."""
+        opts = {"quiet": True, "no_warnings": True, "socket_timeout": 10}
+        mode = mode or self._settings.get("proxy_mode", "system")
+        if mode == "custom":
+            url = (url or self._settings.get("proxy_url") or "").strip()
+            if not PROXY_RE.match(url):
+                return {"ok": False, "error": "Enter the proxy address first."}
+            opts["proxy"] = url
+        elif mode == "none":
+            opts["proxy"] = ""
+        t0 = time.time()
+        try:
+            import yt_dlp
+            with yt_dlp.YoutubeDL(opts) as ydl:
+                ydl.urlopen("https://www.youtube.com/generate_204").close()
+        except Exception as e:
+            low = str(e).lower()
+            if "timed out" in low or "timeout" in low:
+                why = "It didn't answer in time."
+            elif "proxy" in low or "refused" in low or "connect" in low:
+                why = "Couldn't reach the proxy. Check the address and port, and that it's running."
+            else:
+                why = "Couldn't get through: " + re.sub(r"//[^/@\s]*@", "//***@", (str(e).splitlines() or ["no answer"])[0][:120])
+            return {"ok": False, "error": why}
+        return {"ok": True, "ms": int((time.time() - t0) * 1000)}
 
     def set_quality_override(self, mode: str) -> dict:
         """mode: 'off' | 'max' | 'preferred'"""

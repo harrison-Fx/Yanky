@@ -4,6 +4,15 @@
 
 CHANGELOG: list[dict] = [
     {
+        "version": "1.13.0",
+        "date": "2026-12-06",
+        "notes": [
+            "Speed limit (Settings → Downloads): No limit, a few presets, or your own number. When a playlist downloads several items at once, the limit is shared between them.",
+            "Proxy: use your system's (as before), none, or a custom address (http, https or socks5), with a Test button. It applies to downloads and to looking links up.",
+            "File names: choose how single videos are named, with Insert buttons for title, uploader, date, quality and video ID, a live preview and Reset to default. Playlist files keep their number in front.",
+        ],
+    },
+    {
         "version": "1.12.0",
         "date": "2026-12-06",
         "notes": [

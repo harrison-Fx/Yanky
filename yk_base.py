@@ -147,9 +147,44 @@ SETTINGS_DEFAULTS: dict = {
     "subs_langs":            "en",        # comma-separated language codes
     "subs_auto":             False,       # also use YouTube's machine captions
     "chapters_embed":        True,        # add the video's chapter list to the file
+    "speed_limit_kbps":      0,           # 0 = no limit; otherwise KB/s, shared between a playlist's workers
+    "proxy_mode":            "system",    # "system" (as before) | "none" (never use one) | "custom"
+    "proxy_url":             "",          # used when proxy_mode is "custom"
+    "name_template":         "%(title)s [%(quality)s]",   # file names of single videos
     "clip_watch":            False,       # collect links as they are copied, to review together
     "library_size":          "default",   # Library rows: "compact" | "default" | "comfy"
 }
+
+
+DEFAULT_NAME_TEMPLATE = "%(title)s [%(quality)s]"
+NAME_FIELDS = ("title", "uploader", "channel", "upload_date", "id", "quality")
+PROXY_RE = re.compile(r"^(?:https?|socks4a?|socks5h?)://[^\s/]+(?::\d{1,5})?/?$", re.I)
+
+
+def check_name_template(text: str) -> tuple:
+    """(clean template, '') or ('', reason). Only %(field)s from a short list, no folders, no characters Windows refuses."""
+    t = (text or "").strip()
+    if not t:
+        return DEFAULT_NAME_TEMPLATE, ""
+    if len(t) > 150:
+        return "", "That's too long for a file name."
+    if "/" in t or "\\" in t:
+        return "", "File names can't contain / or \\ (Yanky chooses the folder)."
+    out, fields = [], []
+    for part in re.split(r"(%\(\w+\)s)", t):
+        m = re.fullmatch(r"%\((\w+)\)s", part)
+        if m:
+            if m.group(1) not in NAME_FIELDS:
+                return "", "Unknown part %(" + m.group(1) + ")s. Use the Insert buttons."
+            fields.append(m.group(1))
+            out.append(part)
+        elif "%" in part:
+            return "", "A lone % can't be used. Use the Insert buttons for the changing parts."
+        else:
+            out.append(re.sub(r'[<>:"|?*\x00-\x1f]', "", part))
+    if "title" not in fields and "id" not in fields:
+        return "", "Include the title or the video ID, so files don't overwrite each other."
+    return "".join(out).strip(), ""
 
 
 # Packages the UI is allowed to ask pip to install / remove.
@@ -369,6 +404,9 @@ __all__ = [
     "QUALITY_RE",
     "QUICK_PARTS",
     "RELIABILITY_ARGS",
+    "DEFAULT_NAME_TEMPLATE",
+    "NAME_FIELDS",
+    "PROXY_RE",
     "SETTINGS_DEFAULTS",
     "SETTING_SECTION",
     "SIZE_RE",
@@ -402,6 +440,7 @@ __all__ = [
     "_fmt_eta",
     "_fmt_size",
     "_fmt_speed",
+    "check_name_template",
     "_parse_ykfile",
     "_ykfile_thumb",
     "_size_to_bytes",

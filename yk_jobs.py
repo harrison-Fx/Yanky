@@ -255,7 +255,8 @@ def _playlist_items_arg(job: "DownloadJob") -> str:
 
 def build_command(job: "DownloadJob", verbose: bool = False, ffmpeg_location: str = "",
                   extra_args: Optional[list[str]] = None, item: Optional[tuple] = None,
-                  item_url: Optional[str] = None, cookies_path: Optional[str] = None) -> list[str]:
+                  item_url: Optional[str] = None, cookies_path: Optional[str] = None,
+                  name_template: str = "") -> list[str]:
     """item=(index, pad) builds the command for ONE playlist entry (the parallel path):
     numbered by us, no archive, a polite pause between requests and a machine-readable
     line with the format that was really picked. cookies_path overrides the job's cookies."""
@@ -270,7 +271,8 @@ def build_command(job: "DownloadJob", verbose: bool = False, ffmpeg_location: st
     elif job.playlist:
         outtmpl = os.path.join(job.save_dir, f"%(playlist_index)s - %(title)s [{quality_tag}].%(ext)s")
     else:
-        outtmpl = os.path.join(job.out_dir, f"%(title)s [{quality_tag}].%(ext)s")
+        name = (name_template or "%(title)s [%(quality)s]").replace("%(quality)s", quality_tag)
+        outtmpl = os.path.join(job.out_dir, name + ".%(ext)s")
 
     playlist_flag = "--yes-playlist" if (job.playlist and not item) else "--no-playlist"
     cmd = _ytdlp_base() + ["--newline", playlist_flag, "-f", fmt, "-o", outtmpl] + RELIABILITY_ARGS

@@ -71,4 +71,47 @@ def t_persist():
     check(not os.path.exists(c.api._queue_path + ".tmp"), "no temp file left behind")
 
 
-TESTS = (t_log, t_corrupt, t_persist,)
+def t_network():
+    print("23. speed limit, proxy and file names")
+    tmp = tempfile.mkdtemp(prefix="yk_net_"); mod = load_engine(tmp); api = mod.Api()
+    check(api._net_args() == [], "defaults: no limit, system proxy, nothing added to the command")
+    api.set_setting("speed_limit_kbps", 1024)
+    check(api._net_args() == ["--limit-rate", "1024K"], "1 MB/s becomes --limit-rate 1024K")
+    check(api._net_args(share=4) == ["--limit-rate", "256K"], "a playlist's workers share the limit")
+    check(api._net_args(share=5000) == ["--limit-rate", "1K"], "never below 1K")
+    check(not api.set_setting("speed_limit_kbps", "fast")["ok"] and not api.set_setting("speed_limit_kbps", -5)["ok"], "bad speeds are refused")
+    api.set_setting("speed_limit_kbps", 0)
+    check(api._net_args() == [], "0 means no limit")
+    api.set_setting("proxy_mode", "none")
+    check(api._net_args() == ["--proxy", ""] and api._proxy_opts() == {"proxy": ""}, "None: explicitly no proxy")
+    api.set_setting("proxy_mode", "custom")
+    check(api._net_args() == [] , "custom without an address adds nothing")
+    check(api.set_setting("proxy_url", "http://user:pw@10.0.0.2:8080")["ok"] and api._net_args() == ["--proxy", "http://user:pw@10.0.0.2:8080"], "custom address is passed to yt-dlp")
+    check(api._proxy_opts() == {"proxy": "http://user:pw@10.0.0.2:8080"}, "and to link lookups")
+    check(api.set_setting("proxy_url", "socks5://localhost:1080")["ok"], "socks5 is accepted")
+    for bad in ("localhost:8080", "ftp://x:1", "http://a b", "javascript:alert(1)"):
+        check(not api.set_setting("proxy_url", bad)["ok"], f"refused proxy address {bad!r}")
+    check(not api.set_setting("proxy_mode", "x")["ok"], "unknown proxy mode refused")
+    check(api.proxy_test("custom", "nonsense")["ok"] is False, "testing a nonsense address says so")
+    c = mod.check_name_template
+    check(c("") == (mod.DEFAULT_NAME_TEMPLATE, ""), "empty means the default")
+    check(c("%(uploader)s - %(title)s (%(upload_date)s)") == ("%(uploader)s - %(title)s (%(upload_date)s)", ""), "fields are kept")
+    check(c('%(title)s: "best"?')[0] == '%(title)s best', "characters Windows refuses are removed")
+    for bad, why in (("%(title)s/%(id)s", "folders"), ("%(title)s\\x", "folders"), ("%(foo)s %(title)s", "unknown field"), ("100% %(title)s", "lone %"), ("[%(quality)s]", "no title or id"), ("x" * 200, "too long")):
+        check(c(bad)[1] != "", f"refused: {why}")
+    api.set_setting("name_template", "%(title)s - %(id)s")
+    job = mod.DownloadJob("https://x/v", "720p", False, "/o")
+    cmd = mod.build_command(job, name_template=api._settings["name_template"])
+    o = cmd[cmd.index("-o") + 1]
+    check(o.replace("\\", "/").endswith("/o/%(title)s - %(id)s.%(ext)s") or o.endswith("%(title)s - %(id)s.%(ext)s"), f"single video uses the pattern ({o})")
+    job2 = mod.DownloadJob("https://x/v", "720p", False, "/o")
+    o = mod.build_command(job2, name_template="%(title)s [%(quality)s]")
+    o = o[o.index("-o") + 1]
+    check("[720p]" in o, "the quality part becomes the chosen quality")
+    o = mod.build_command(job2, item=(3, 2), name_template="%(id)s")
+    o = o[o.index("-o") + 1]
+    check(os.path.basename(o).startswith("03 - %(title)s"), "playlist items keep their number and naming")
+    check(not api.set_setting("name_template", "100%")["ok"] and api._settings["name_template"] == "%(title)s - %(id)s", "a bad pattern leaves the old one in place")
+
+
+TESTS = (t_network, t_log, t_corrupt, t_persist,)

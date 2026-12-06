@@ -22,6 +22,7 @@ import ctypes
 import datetime
 import os
 import queue
+import re
 import subprocess
 import sys
 import threading
@@ -112,7 +113,7 @@ from yk_api_window import (
     WindowMixin,
 )
 
-VERSION = "1.12.0"    # keep this exact line: the updater of installed copies looks for it
+VERSION = "1.13.0"    # keep this exact line: the updater of installed copies looks for it
 
 # Everything the engine modules define is also reachable as yanky_web.<name> (the tests and old code use it).
 from yk_output import OutputParser
@@ -537,6 +538,7 @@ class Api(UpdaterMixin, CookiesMixin, RequirementsMixin, StateMixin, ReviewMixin
                     opts["extractor_args"] = {"twitter": {"api": ["legacy"]}}
                 if job.cookies_path and not job.cookies_path.endswith(".bin"):
                     opts["cookiefile"] = job.cookies_path
+                opts.update(self._proxy_opts())
                 with yt_dlp.YoutubeDL(opts) as probe:
                     info      = probe.extract_info(job.url, download=False) or {}
                     raw_title = (info.get("title") or "").strip()
@@ -615,9 +617,11 @@ class Api(UpdaterMixin, CookiesMixin, RequirementsMixin, StateMixin, ReviewMixin
             try:
                 cmd = build_command(job, verbose=self._settings["log_ytdlp_verbose"],
                                     ffmpeg_location=self._settings.get("ffmpeg_location", ""),
-                                    extra_args=self._js_runtime()["args"] + self._sub_args(job))
+                                    extra_args=self._js_runtime()["args"] + self._sub_args(job) + self._net_args(),
+                                    name_template=self._settings.get("name_template", ""))
                 if self._settings["log_show_command"]:
-                    shown = [("<cookies file>" if i > 0 and cmd[i - 1] == "--cookies" else c)
+                    shown = [("<cookies file>" if i > 0 and cmd[i - 1] == "--cookies"
+                              else re.sub(r"//[^/@\s]*@", "//***@", c) if i > 0 and cmd[i - 1] == "--proxy" else c)
                              for i, c in enumerate(cmd[2:], start=2)]
                     self._job_log(job, f"cmd: {' '.join(shown)}")
                 process = subprocess.Popen(

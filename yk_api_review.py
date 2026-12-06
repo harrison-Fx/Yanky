@@ -130,6 +130,7 @@ class ReviewMixin:
             opts["http_headers"] = {"Referer": referer}
         if cookies_path and not cookies_path.endswith(".bin") and os.path.isfile(cookies_path):
             opts["cookiefile"] = cookies_path
+        opts.update(self._proxy_opts())
         with yt_dlp.YoutubeDL(opts) as ydl:
             return ydl.extract_info(url, download=False) or {}
 
