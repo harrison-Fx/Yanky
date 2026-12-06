@@ -1,0 +1,48 @@
+# Runs Yanky's tests on every push and pull request. Free for a public repository.
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  linux:
+    name: Tests and browser check (Linux)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install what the tests need
+        run: pip install "yt-dlp[default]" pillow playwright
+      - name: Engine and page tests
+        run: python tests/run.py
+      - name: Browser smoke test
+        run: |
+          playwright install --with-deps chromium
+          python tests/browser/smoke.py
+      - name: The update feed matches what GitHub serves
+        if: github.event_name == 'push'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python tools/check_feed.py "$GITHUB_REPOSITORY" "$GITHUB_SHA"
+
+  windows:
+    name: Tests (Windows)
+    runs-on: windows-latest
+    timeout-minutes: 25
+    # Informs, but never blocks, until it has been seen passing on a real Windows machine
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install what the tests need
+        run: pip install "yt-dlp[default]" pillow pystray winotify
+      - name: Engine and page tests
+        run: python tests/run.py
