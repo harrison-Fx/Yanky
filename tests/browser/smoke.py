@@ -1,0 +1,86 @@
+"""Browser smoke test: the real page talking to the real engine, no pywebview window.
+
+Run:  python tests/browser/smoke.py     (needs: pip install playwright, and Chrome or Chromium)
+Opens the page at three window sizes, visits every Settings section, and fails on JavaScript errors,
+a page that scrolls sideways, or a Settings section that does not open. Optional: it is not part of
+tests/test_pool.py because it needs a browser."""
+import asyncio, http.server, json, os, shutil, sys, tempfile, threading
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(os.path.dirname(HERE))
+sys.path.insert(0, os.path.join(ROOT, "tests"))
+from common import load_engine  # noqa: E402
+
+SHIM = """<script>
+window.pywebview={api:new Proxy({},{get:(t,n)=>async(...a)=>{const r=await fetch('/api/'+n,{method:'POST',body:JSON.stringify(a)});const j=await r.json();if(j.__err)throw new Error(j.__err);return j.v;}})};
+setTimeout(()=>window.dispatchEvent(new Event('pywebviewready')),50);
+</script>"""
+SIZES = [(380, 560), (480, 700), (900, 600)]
+
+
+def serve():
+    tmp = tempfile.mkdtemp(prefix="yk_browser_")
+    mod = load_engine(tmp)
+    shutil.copy(os.path.join(ROOT, "yanky_ui.html"), tmp)
+    api = mod.Api()
+    api._cache["first_run_done"] = True
+    api._http_get = lambda url, t=15: b"{}"          # never reach the network
+
+    class H(http.server.BaseHTTPRequestHandler):
+        def log_message(self, *a): pass
+        def do_GET(self):
+            html = open(os.path.join(tmp, "yanky_ui.html"), encoding="utf-8").read().replace("<head>", "<head>" + SHIM, 1)
+            b = html.encode(); self.send_response(200); self.send_header("Content-Type", "text/html; charset=utf-8"); self.end_headers(); self.wfile.write(b)
+        def do_POST(self):
+            name = self.path.split("/")[-1]; args = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+            try: v = {"v": getattr(api, name)(*args)}
+            except Exception as e: v = {"__err": str(e)}
+            b = json.dumps(v).encode(); self.send_response(200); self.end_headers(); self.wfile.write(b)
+    srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), H)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    return "http://127.0.0.1:%d/" % srv.server_address[1]
+
+
+async def main():
+    try:
+        from playwright.async_api import async_playwright
+    except ImportError:
+        print("skipped: playwright is not installed"); return 0
+    url, bad = serve(), []
+    async with async_playwright() as p:
+        exe = next((c for c in ("/usr/bin/google-chrome", "/usr/bin/chromium") if os.path.exists(c)), None)
+        b = await p.chromium.launch(executable_path=exe, args=["--no-sandbox"]) if exe else await p.chromium.launch()
+        for w, h in SIZES:
+            pg = await b.new_page(viewport={"width": w, "height": h}); errs = []
+            pg.on("pageerror", lambda e: errs.append(str(e)))
+            await pg.goto(url); await pg.wait_for_timeout(1200)
+            for sel in ("[data-wel=skip]", "[data-close]"):
+                if await pg.locator(sel).count():
+                    try: await pg.locator(sel).first.click(timeout=800); await pg.wait_for_timeout(200)
+                    except Exception: pass
+            await pg.click("#settings-btn"); await pg.wait_for_timeout(300)
+            secs = await pg.evaluate("[...document.querySelectorAll('[data-section]')].map(e=>e.dataset.section)")
+            if not secs: bad.append(f"{w}x{h}: settings shows no sections")
+            for s in secs:
+                try:
+                    if await pg.locator(".check-modal").count():                       # a section can open its own dialog
+                        await pg.keyboard.press("Escape"); await pg.wait_for_timeout(250)
+                        if not await pg.locator(".modal").count():
+                            await pg.click("#settings-btn"); await pg.wait_for_timeout(300)
+                    if not await pg.locator(f"[data-section={s}]").is_visible():      # vertical layout: back to the list first
+                        await pg.click("[data-setback]", timeout=1500); await pg.wait_for_timeout(250)
+                    await pg.click(f"[data-section={s}]", timeout=1500); await pg.wait_for_timeout(250)
+                except Exception as e:
+                    bad.append(f"{w}x{h}: section {s} did not open ({str(e)[:400]!r})")
+                    break
+            over = await pg.evaluate("document.documentElement.scrollWidth > innerWidth + 2")
+            if over: bad.append(f"{w}x{h}: page scrolls sideways")
+            bad += [f"{w}x{h}: {e}" for e in errs]
+            print(f"{w}x{h}: {len(secs)} sections, {len(errs)} script errors")
+            await pg.close()
+        await b.close()
+    for m in bad: print("FAIL", m)
+    print("browser smoke:", "FAILED" if bad else "ok")
+    return 1 if bad else 0
+
+sys.exit(asyncio.run(main()))
