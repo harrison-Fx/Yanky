@@ -15,7 +15,7 @@ const narrowLayout = () => matchMedia("(max-width:760px)").matches;
 function logLine(e) {
   const ic = e.kind === "done" ? LI.ok : e.kind === "warn" ? LI.warn : e.kind === "error" ? LI.err : "";
   const show = e.job && (isProblem(e) || e.kind === "done") && S.jobs.some(j => j.id === e.job) ? `<a class="lshow" data-show="${e.job}" role="button" tabindex="0">Show</a>` : "";
-  return `${e.ts ? `<span class="ts">${esc(e.ts)}</span>` : ""}<span class="lic k-${e.kind}">${ic}</span><span class="lt k-${e.kind}">${esc(e.job ? e.text.replace(/^#\d+ /, "") : e.text)}</span>${show}`;
+  return `${e.ts ? `<span class="ts">${esc(e.ts)}</span>` : ""}<span class="lic k-${e.kind}">${ic}</span><span class="lt k-${e.kind}">${esc((e.job ? e.text.replace(/^#\d+ /, "") : e.text).replace(/^\u26a0\s*/, ""))}</span>${show}`;
 }
 function logNode(e) {
   const d = document.createElement("div");

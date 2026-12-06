@@ -9,3 +9,4 @@
 .minw0{min-width:0}
 a[role=button]{cursor:pointer}
 .c-faint{color:var(--faint)}
+a[data-custom]{display:inline-flex;align-items:center;min-height:28px;padding:0 4px;margin:-6px -4px}

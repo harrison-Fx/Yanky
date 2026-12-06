@@ -4,6 +4,13 @@
 
 CHANGELOG: list[dict] = [
     {
+        "version": "1.14.6",
+        "date": "2026-12-06",
+        "notes": [
+            "Small fixes from a UI check: warning lines in the log no longer show two warning signs, the Customize link in Quick options is easier to hit, and a few error messages now say what to do instead of just 'Invalid'.",
+        ],
+    },
+    {
         "version": "1.14.5",
         "date": "2026-12-06",
         "notes": [

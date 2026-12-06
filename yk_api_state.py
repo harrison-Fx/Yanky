@@ -65,17 +65,17 @@ class StateMixin:
         elif isinstance(default, str):
             value = str(value or "")
         if key == "preferred_quality" and value not in QUALITY_OPTIONS[1:]:
-            return {"ok": False, "error": "Invalid quality"}
+            return {"ok": False, "error": "Pick one of the listed qualities."}
         if key == "cookies_browser" and value not in BROWSER_OPTIONS:
-            return {"ok": False, "error": "Invalid browser"}
+            return {"ok": False, "error": "Pick one of the listed browsers."}
         if key == "paste_flow" and value not in ("now", "review", "hold"):
-            return {"ok": False, "error": "Invalid choice"}
+            return {"ok": False, "error": "Pick one of the listed choices."}
         if key == "audio_format" and value not in AUDIO_FORMATS:
-            return {"ok": False, "error": "Invalid audio format"}
+            return {"ok": False, "error": "Pick one of the listed audio formats."}
         if key == "audio_quality" and value not in AUDIO_QUALITIES:
-            return {"ok": False, "error": "Invalid audio quality"}
+            return {"ok": False, "error": "Pick one of the listed audio qualities."}
         if key == "library_size" and value not in ("compact", "default", "comfy"):
-            return {"ok": False, "error": "Invalid choice"}
+            return {"ok": False, "error": "Pick one of the listed choices."}
         if key == "speed_limit_kbps":
             try:
                 value = int(value)
@@ -84,7 +84,7 @@ class StateMixin:
             if value < 0 or value > 10_000_000:
                 return {"ok": False, "error": "That speed isn't usable."}
         if key == "proxy_mode" and value not in ("system", "none", "custom"):
-            return {"ok": False, "error": "Invalid choice"}
+            return {"ok": False, "error": "Pick one of the listed choices."}
         if key == "proxy_url":
             value = value.strip()
             if value and not PROXY_RE.match(value):
@@ -94,7 +94,7 @@ class StateMixin:
             if why:
                 return {"ok": False, "error": why}
         if key == "subs_mode" and value not in ("embed", "file", "both"):
-            return {"ok": False, "error": "Invalid choice"}
+            return {"ok": False, "error": "Pick one of the listed choices."}
         if key == "subs_langs":
             toks = [c for c in re.split(r"[\s,;]+", value) if c]
             codes = [c for c in toks if re.fullmatch(r"[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*", c) and c.lower() != "all"]
@@ -105,7 +105,7 @@ class StateMixin:
             try:
                 value = max(1, min(PLAYLIST_WORKERS_MAX, int(value)))
             except (TypeError, ValueError):
-                return {"ok": False, "error": "Invalid number"}
+                return {"ok": False, "error": "Enter a whole number."}
         changed = self._settings.get(key) != value
         self._settings[key] = value
         sec = SETTING_SECTION.get(key)
