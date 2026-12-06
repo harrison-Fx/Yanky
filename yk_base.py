@@ -110,7 +110,7 @@ RESETTABLE = ("always_max", "always_preferred", "preferred_quality", "embed_thum
               "notifications_enabled", "minimize_to_tray", "log_ytdlp_verbose", "log_show_command", "log_show_cookies",
               "log_show_states", "playlist_workers", "audio_format", "audio_quality", "playlist_folders", "paste_flow",
               "archive_lookup", "archive_ask", "archive_remember", "subs_enabled", "subs_mode", "subs_langs", "subs_auto",
-              "chapters_embed", "speed_limit_kbps", "proxy_mode", "proxy_url", "name_template", "clip_watch", "library_size")
+              "chapters_embed", "speed_limit_kbps", "proxy_mode", "proxy_url", "name_template", "clip_watch", "library_size", "show_thumbs")
 
 
 # Maps yt-dlp browser name -> Windows process filename for lock detection.
@@ -163,7 +163,8 @@ SETTINGS_DEFAULTS: dict = {
     "proxy_url":             "",          # used when proxy_mode is "custom"
     "name_template":         "%(title)s [%(quality)s]",   # file names of single videos
     "clip_watch":            False,       # collect links as they are copied, to review together
-    "library_size":          "default",   # Library rows: "compact" | "default" | "comfy"
+    "library_size":          "default",   # row size everywhere: "compact" | "default" | "comfy"
+    "show_thumbs":           True,        # pictures on queue and Library rows
 }
 
 

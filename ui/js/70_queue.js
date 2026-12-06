@@ -20,7 +20,7 @@ function segMeta(j) {
   return `${lead}${rest}<span class="sg-pct">${ps(g.overall)}%</span>`;
 }
 function patchSeg(el, j) {
-  const art = el.firstElementChild, g = j.seg, v = segVals(g);
+  const art = el.querySelector(":scope > .job"), g = j.seg, v = segVals(g);
   if (!art || !art.querySelector(".sgbar")) return false;
   art.classList.remove("st-video", "st-audio", "st-merge"); art.classList.add("st-" + g.stage);
   const bar = art.querySelector(".sgbar"); bar.classList.toggle("merge", v.m);

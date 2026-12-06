@@ -233,6 +233,17 @@ function jobCard(j) {
   return `<article class="job"><div class="row" style="color:var(--muted)">${ICON.off}<span class="grow ellipsis" title="${title}">${title}</span><span class="small">Cancelled</span>${btn("retry", "Retry")}${ibtn("remove", ICON.x, "Remove from list")}</div></article>`;
 }
 
+/* The picture on a queue row: what the info lookup found, or YouTube's own for a YouTube link */
+function queueThumb(j) {
+  const m = /(?:[?&]v=|youtu\.be\/|\/shorts\/)([\w-]{11})/.exec(j.url || "");
+  const src = j.thumb || (m ? `https://i.ytimg.com/vi/${m[1]}/mqdefault.jpg` : "");
+  return `<div class="qth ${j.audio_only ? "aud" : ""}" aria-hidden="true">${j.audio_only ? ICON.music : ICON.film}${src ? `<img src="${esc(src)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : ""}</div>`;
+}
+const DENSITY = {
+  compact: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 5h16M4 9.7h16M4 14.3h16M4 19h16"/></svg>',
+  default: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>',
+  comfy: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 8h16M4 16h16"/></svg>',
+};
 function renderQueue() {
   const q = $("queue");
   const active = S.jobs.filter(j => ["downloading", "resolving"].includes(j.state)).length;
@@ -265,10 +276,12 @@ function renderQueue() {
     let el = byId.get(id);
     if (!el) { el = document.createElement("div"); el.dataset.id = id; }
     // a split-progress card only redraws when something besides its live numbers changes; the numbers are patched in place
-    const key = j.state === "downloading" && j.seg
-      ? jobCard({...j, speed: "", eta: "", percent: 0, seg: {...j.seg, stage: "video", v: 0, a: 0, wv: .94, overall: 0, merge_age: 0}}) : html;
+    const th = queueThumb(j);
+    const key = th + (j.state === "downloading" && j.seg
+      ? jobCard({...j, speed: "", eta: "", percent: 0, seg: {...j.seg, stage: "video", v: 0, a: 0, wv: .94, overall: 0, merge_age: 0}}) : html);
+    el.className = "qrow";
     if (cardCache.get(id) !== key) {
-      el.innerHTML = html; cardCache.set(id, key);
+      el.innerHTML = th + html; cardCache.set(id, key);
     } else if (j.state === "downloading" && j.seg) patchSeg(el, j);
     const want = prev ? prev.nextSibling : q.firstChild;
     if (el !== want) q.insertBefore(el, want);
@@ -299,3 +312,10 @@ async function onQueueClick(e) {
   else if (r && !r.ok && r.error) toast(r.error, true);
 }
 
+
+$("qsize").innerHTML = ["compact", "default", "comfy"].map(k => `<button data-qsize="${k}" aria-label="${k[0].toUpperCase() + k.slice(1)} rows" title="${k[0].toUpperCase() + k.slice(1)} rows">${DENSITY[k]}</button>`).join("");
+$("qsize").addEventListener("click", async e => {
+  const b = e.target.closest("[data-qsize]"); if (!b) return;
+  const r = await call("set_setting", "library_size", b.dataset.qsize);
+  if (r?.ok) { S.settings = r.settings; rerender(); } else if (r) toast(r.error, true);
+});

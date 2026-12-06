@@ -54,7 +54,7 @@ function libRow(r, size) {
   const main = size === "compact"
     ? `<div class="lb-main"><span class="lb-t" title="${esc(r.title)}">${esc(r.title)}</span><div class="chips">${chips}</div></div>`
     : `<div class="lb-main"><span class="lb-t" title="${esc(r.title)}">${esc(r.title)}</span><div class="chips">${chips}</div>${size === "comfy" ? `<span class="lb-meta">${esc(libTime(r.at))}${r.here ? "" : ""}</span>` : ""}</div>`;
-  return `<div class="lb-row ${size} ${r.here ? "" : "gone"}" data-k="${esc(r.key)}">${size === "compact" ? "" : th}${main}<div class="lb-act">${act}</div></div>`;
+  return `<div class="lb-row ${size} ${r.here ? "" : "gone"}" data-k="${esc(r.key)}">${size === "compact" || S.settings.show_thumbs === false ? "" : th}${main}<div class="lb-act">${act}</div></div>`;
 }
 
 function libListHtml() {

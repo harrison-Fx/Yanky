@@ -386,6 +386,22 @@ body.dragging::after{content:"Drop a cookies.txt to import it, or a link to down
 .sitem.flash{animation:sflash 1.8s ease-out}
 @keyframes sflash{0%,35%{border-color:var(--gold);box-shadow:0 0 0 3px var(--gold-bg)}100%{border-color:var(--line);box-shadow:none}}
 .pin[disabled]{opacity:.6;cursor:default}
+/* One row size (Settings > Appearance) for the queue and the long lists */
+.qrow{display:flex;gap:10px;align-items:flex-start}
+.qrow>.job{flex:1;min-width:0}
+.qth{position:relative;flex:none;width:64px;aspect-ratio:16/9;border-radius:6px;overflow:hidden;background:var(--card);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;color:#6FA8DC;margin-top:2px}
+.qth.aud{color:#E9B949}
+.qth img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;background:var(--card)}
+body[data-size=comfy] .qth{width:112px}
+body[data-size=compact] .qth,body[data-thumbs=off] .qth{display:none}
+body[data-size=compact] .job{padding:6px 10px;gap:4px}
+body[data-size=compact] .job-meta{font-size:11.5px}
+body[data-size=comfy] .job{padding:14px 16px;gap:10px}
+body[data-size=compact] .queue-list{gap:4px}
+body[data-size=compact] .rv-row{height:26px;font-size:12px}
+body[data-size=comfy] .rv-row{height:40px}
+#qsize button{width:28px;padding:0;justify-content:center}
+@media (max-width:760px){body[data-size=default] .qth{display:none}body[data-size=comfy] .qth{width:84px}}
 /* --- polish: states, checkboxes, scrolling, motion (v1.7.3) --- */
 input[type=checkbox],input[type=radio]{appearance:none;-webkit-appearance:none;flex:none;width:18px;height:18px;margin:0;border:1.5px solid #4A4E58;background:transparent;cursor:pointer;display:inline-grid;place-content:center;vertical-align:middle;transition:background .12s ease-out,border-color .12s ease-out,box-shadow .12s ease-out,transform .08s ease-out}
 input[type=checkbox]{border-radius:5px}
@@ -557,11 +573,12 @@ input[type=checkbox]:disabled,input[type=radio]:disabled{opacity:.4;cursor:defau
     </div>
   </section>
 
-  <section class="panel queue">
+  <section class="panel queue" id="queue-panel">
     <div class="queue-head">
       <span style="font-weight:600;font-size:14px">Queue</span>
       <span class="muted small" id="queue-count"></span>
       <div class="grow"></div>
+      <div class="seg sm" id="qsize" role="group" aria-label="Row size"></div>
       <button class="btn primary hidden" id="start-held">Start held</button>
       <button class="btn" id="pause-all">Pause all</button>
       <button class="btn" id="clear-finished">Clear finished</button>
@@ -1450,7 +1467,7 @@ function libRow(r, size) {
   const main = size === "compact"
     ? `<div class="lb-main"><span class="lb-t" title="${esc(r.title)}">${esc(r.title)}</span><div class="chips">${chips}</div></div>`
     : `<div class="lb-main"><span class="lb-t" title="${esc(r.title)}">${esc(r.title)}</span><div class="chips">${chips}</div>${size === "comfy" ? `<span class="lb-meta">${esc(libTime(r.at))}${r.here ? "" : ""}</span>` : ""}</div>`;
-  return `<div class="lb-row ${size} ${r.here ? "" : "gone"}" data-k="${esc(r.key)}">${size === "compact" ? "" : th}${main}<div class="lb-act">${act}</div></div>`;
+  return `<div class="lb-row ${size} ${r.here ? "" : "gone"}" data-k="${esc(r.key)}">${size === "compact" || S.settings.show_thumbs === false ? "" : th}${main}<div class="lb-act">${act}</div></div>`;
 }
 
 function libListHtml() {
@@ -1756,6 +1773,8 @@ const REG = [
   {id: "notifications", sec: "notifications", label: "Notifications and tray", d: "Toasts and the tray icon", kw: "toast winotify tray minimize close hide done", keys: ["notifications_enabled", "minimize_to_tray"]},
   {id: "logging", sec: "logging", label: "Log detail", d: "What the log shows", kw: "verbose command debug states cookies output", keys: ["log_ytdlp_verbose", "log_show_command", "log_show_cookies", "log_show_states"]},
   {id: "ytdlp", sec: "ytdlp", label: "yt-dlp updates", d: "Check or update yt-dlp", kw: "update version install broken", keys: []},
+  {id: "show_thumbs", sec: "appearance", label: "Thumbnails", d: "Pictures on queue and Library rows", kw: "pictures images preview covers", keys: ["show_thumbs"], pin: false},
+  {id: "legend", sec: "appearance", label: "Colour guide", d: "What the colours mean", kw: "blue yellow orange green purple meaning legend chips", keys: [], pin: false},
   {id: "library_size", sec: "appearance", label: "Row size", d: "Compact, default or comfy lists", kw: "density compact comfy library thumbnails size", keys: ["library_size"]},
 ];
 const regItem = id => REG.find(r => r.id === id);
@@ -1877,7 +1896,9 @@ function singleControls(key, compact) {
     case "name_template": return lean(netNames(s), compact);
     case "clip_watch": return `<label class="check"><input type="checkbox" data-setting="clip_watch" ${s.clip_watch ? "checked" : ""}>Collect links as I copy them</label>${compact ? "" : `<div class="small muted" style="line-height:1.5">While Yanky is open, links you copy gather in a note above the queue so you can review and add them together. Nothing downloads on its own, and Yanky only looks at clipboard text that contains web links.</div>`}`;
     case "archive": return archiveControls(s, compact);
-    case "library_size": return `<div class="seg" role="group" aria-label="Row size">${[["compact", "Compact"], ["default", "Default"], ["comfy", "Comfy"]].map(([k, l]) => `<button data-sizeset="${k}" class="${s.library_size === k ? "on" : ""}">${l}</button>`).join("")}</div>`;
+    case "show_thumbs": return `<label class="check"><input type="checkbox" data-setting="show_thumbs" ${s.show_thumbs ? "checked" : ""}>Show pictures on queue and Library rows</label>${compact ? "" : `<div class="small muted">Turn off to save space. Compact rows never show pictures.</div>`}`;
+    case "legend": return `<div class="row wrap" style="gap:8px">${chip("vid", "Video", ICON.film)}${chip("aud", "Audio", ICON.music)}${chip("site", "Site")}${chip("q", "1080p")}${chip("sz", "48 MB")}${chip("bad", "Problem")}</div><div class="small muted" style="line-height:1.5">Blue is video and yellow is audio. Orange only ever means something went wrong. Purple is a merge in progress, and green is done.</div>`;
+    case "library_size": return `<div class="stack" style="gap:8px"><div class="seg" role="group" aria-label="Row size">${[["compact", "Compact"], ["default", "Default"], ["comfy", "Comfy"]].map(([k, l]) => `<button data-sizeset="${k}" class="${s.library_size === k ? "on" : ""}">${l}</button>`).join("")}</div>${compact ? "" : `<div class="small muted">Applies to the queue, the Library and long lists like playlist items.</div>`}</div>`;
   }
   return "";
 }
@@ -1968,6 +1989,9 @@ function controls(key, compact) {
 
 function renderQuick() {
   syncAddBtn();
+  const size = S.settings.library_size || "default";
+  document.body.dataset.size = size; document.body.dataset.thumbs = S.settings.show_thumbs === false ? "off" : "on";
+  document.querySelectorAll("#qsize [data-qsize]").forEach(b => b.classList.toggle("on", b.dataset.qsize === size));
   const pins = S.settings.pinned_categories;
   let html = `<div class="row" style="justify-content:space-between">
       <span class="eyebrow">Quick options</span>
@@ -2188,7 +2212,7 @@ function segMeta(j) {
   return `${lead}${rest}<span class="sg-pct">${ps(g.overall)}%</span>`;
 }
 function patchSeg(el, j) {
-  const art = el.firstElementChild, g = j.seg, v = segVals(g);
+  const art = el.querySelector(":scope > .job"), g = j.seg, v = segVals(g);
   if (!art || !art.querySelector(".sgbar")) return false;
   art.classList.remove("st-video", "st-audio", "st-merge"); art.classList.add("st-" + g.stage);
   const bar = art.querySelector(".sgbar"); bar.classList.toggle("merge", v.m);
@@ -2448,6 +2472,17 @@ function jobCard(j) {
   return `<article class="job"><div class="row" style="color:var(--muted)">${ICON.off}<span class="grow ellipsis" title="${title}">${title}</span><span class="small">Cancelled</span>${btn("retry", "Retry")}${ibtn("remove", ICON.x, "Remove from list")}</div></article>`;
 }
 
+/* The picture on a queue row: what the info lookup found, or YouTube's own for a YouTube link */
+function queueThumb(j) {
+  const m = /(?:[?&]v=|youtu\.be\/|\/shorts\/)([\w-]{11})/.exec(j.url || "");
+  const src = j.thumb || (m ? `https://i.ytimg.com/vi/${m[1]}/mqdefault.jpg` : "");
+  return `<div class="qth ${j.audio_only ? "aud" : ""}" aria-hidden="true">${j.audio_only ? ICON.music : ICON.film}${src ? `<img src="${esc(src)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : ""}</div>`;
+}
+const DENSITY = {
+  compact: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 5h16M4 9.7h16M4 14.3h16M4 19h16"/></svg>',
+  default: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>',
+  comfy: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 8h16M4 16h16"/></svg>',
+};
 function renderQueue() {
   const q = $("queue");
   const active = S.jobs.filter(j => ["downloading", "resolving"].includes(j.state)).length;
@@ -2480,10 +2515,12 @@ function renderQueue() {
     let el = byId.get(id);
     if (!el) { el = document.createElement("div"); el.dataset.id = id; }
     // a split-progress card only redraws when something besides its live numbers changes; the numbers are patched in place
-    const key = j.state === "downloading" && j.seg
-      ? jobCard({...j, speed: "", eta: "", percent: 0, seg: {...j.seg, stage: "video", v: 0, a: 0, wv: .94, overall: 0, merge_age: 0}}) : html;
+    const th = queueThumb(j);
+    const key = th + (j.state === "downloading" && j.seg
+      ? jobCard({...j, speed: "", eta: "", percent: 0, seg: {...j.seg, stage: "video", v: 0, a: 0, wv: .94, overall: 0, merge_age: 0}}) : html);
+    el.className = "qrow";
     if (cardCache.get(id) !== key) {
-      el.innerHTML = html; cardCache.set(id, key);
+      el.innerHTML = th + html; cardCache.set(id, key);
     } else if (j.state === "downloading" && j.seg) patchSeg(el, j);
     const want = prev ? prev.nextSibling : q.firstChild;
     if (el !== want) q.insertBefore(el, want);
@@ -2514,6 +2551,13 @@ async function onQueueClick(e) {
   else if (r && !r.ok && r.error) toast(r.error, true);
 }
 
+
+$("qsize").innerHTML = ["compact", "default", "comfy"].map(k => `<button data-qsize="${k}" aria-label="${k[0].toUpperCase() + k.slice(1)} rows" title="${k[0].toUpperCase() + k.slice(1)} rows">${DENSITY[k]}</button>`).join("");
+$("qsize").addEventListener("click", async e => {
+  const b = e.target.closest("[data-qsize]"); if (!b) return;
+  const r = await call("set_setting", "library_size", b.dataset.qsize);
+  if (r?.ok) { S.settings = r.settings; rerender(); } else if (r) toast(r.error, true);
+});
 /* ------------------------------------------------------------------ */
 /* Log                                                                 */
 /* ------------------------------------------------------------------ */

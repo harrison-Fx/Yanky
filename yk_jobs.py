@@ -376,6 +376,7 @@ class DownloadJob:
         self._yk_height = 0
         self._yk_ext = ""
         self._yk_thumb = ""
+        self.thumb = ""             # picture shown on the queue row, found when the link is looked up
         self.dup_note = ""
         self.hold_sizes: dict = {}      # height -> bytes, for the estimate on a held card
         self.hold_ready = False
@@ -513,7 +514,7 @@ class DownloadJob:
 
     def to_dict(self) -> dict:
         return {
-            "id": self.id, "url": self.url, "title": self.title, "state": self.state,
+            "id": self.id, "url": self.url, "title": self.title, "state": self.state, "thumb": self.thumb,
             "seg": self.seg_info() if self.state in ("downloading", "paused") else None,
             "status": self.status, "percent": round(self.percent, 1), "size": self.size,
             "speed": self.speed, "eta": self.eta, "tag": self.tag, "playlist": self.playlist,

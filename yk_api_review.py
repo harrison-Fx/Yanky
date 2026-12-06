@@ -266,6 +266,9 @@ class ReviewMixin:
             r = {}
         if r.get("ok") and r.get("kind") == "video" and job.state == "held":
             job.title = r.get("title") or job.title
+            th = r.get("thumb")
+            if isinstance(th, str) and th.startswith(("http://", "https://")) and len(th) <= 600:
+                job.thumb = th
             job.hold_sizes = {str(k): v for k, v in (r.get("sizes") or {}).items()}
         job.hold_ready = True
         self._save_queue()

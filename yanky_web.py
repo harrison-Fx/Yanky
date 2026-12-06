@@ -544,6 +544,9 @@ class Api(UpdaterMixin, CookiesMixin, RequirementsMixin, StateMixin, ReviewMixin
                     raw_title = (info.get("title") or "").strip()
                     uploader  = (info.get("uploader") or info.get("uploader_id") or "").strip()
                     caption   = (info.get("description") or raw_title).strip()
+                    th = info.get("thumbnail")
+                    if isinstance(th, str) and th.startswith(("http://", "https://")) and len(th) <= 600:
+                        job.thumb = th
                     if job.playlist:
                         entries = [e for e in (info.get("entries") or [])][:2000]
                         for i, e in enumerate(entries, 1):
