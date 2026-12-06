@@ -8,7 +8,7 @@
     "Single-stream downloads, audio-only downloads and playlists keep their usual bar."
   ],
   "files": {
-    "yanky_web.py": "1703df8b15cdd3ecc79d3b5925a13d0b05c19cb4609e1b7e4696a1805b6788b9",
+    "yanky_web.py": "87ced592ea255b7ea3420b40a8c8d4a469137468eb3c0eae8d9a6a7857404f79",
     "yanky_ui.html": "979705ebf74315acff6555e457ea68f75c8643f2420b38a030247b790d093e87",
     "yk_api_archive.py": "661f64c7c0194562ce07e48a9e1829530f9d021e342f7e022582801c1ea6def9",
     "yk_api_cookies.py": "379ee6ff91afaba5223140841ec397763e46b5eb39c680641459ee9eea25742a",
@@ -23,11 +23,12 @@
     "yk_changelog.py": "cc23b69cb85bbc08d0b498a1e2c4dfa999d57955b8c2e3217cdfeba1c1727fe0",
     "yk_cookies.py": "cc1778b45a79a8dea78fa5b0b2a5852cb7445677549c93441f91f1c234746d0c",
     "yk_jobs.py": "78ffeff857141f535160e23bf72aceb7a993dd7dbfe5e287ac6b425030d23db9",
+    "yk_output.py": "6703453ea9e01c7e5e7447abe634aebdc8e124923076ce2e589f8bf2f05ba3e9",
     "yk_pages.py": "b9fa55a1cdd548681e283e4d02940f4143662b2d9363fc08f59f6fd5e7a78559",
     "yk_winutil.py": "2d227d937c2c96660138062abaf7161a1bd84047c7373e30c3d7c4ccc2740af8"
   },
   "bundle": {
-    "yanky_web.py": "1703df8b15cdd3ecc79d3b5925a13d0b05c19cb4609e1b7e4696a1805b6788b9",
+    "yanky_web.py": "87ced592ea255b7ea3420b40a8c8d4a469137468eb3c0eae8d9a6a7857404f79",
     "yanky_ui.html": "979705ebf74315acff6555e457ea68f75c8643f2420b38a030247b790d093e87",
     "yk_api_archive.py": "661f64c7c0194562ce07e48a9e1829530f9d021e342f7e022582801c1ea6def9",
     "yk_api_cookies.py": "379ee6ff91afaba5223140841ec397763e46b5eb39c680641459ee9eea25742a",
@@ -42,6 +43,7 @@
     "yk_changelog.py": "cc23b69cb85bbc08d0b498a1e2c4dfa999d57955b8c2e3217cdfeba1c1727fe0",
     "yk_cookies.py": "cc1778b45a79a8dea78fa5b0b2a5852cb7445677549c93441f91f1c234746d0c",
     "yk_jobs.py": "78ffeff857141f535160e23bf72aceb7a993dd7dbfe5e287ac6b425030d23db9",
+    "yk_output.py": "6703453ea9e01c7e5e7447abe634aebdc8e124923076ce2e589f8bf2f05ba3e9",
     "yk_pages.py": "b9fa55a1cdd548681e283e4d02940f4143662b2d9363fc08f59f6fd5e7a78559",
     "yk_winutil.py": "2d227d937c2c96660138062abaf7161a1bd84047c7373e30c3d7c4ccc2740af8",
     "yanky.ico": "092221d0de3d4abefcb5fb15b5758f9527e702d0ba12feed18053181e9b114ee",

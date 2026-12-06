@@ -126,6 +126,7 @@ from yk_api_window import (
 VERSION = "1.8.1"    # keep this exact line: the updater of installed copies looks for it
 
 # Everything the engine modules define is also reachable as yanky_web.<name> (the tests and old code use it).
+from yk_output import OutputParser
 from yk_base import *  # noqa: F401,F403
 from yk_changelog import *  # noqa: F401,F403
 from yk_winutil import *  # noqa: F401,F403
@@ -710,105 +711,10 @@ class Api(UpdaterMixin, CookiesMixin, RequirementsMixin, StateMixin, ReviewMixin
 
 
     def _read_output(self, job: DownloadJob, process: subprocess.Popen) -> None:
-        last_logged = self._last_progress_log.get(job.id, -10)
-        job._merge_output = None
-        job._yk_file, job._yk_height, job._yk_ext = None, 0, ""
-        job._two, job._stage, job._vp, job._ap, job._vb, job._ab, job._merge_t0 = False, "", 0.0, 0.0, 0.0, 0.0, 0.0
+        parser = OutputParser(job, self._job_log, self._last_progress_log.get(job.id, -10),
+                              lambda p: self._last_progress_log.__setitem__(job.id, p))
         for line in process.stdout:
-            line = line.rstrip("\n")
-            if not line:
-                continue
-
-            fp = _FILE_PRINT_RE.match(line)
-            if fp:
-                job._yk_file, job._yk_height, job._yk_ext = _parse_ykfile(line)
-                continue
-
-            pm = PLAYLIST_RE.search(line)
-            if pm:
-                job.playlist_current, job.playlist_total = int(pm.group(1)), int(pm.group(2))
-                job.begin_item(job.playlist_current)
-                job.reset_progress()
-                last_logged = -10
-                job.status = f"Item {job.playlist_current}/{job.playlist_total}"
-                self._job_log(job, line.strip())
-                continue
-
-            fm = FORMATS_RE.search(line)
-            if fm and not job.playlist and not job.audio_only:
-                job._two = "+" in fm.group(1)
-                job._stage = "video" if job._two else ""
-                job._vp = job._ap = job._vb = job._ab = 0.0
-
-            m = PERCENT_RE.search(line)
-            if m:
-                job.percent = float(m.group(1))
-                sz, sm = SIZE_RE.search(line), SPEED_RE.search(line)
-                if job._two and not job.playlist:
-                    audio = len(job.destinations) >= 2
-                    if audio:
-                        job._vp, job._ap, job._stage = 100.0, job.percent, "audio"
-                        if sz:
-                            job._ab = _size_to_bytes(sz.group(1))
-                    else:
-                        job._vp, job._stage = job.percent, "video"
-                        if sz:
-                            job._vb = _size_to_bytes(sz.group(1))
-                if sz:
-                    job.size = _to_si(sz.group(1))
-                if sm:
-                    job.speed, job.eta = _to_si(sm.group(1)), sm.group(2)
-                if job.status in ("Starting", "Queued") or job.status.startswith("Item "):
-                    job.status = "Downloading"
-                if job.percent - last_logged >= 10 or job.percent >= 99.9:
-                    last_logged = job.percent
-                    self._last_progress_log[job.id] = job.percent
-                    self._job_log(job, line.strip())
-                continue
-
-            self._job_log(job, line.strip())
-            if line.startswith("ERROR") and not job.playlist:
-                job.err_text = line.strip()[:300]
-            if job.playlist and job._cur_item:
-                if line.startswith("ERROR"):
-                    job._cur_error = True
-                elif "already been recorded in the archive" in line or "has already been downloaded" in line:
-                    job._cur_skip = True
-            if not job.hint_label:
-                for pat, label, msg, cookies in _ERROR_HINTS:
-                    if pat.search(line):
-                        job.hint_label, job.hint_cookies = label, cookies
-                        job.hint_text = msg(job) if callable(msg) else msg
-                        self._job_log(job, f"⚠ {job.hint_text}")
-                        break
-            dm = DEST_RE.search(line)
-            if dm:
-                dest = dm.group(1).strip().strip('"')
-                job.destinations.append(dest)
-                job._cur_dests.append(dest)
-                it = job.items.get(job._cur_item) if job.playlist else None
-                if it is not None and not it["t"]:
-                    it["t"] = _title_from_dest(dest) or None
-                if job.quality == "Best" and len(job.destinations) == 1:
-                    qm = QUALITY_RE.search(os.path.basename(dest))
-                    if qm:
-                        job.quality = qm.group(1)
-                if len(job.destinations) == 2 and not job.playlist:
-                    job.status = "Downloading audio"
-                    job.reset_progress()
-                elif len(job.destinations) == 1 and not job.playlist:
-                    job.status = "Downloading"
-            if "has already been downloaded" in line:
-                job.already_downloaded = True
-            if line.startswith(("[Merger]", "[ExtractAudio]")):
-                job._cur_merged = True
-                job.status = "Processing"
-                if job._two and line.startswith("[Merger]"):
-                    job._vp = job._ap = 100.0
-                    job._stage, job._merge_t0 = "merge", time.time()
-                mm = MERGER_RE.search(line)
-                if mm:
-                    job._merge_output = mm.group(1).strip()
+            parser.feed(line)
 
 
 def main() -> None:
