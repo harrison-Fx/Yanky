@@ -57,6 +57,7 @@ Ticks off:
 - [ ] Pin a single setting (say Speed limit) with its pin button: it shows under Quick options and works there. Unpin it again.
 - [ ] Your old pins (Cookies, Notifications and so on) are still there after updating.
 - [ ] Appearance: the row size switch above the queue changes the queue, the Library, and the playlist/Review lists together. Turn pictures off and on again.
+- [ ] Requirements opens as a page inside Settings (sidebar and the back arrow keep working, no second window). "Check again" and the Update / Install buttons work from there.
 - [ ] Network: set a speed limit and a real proxy if you have one; "Test" gives a sensible answer. Set it back afterwards.
 - [ ] File names: the template preview ("Looks like…") matches what a real download is called.
 

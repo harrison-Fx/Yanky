@@ -4,6 +4,13 @@
 
 CHANGELOG: list[dict] = [
     {
+        "version": "1.14.4",
+        "date": "2026-12-06",
+        "notes": [
+            "Settings > Requirements is now a page inside Settings, like the other sections, instead of a separate window. You can move between sections or go back without reopening Settings. Switching sections also starts at the top.",
+        ],
+    },
+    {
         "version": "1.14.3",
         "date": "2026-12-06",
         "notes": [

@@ -54,20 +54,12 @@ async function welcomeDo(act, d) {
   }
 }
 
-function checkModal() {
-  const r = S.req;
-  if (!r) return `<div class="backdrop"><div class="modal check-modal"><div class="pad row"><span class="spin"></span>Checking…</div></div></div>`;
+/* The grouped list of what Yanky needs: shared by the launch check window and Settings > Requirements. */
+function reqGroups(r) {
   const groups = [["required", "Required"], ["optional", "Optional"], ["files", "Yanky's files"]];
   const taskKey = (it) => it.id === "ejs" ? (S.tasks.deno && (S.tasks.deno.running || !S.tasks["yt-dlp"]?.running) ? "deno" : "yt-dlp")
     : ({ "yt-dlp": "yt-dlp", ffmpeg: "ffmpeg", tray: "tray", winotify: "winotify" })[it.id];
-  const welcome = S.firstRun;
   let body = "";
-  if (welcome) {
-    const required = r.items.filter(i => i.group === "required");
-    const ready = required.filter(i => i.level !== "error").length;
-    body += `<div class="welcome-steps">${required.map(i => `<span class="step ${i.level === "error" ? "bad" : "good"}">${i.level === "error" ? ICON.bad : ICON.ok}${esc(i.name)}</span>`).join("")}</div>
-      <div class="small muted" style="margin:2px 0 6px">${ready === required.length ? "Everything required is ready." : `${required.length - ready} of ${required.length} required pieces still missing. Fix them below, or carry on and fix them later.`}</div>`;
-  }
   for (const [g, label] of groups) {
     const items = r.items.filter(i => i.group === g);
     if (!items.length) continue;
@@ -89,20 +81,51 @@ function checkModal() {
       if (it.id === "ffmpeg" && it.level !== "ok" && !r.winget) body += `<div class="small muted" style="margin:2px 0 6px 28px">Quickest fix on Windows 10/11: run <span class="selectable" style="font-family:var(--mono);color:var(--text2)">winget install Gyan.FFmpeg</span> in a terminal, then Check again. Or use Locate… to point Yanky at an ffmpeg.exe you already have.</div>`;
     }
   }
+  return body;
+}
+function reqFoot(r) {
   const foot = r.overall === "error" ? "You can still open Yanky: jobs that need what's missing will fail with a hint."
     : r.overall === "warn" ? "Everything required is there. Some things could be better." : "Everything Yanky needs is in place.";
-  const saved = `ffmpeg verified ${ago(r.ffmpeg_verified_at)} · yt-dlp version checked ${ago(r.latest_checked_at)}`;
+  const saved = `ffmpeg verified ${ago(r.ffmpeg_verified_at)} \u00b7 yt-dlp version checked ${ago(r.latest_checked_at)}`;
+  return {foot, saved};
+}
+const REQ_SUB = "Quick checks run every launch. Slow ones are remembered: ffmpeg until its file changes, the newest yt-dlp version once a day.";
+const reqSaved = (r, saved) => `${S.checking ? "Checking\u2026" : "Saved results: " + saved}${r.hidden ? ` \u00b7 ${r.hidden} hidden` : ""}`;
+/* Settings > Requirements: the same list as a page, like the other sections (no second window to close). */
+function requirementsPage() {
+  const r = S.req;
+  if (!r) return `<div class="section"><div class="row"><span class="spin"></span>Checking\u2026</div></div>`;
+  const {foot, saved} = reqFoot(r);
+  return `<div class="section"><div class="section-head"><span class="section-title">What Yanky needs</span></div>
+    <div class="small muted lh15">${REQ_SUB}</div><div class="req-page">${reqGroups(r)}</div>
+    <div class="row wrap g10"><div class="grow small muted"><div>${foot}</div><div class="c-faint">${reqSaved(r, saved)}</div></div>
+      <button class="btn" id="recheck" ${S.checking ? "disabled" : ""}>${S.checking ? `<span class="spin"></span>Checking\u2026` : "Check again"}</button></div></div>`;
+}
+
+function checkModal() {
+  const r = S.req;
+  if (!r) return `<div class="backdrop"><div class="modal check-modal"><div class="pad row"><span class="spin"></span>Checking…</div></div></div>`;
+  const welcome = S.firstRun;
+  let body = "";
+  if (welcome) {
+    const required = r.items.filter(i => i.group === "required");
+    const ready = required.filter(i => i.level !== "error").length;
+    body += `<div class="welcome-steps">${required.map(i => `<span class="step ${i.level === "error" ? "bad" : "good"}">${i.level === "error" ? ICON.bad : ICON.ok}${esc(i.name)}</span>`).join("")}</div>
+      <div class="small muted" style="margin:2px 0 6px">${ready === required.length ? "Everything required is ready." : `${required.length - ready} of ${required.length} required pieces still missing. Fix them below, or carry on and fix them later.`}</div>`;
+  }
+  body += reqGroups(r);
+  const {foot, saved} = reqFoot(r);
   const title = welcome ? "Welcome to Yanky" : "What Yanky needs";
   const sub = welcome
     ? "A quick look at what Yanky needs. The full check only runs now: after this, Yanky remembers the results and only rechecks what changed."
-    : "Quick checks run every launch. Slow ones are remembered: ffmpeg until its file changes, the newest yt-dlp version once a day.";
+    : REQ_SUB;
   const primary = welcome ? (r.overall === "error" ? "Continue anyway" : "Start using Yanky") : (r.overall === "ok" ? "Done" : "Open Yanky");
   return `<div class="backdrop"><div class="modal check-modal" role="dialog" aria-label="${title}">
     <div class="modal-head" style="flex-direction:column;align-items:flex-start;gap:2px;padding:16px 22px 12px">
       <span class="modal-title" style="font-size:16px">${title}</span>
       <span class="small muted">${sub}</span></div>
     <div class="req-body">${body}</div>
-    <div class="modal-foot" style="padding:12px 22px;align-items:flex-end"><div class="grow small muted"><div>${foot}</div><div style="color:var(--faint);margin-top:2px">${S.checking ? "Checking…" : "Saved results: " + saved}${r.hidden ? ` · ${r.hidden} hidden` : ""}</div></div>
+    <div class="modal-foot" style="padding:12px 22px;align-items:flex-end"><div class="grow small muted"><div>${foot}</div><div style="color:var(--faint);margin-top:2px">${reqSaved(r, saved)}</div></div>
       <button class="btn big" id="recheck" ${S.checking ? "disabled" : ""}>${S.checking ? `<span class="spin"></span>Checking…` : "Check again"}</button><button class="btn big primary" data-close>${primary}</button></div>
   </div></div>`;
 }

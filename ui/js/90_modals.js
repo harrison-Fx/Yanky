@@ -20,7 +20,7 @@ function renderModal() {
   if (!S.modal) { root.innerHTML = ""; return; }
   // keep typed text + scroll when re-rendering
   readProfileForm();
-  const prevScroll = root.querySelector(".content, .req-body")?.scrollTop || 0;
+  const prevScroll = S.toTop ? 0 : (root.querySelector(".content, .req-body")?.scrollTop || 0); S.toTop = false;
   const focusId = document.activeElement?.id;
 
   let inner = S.modal === "settings" ? settingsModal() : S.modal === "welcome" ? welcomeModal() : S.modal === "updpop" ? updPopModal() : S.modal === "subsintro" ? subsIntroModal() : checkModal();
@@ -40,8 +40,7 @@ function renderModal() {
   root.querySelectorAll("[data-close]").forEach(b => b.addEventListener("click", closeModal));
   root.querySelector(".backdrop")?.addEventListener("mousedown", e => { if (e.target === e.currentTarget && !S.confirm) closeModal(); });
   root.querySelectorAll("[data-section]").forEach(b => b.onclick = () => {
-    if (b.dataset.section === "requirements") { openModal("check"); return; }
-    S.section = b.dataset.section; S.setQ = ""; S.back = ""; S.hl = ""; S.setList = false; renderModal();
+    S.section = b.dataset.section; S.setQ = ""; S.back = ""; S.hl = ""; S.setList = false; S.toTop = true; renderModal();
   });
   root.querySelector("[data-setback]")?.addEventListener("click", () => { S.setList = true; renderModal(); });
   root.querySelectorAll("[data-pin]").forEach(b => b.onclick = async () => {

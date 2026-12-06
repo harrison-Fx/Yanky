@@ -102,7 +102,7 @@ function settingsNav(hits) {
   };
   return `<div class="sq"><span class="sq-ic">${SEARCH_ICON}</span><input id="setq" class="input" type="search" placeholder="Search settings" value="${esc(S.setQ)}" aria-label="Search settings" autocomplete="off" spellcheck="false"><kbd class="sq-key">/</kbd></div>
     ${SECTIONS.map(btn).join("")}
-    <button data-section="requirements"><span class="sic" style="color:#9EA3AC">${SI('<path d="M5 13l4 4L19 7"/>')}</span><span class="grow">Requirements</span>${reqDot}</button>
+    <button data-section="requirements" class="${!hits && S.section === "requirements" ? "on" : ""}"><span class="sic" style="color:#9EA3AC">${SI('<path d="M5 13l4 4L19 7"/>')}</span><span class="grow">Requirements</span>${reqDot}</button>
     <div class="grow"></div><button data-section="about" class="${!hits && S.section === "about" ? "on" : ""}"><span class="sic" style="color:#9EA3AC">${SI('<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8v.5"/>')}</span><span class="grow">About &amp; changelog</span></button>`;
 }
 

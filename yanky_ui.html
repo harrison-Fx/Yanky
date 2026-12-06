@@ -264,6 +264,7 @@ details.guide ol{margin:10px 0 4px;padding-left:20px;color:var(--text2);display:
 @keyframes spin{to{transform:rotate(360deg)}}
 .confirm{width:420px}
 .req-row.dimmed{opacity:.6}
+.req-page{margin:4px 0}
 .signin-bar{display:flex;align-items:center;gap:12px;margin:12px 18px 0;padding:10px 14px;border-radius:8px;background:var(--gold-bg2);border:1px solid var(--gold-line);color:var(--text)}
 .signin-bar.done{background:#17271E;border-color:#2F5A40}
 .signin-card{border:1px solid var(--line2);border-radius:8px;padding:14px;display:flex;flex-direction:column;gap:10px;background:var(--card)}
@@ -526,6 +527,13 @@ input[type=checkbox]:disabled,input[type=radio]:disabled{opacity:.4;cursor:defau
   .modal.confirm{border-radius:14px 14px 0 0}
   .backdrop.enter>.modal{animation-name:sheet-up}
   .modal-head{padding:12px 14px}
+  /* Requirements rows: name on top, the detail under it, buttons last */
+  .req-row{flex-wrap:wrap;row-gap:6px}
+  .req-name{width:auto;flex:1 1 0;min-width:0}
+  .req-detail{flex:1 1 100%;order:3;margin-left:28px}
+  .req-row .btn,.req-row .spin{order:4}
+  .req-row>.btn:first-of-type{margin-left:28px}
+  .req-row .btn+.btn{margin-left:0}
   .modal-foot{padding:10px 14px;flex-wrap:wrap}
   .settings{height:92%!important}
   .settings.list .content{display:none}
@@ -570,6 +578,7 @@ input[type=checkbox]:disabled,input[type=radio]:disabled{opacity:.4;cursor:defau
 .note{color:var(--text2);font-size:12.5px;line-height:1.55}
 .minw0{min-width:0}
 a[role=button]{cursor:pointer}
+.c-faint{color:var(--faint)}
 </style>
 </head>
 <body>
@@ -1877,7 +1886,7 @@ function settingsNav(hits) {
   };
   return `<div class="sq"><span class="sq-ic">${SEARCH_ICON}</span><input id="setq" class="input" type="search" placeholder="Search settings" value="${esc(S.setQ)}" aria-label="Search settings" autocomplete="off" spellcheck="false"><kbd class="sq-key">/</kbd></div>
     ${SECTIONS.map(btn).join("")}
-    <button data-section="requirements"><span class="sic" style="color:#9EA3AC">${SI('<path d="M5 13l4 4L19 7"/>')}</span><span class="grow">Requirements</span>${reqDot}</button>
+    <button data-section="requirements" class="${!hits && S.section === "requirements" ? "on" : ""}"><span class="sic" style="color:#9EA3AC">${SI('<path d="M5 13l4 4L19 7"/>')}</span><span class="grow">Requirements</span>${reqDot}</button>
     <div class="grow"></div><button data-section="about" class="${!hits && S.section === "about" ? "on" : ""}"><span class="sic" style="color:#9EA3AC">${SI('<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8v.5"/>')}</span><span class="grow">About &amp; changelog</span></button>`;
 }
 
@@ -2744,7 +2753,7 @@ function renderModal() {
   if (!S.modal) { root.innerHTML = ""; return; }
   // keep typed text + scroll when re-rendering
   readProfileForm();
-  const prevScroll = root.querySelector(".content, .req-body")?.scrollTop || 0;
+  const prevScroll = S.toTop ? 0 : (root.querySelector(".content, .req-body")?.scrollTop || 0); S.toTop = false;
   const focusId = document.activeElement?.id;
 
   let inner = S.modal === "settings" ? settingsModal() : S.modal === "welcome" ? welcomeModal() : S.modal === "updpop" ? updPopModal() : S.modal === "subsintro" ? subsIntroModal() : checkModal();
@@ -2764,8 +2773,7 @@ function renderModal() {
   root.querySelectorAll("[data-close]").forEach(b => b.addEventListener("click", closeModal));
   root.querySelector(".backdrop")?.addEventListener("mousedown", e => { if (e.target === e.currentTarget && !S.confirm) closeModal(); });
   root.querySelectorAll("[data-section]").forEach(b => b.onclick = () => {
-    if (b.dataset.section === "requirements") { openModal("check"); return; }
-    S.section = b.dataset.section; S.setQ = ""; S.back = ""; S.hl = ""; S.setList = false; renderModal();
+    S.section = b.dataset.section; S.setQ = ""; S.back = ""; S.hl = ""; S.setList = false; S.toTop = true; renderModal();
   });
   root.querySelector("[data-setback]")?.addEventListener("click", () => { S.setList = true; renderModal(); });
   root.querySelectorAll("[data-pin]").forEach(b => b.onclick = async () => {
@@ -2792,6 +2800,7 @@ function settingsModal() {
   let content = "";
   switch (hits ? "results" : S.section) {
     case "results": content = resultsHtml(hits); break;
+    case "requirements": content = requirementsPage(); break;
     default: content = sectionPage(SECTIONS.some(x => x.key === S.section) ? S.section : "downloads"); break;
     case "about": {
       const u = s.update || {}, ub = S.updBusy;
@@ -2816,7 +2825,7 @@ function settingsModal() {
       break; }
   }
   if (S.back && !hits) content = `<a class="small backres" data-backres role="button" tabindex="0">&#8592; Back to results</a>` + content;
-  if (s.tip_open && !hits && S.section !== "about") content = `<div class="tip">${ICON.pin}<span class="grow">Tip: pin any setting you use often with its pin button. It shows up under Quick options on the main screen. Press / to search.</span><button class="btn" data-dismiss-tip>Got it</button></div>` + content;
+  if (s.tip_open && !hits && S.section !== "about" && S.section !== "requirements") content = `<div class="tip">${ICON.pin}<span class="grow">Tip: pin any setting you use often with its pin button. It shows up under Quick options on the main screen. Press / to search.</span><button class="btn" data-dismiss-tip>Got it</button></div>` + content;
   return `<div class="backdrop"><div class="modal settings ${S.setList ? "list" : "detail"} ${hits ? "searching" : ""}" role="dialog" aria-label="Settings">
     <div class="modal-head"><button class="btn icon-btn back-btn" data-setback aria-label="Back to settings list" style="width:32px;height:32px">&#8249;</button><span class="modal-title">Settings</span><button class="btn icon-btn" data-close aria-label="Close" style="width:32px;height:32px">${ICON.x}</button></div>
     <div class="settings-body">
@@ -3102,20 +3111,12 @@ async function welcomeDo(act, d) {
   }
 }
 
-function checkModal() {
-  const r = S.req;
-  if (!r) return `<div class="backdrop"><div class="modal check-modal"><div class="pad row"><span class="spin"></span>Checking…</div></div></div>`;
+/* The grouped list of what Yanky needs: shared by the launch check window and Settings > Requirements. */
+function reqGroups(r) {
   const groups = [["required", "Required"], ["optional", "Optional"], ["files", "Yanky's files"]];
   const taskKey = (it) => it.id === "ejs" ? (S.tasks.deno && (S.tasks.deno.running || !S.tasks["yt-dlp"]?.running) ? "deno" : "yt-dlp")
     : ({ "yt-dlp": "yt-dlp", ffmpeg: "ffmpeg", tray: "tray", winotify: "winotify" })[it.id];
-  const welcome = S.firstRun;
   let body = "";
-  if (welcome) {
-    const required = r.items.filter(i => i.group === "required");
-    const ready = required.filter(i => i.level !== "error").length;
-    body += `<div class="welcome-steps">${required.map(i => `<span class="step ${i.level === "error" ? "bad" : "good"}">${i.level === "error" ? ICON.bad : ICON.ok}${esc(i.name)}</span>`).join("")}</div>
-      <div class="small muted" style="margin:2px 0 6px">${ready === required.length ? "Everything required is ready." : `${required.length - ready} of ${required.length} required pieces still missing. Fix them below, or carry on and fix them later.`}</div>`;
-  }
   for (const [g, label] of groups) {
     const items = r.items.filter(i => i.group === g);
     if (!items.length) continue;
@@ -3137,20 +3138,51 @@ function checkModal() {
       if (it.id === "ffmpeg" && it.level !== "ok" && !r.winget) body += `<div class="small muted" style="margin:2px 0 6px 28px">Quickest fix on Windows 10/11: run <span class="selectable" style="font-family:var(--mono);color:var(--text2)">winget install Gyan.FFmpeg</span> in a terminal, then Check again. Or use Locate… to point Yanky at an ffmpeg.exe you already have.</div>`;
     }
   }
+  return body;
+}
+function reqFoot(r) {
   const foot = r.overall === "error" ? "You can still open Yanky: jobs that need what's missing will fail with a hint."
     : r.overall === "warn" ? "Everything required is there. Some things could be better." : "Everything Yanky needs is in place.";
-  const saved = `ffmpeg verified ${ago(r.ffmpeg_verified_at)} · yt-dlp version checked ${ago(r.latest_checked_at)}`;
+  const saved = `ffmpeg verified ${ago(r.ffmpeg_verified_at)} \u00b7 yt-dlp version checked ${ago(r.latest_checked_at)}`;
+  return {foot, saved};
+}
+const REQ_SUB = "Quick checks run every launch. Slow ones are remembered: ffmpeg until its file changes, the newest yt-dlp version once a day.";
+const reqSaved = (r, saved) => `${S.checking ? "Checking\u2026" : "Saved results: " + saved}${r.hidden ? ` \u00b7 ${r.hidden} hidden` : ""}`;
+/* Settings > Requirements: the same list as a page, like the other sections (no second window to close). */
+function requirementsPage() {
+  const r = S.req;
+  if (!r) return `<div class="section"><div class="row"><span class="spin"></span>Checking\u2026</div></div>`;
+  const {foot, saved} = reqFoot(r);
+  return `<div class="section"><div class="section-head"><span class="section-title">What Yanky needs</span></div>
+    <div class="small muted lh15">${REQ_SUB}</div><div class="req-page">${reqGroups(r)}</div>
+    <div class="row wrap g10"><div class="grow small muted"><div>${foot}</div><div class="c-faint">${reqSaved(r, saved)}</div></div>
+      <button class="btn" id="recheck" ${S.checking ? "disabled" : ""}>${S.checking ? `<span class="spin"></span>Checking\u2026` : "Check again"}</button></div></div>`;
+}
+
+function checkModal() {
+  const r = S.req;
+  if (!r) return `<div class="backdrop"><div class="modal check-modal"><div class="pad row"><span class="spin"></span>Checking…</div></div></div>`;
+  const welcome = S.firstRun;
+  let body = "";
+  if (welcome) {
+    const required = r.items.filter(i => i.group === "required");
+    const ready = required.filter(i => i.level !== "error").length;
+    body += `<div class="welcome-steps">${required.map(i => `<span class="step ${i.level === "error" ? "bad" : "good"}">${i.level === "error" ? ICON.bad : ICON.ok}${esc(i.name)}</span>`).join("")}</div>
+      <div class="small muted" style="margin:2px 0 6px">${ready === required.length ? "Everything required is ready." : `${required.length - ready} of ${required.length} required pieces still missing. Fix them below, or carry on and fix them later.`}</div>`;
+  }
+  body += reqGroups(r);
+  const {foot, saved} = reqFoot(r);
   const title = welcome ? "Welcome to Yanky" : "What Yanky needs";
   const sub = welcome
     ? "A quick look at what Yanky needs. The full check only runs now: after this, Yanky remembers the results and only rechecks what changed."
-    : "Quick checks run every launch. Slow ones are remembered: ffmpeg until its file changes, the newest yt-dlp version once a day.";
+    : REQ_SUB;
   const primary = welcome ? (r.overall === "error" ? "Continue anyway" : "Start using Yanky") : (r.overall === "ok" ? "Done" : "Open Yanky");
   return `<div class="backdrop"><div class="modal check-modal" role="dialog" aria-label="${title}">
     <div class="modal-head" style="flex-direction:column;align-items:flex-start;gap:2px;padding:16px 22px 12px">
       <span class="modal-title" style="font-size:16px">${title}</span>
       <span class="small muted">${sub}</span></div>
     <div class="req-body">${body}</div>
-    <div class="modal-foot" style="padding:12px 22px;align-items:flex-end"><div class="grow small muted"><div>${foot}</div><div style="color:var(--faint);margin-top:2px">${S.checking ? "Checking…" : "Saved results: " + saved}${r.hidden ? ` · ${r.hidden} hidden` : ""}</div></div>
+    <div class="modal-foot" style="padding:12px 22px;align-items:flex-end"><div class="grow small muted"><div>${foot}</div><div style="color:var(--faint);margin-top:2px">${reqSaved(r, saved)}</div></div>
       <button class="btn big" id="recheck" ${S.checking ? "disabled" : ""}>${S.checking ? `<span class="spin"></span>Checking…` : "Check again"}</button><button class="btn big primary" data-close>${primary}</button></div>
   </div></div>`;
 }

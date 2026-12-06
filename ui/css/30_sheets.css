@@ -96,6 +96,7 @@ details.guide ol{margin:10px 0 4px;padding-left:20px;color:var(--text2);display:
 @keyframes spin{to{transform:rotate(360deg)}}
 .confirm{width:420px}
 .req-row.dimmed{opacity:.6}
+.req-page{margin:4px 0}
 .signin-bar{display:flex;align-items:center;gap:12px;margin:12px 18px 0;padding:10px 14px;border-radius:8px;background:var(--gold-bg2);border:1px solid var(--gold-line);color:var(--text)}
 .signin-bar.done{background:#17271E;border-color:#2F5A40}
 .signin-card{border:1px solid var(--line2);border-radius:8px;padding:14px;display:flex;flex-direction:column;gap:10px;background:var(--card)}

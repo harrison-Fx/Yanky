@@ -8,3 +8,4 @@
 .note{color:var(--text2);font-size:12.5px;line-height:1.55}
 .minw0{min-width:0}
 a[role=button]{cursor:pointer}
+.c-faint{color:var(--faint)}

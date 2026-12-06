@@ -113,7 +113,7 @@ from yk_api_window import (
     WindowMixin,
 )
 
-VERSION = "1.14.3"    # keep this exact line: the updater of installed copies looks for it
+VERSION = "1.14.4"    # keep this exact line: the updater of installed copies looks for it
 
 # Everything the engine modules define is also reachable as yanky_web.<name> (the tests and old code use it).
 from yk_output import OutputParser

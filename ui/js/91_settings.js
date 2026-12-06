@@ -4,6 +4,7 @@ function settingsModal() {
   let content = "";
   switch (hits ? "results" : S.section) {
     case "results": content = resultsHtml(hits); break;
+    case "requirements": content = requirementsPage(); break;
     default: content = sectionPage(SECTIONS.some(x => x.key === S.section) ? S.section : "downloads"); break;
     case "about": {
       const u = s.update || {}, ub = S.updBusy;
@@ -28,7 +29,7 @@ function settingsModal() {
       break; }
   }
   if (S.back && !hits) content = `<a class="small backres" data-backres role="button" tabindex="0">&#8592; Back to results</a>` + content;
-  if (s.tip_open && !hits && S.section !== "about") content = `<div class="tip">${ICON.pin}<span class="grow">Tip: pin any setting you use often with its pin button. It shows up under Quick options on the main screen. Press / to search.</span><button class="btn" data-dismiss-tip>Got it</button></div>` + content;
+  if (s.tip_open && !hits && S.section !== "about" && S.section !== "requirements") content = `<div class="tip">${ICON.pin}<span class="grow">Tip: pin any setting you use often with its pin button. It shows up under Quick options on the main screen. Press / to search.</span><button class="btn" data-dismiss-tip>Got it</button></div>` + content;
   return `<div class="backdrop"><div class="modal settings ${S.setList ? "list" : "detail"} ${hits ? "searching" : ""}" role="dialog" aria-label="Settings">
     <div class="modal-head"><button class="btn icon-btn back-btn" data-setback aria-label="Back to settings list" style="width:32px;height:32px">&#8249;</button><span class="modal-title">Settings</span><button class="btn icon-btn" data-close aria-label="Close" style="width:32px;height:32px">${ICON.x}</button></div>
     <div class="settings-body">
