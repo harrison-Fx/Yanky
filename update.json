@@ -1,14 +1,12 @@
 {
-  "version": "1.14.1",
+  "version": "1.14.2",
   "date": "2026-12-06",
   "notes": [
-    "Queue cards give the title its own line (up to two lines), with the chips and buttons on a row below, so long titles are no longer cut off by the buttons",
-    "The log's Show link now appears only on done, warning and failed lines",
-    "Tidied the page's styles and code (shared colour values, fewer inline styles, a picture on a running card is no longer reloaded on every refresh)"
+    "Small tidy-up: removed leftover unused code. Nothing changes in how Yanky looks or works."
   ],
   "files": {
-    "yanky_web.py": "2b3455b373c64b7b4a9108e4def47e69f4ea955be430f5e8a778d8940c2aff1e",
-    "yanky_ui.html": "abbee824ea095dd3e8e3ecae6f7b74c886309deea573c97ee1c86ef56bc6426d",
+    "yanky_web.py": "3425e14ba89744f20b3644af29cdfa03e40c33e4ee0bc71cb7d30fd76b237619",
+    "yanky_ui.html": "d69d561ab14efc8ebfb49a1ff6e971052c58cf4ff9e8ce1087472a873a93347d",
     "yk_api_archive.py": "661f64c7c0194562ce07e48a9e1829530f9d021e342f7e022582801c1ea6def9",
     "yk_api_cookies.py": "379ee6ff91afaba5223140841ec397763e46b5eb39c680641459ee9eea25742a",
     "yk_api_library.py": "fe5cf24d227c02412a39b57a858435316e2b7ab86f81a635fe98d084abe4bdac",
@@ -20,7 +18,7 @@
     "yk_api_window.py": "80727d4a3684681544dbcfc5ebeb37c97426aa2dfad11765b1b80589ba26d48c",
     "yk_archive.py": "2e7642a7f351cf02e1e13ca159567fd7c0f9bc973e124a1208dfd27fc4152ea4",
     "yk_base.py": "d2376444751fb9e013cc9d4d4853f8b7d9f0431a5bc6b93f5d2cb9d73cbf5540",
-    "yk_changelog.py": "66c7caa25ff055b71ec8718a86450e7f91c9e0c2046838020ffd40abb88df5c9",
+    "yk_changelog.py": "c6ab606a3f43f56232d06f7cdf4bb3645ce0f26e99b0dd72f2fc5fb5bcffd6e2",
     "yk_cookies.py": "cc1778b45a79a8dea78fa5b0b2a5852cb7445677549c93441f91f1c234746d0c",
     "yk_jobs.py": "4147767e90eddd383609583957038e17b1d3716a47671f209a74f8f1defde515",
     "yk_output.py": "b88cc7962981093d87279501ed8cea28bdd1b867611d742fcac8b99186b4ca7f",
@@ -28,8 +26,8 @@
     "yk_winutil.py": "2d227d937c2c96660138062abaf7161a1bd84047c7373e30c3d7c4ccc2740af8"
   },
   "bundle": {
-    "yanky_web.py": "2b3455b373c64b7b4a9108e4def47e69f4ea955be430f5e8a778d8940c2aff1e",
-    "yanky_ui.html": "abbee824ea095dd3e8e3ecae6f7b74c886309deea573c97ee1c86ef56bc6426d",
+    "yanky_web.py": "3425e14ba89744f20b3644af29cdfa03e40c33e4ee0bc71cb7d30fd76b237619",
+    "yanky_ui.html": "d69d561ab14efc8ebfb49a1ff6e971052c58cf4ff9e8ce1087472a873a93347d",
     "yk_api_archive.py": "661f64c7c0194562ce07e48a9e1829530f9d021e342f7e022582801c1ea6def9",
     "yk_api_cookies.py": "379ee6ff91afaba5223140841ec397763e46b5eb39c680641459ee9eea25742a",
     "yk_api_library.py": "fe5cf24d227c02412a39b57a858435316e2b7ab86f81a635fe98d084abe4bdac",
@@ -41,7 +39,7 @@
     "yk_api_window.py": "80727d4a3684681544dbcfc5ebeb37c97426aa2dfad11765b1b80589ba26d48c",
     "yk_archive.py": "2e7642a7f351cf02e1e13ca159567fd7c0f9bc973e124a1208dfd27fc4152ea4",
     "yk_base.py": "d2376444751fb9e013cc9d4d4853f8b7d9f0431a5bc6b93f5d2cb9d73cbf5540",
-    "yk_changelog.py": "66c7caa25ff055b71ec8718a86450e7f91c9e0c2046838020ffd40abb88df5c9",
+    "yk_changelog.py": "c6ab606a3f43f56232d06f7cdf4bb3645ce0f26e99b0dd72f2fc5fb5bcffd6e2",
     "yk_cookies.py": "cc1778b45a79a8dea78fa5b0b2a5852cb7445677549c93441f91f1c234746d0c",
     "yk_jobs.py": "4147767e90eddd383609583957038e17b1d3716a47671f209a74f8f1defde515",
     "yk_output.py": "b88cc7962981093d87279501ed8cea28bdd1b867611d742fcac8b99186b4ca7f",

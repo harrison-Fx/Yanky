@@ -4,6 +4,13 @@
 
 CHANGELOG: list[dict] = [
     {
+        "version": "1.14.2",
+        "date": "2026-12-06",
+        "notes": [
+            "Small tidy-up: removed leftover unused code. Nothing changes in how Yanky looks or works.",
+        ],
+    },
+    {
         "version": "1.14.1",
         "date": "2026-12-06",
         "notes": [
