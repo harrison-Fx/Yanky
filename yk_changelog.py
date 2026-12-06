@@ -4,6 +4,14 @@
 
 CHANGELOG: list[dict] = [
     {
+        "version": "1.9.1",
+        "date": "2026-12-06",
+        "notes": [
+            "Clearer error messages for sites other than YouTube: login required, region blocked, a site that changed (update yt-dlp), a quality the video doesn't offer, copy-protected (DRM) videos, streams that haven't started, and connection problems now say what happened and what to do.",
+            "A link that isn't a video page now says to paste the video's own page link.",
+        ],
+    },
+    {
         "version": "1.9.0",
         "date": "2026-12-06",
         "notes": [

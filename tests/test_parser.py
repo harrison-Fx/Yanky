@@ -26,6 +26,21 @@ def t_parser():
     check(job.err_text.startswith("ERROR") and any("unavailable" in x for x in log), "errors are kept and logged")
     P.feed("")
     check(True, "blank lines are ignored")
+    wording = {
+        "ERROR: [Instagram] x: Requested content is not available, rate-limit reached or login required": "Login required",
+        "ERROR: [generic] Unsupported URL: https://a.b/c": "Unsupported URL",
+        "ERROR: [site] Unable to extract video data; please report this issue on https://x": "Site changed",
+        "ERROR: Requested format is not available. Use --list-formats for a list": "Quality not offered",
+        "ERROR: [vimeo] 1: Unable to download webpage: Name or service not known": "Connection problem",
+        "ERROR: [youtube] abc: Video unavailable": "Unavailable",
+        "ERROR: [site] This video is DRM protected": "Protected (DRM)",
+        "ERROR: [youtube] abc: Premieres in 3 hours": "Not live yet",
+        "ERROR: [site] x: Video not available in your country": "Region blocked",
+    }
+    for text, label in wording.items():
+        j = mod.DownloadJob("https://x/v", "Best", False, tmp)
+        mod.OutputParser(j, lambda *_: None).feed(text)
+        check(j.hint_label == label, f"plain wording for: {label} (got {j.hint_label!r})")
 
 
 def t_contract():

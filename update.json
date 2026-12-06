@@ -1,13 +1,12 @@
 {
-  "version": "1.9.0",
+  "version": "1.9.1",
   "date": "2026-12-06",
   "notes": [
-    "Under the hood: Yanky's engine is now split into small files (yk_*.py) instead of one 5,000-line file, and the page is built from small source files. Nothing changes in how Yanky looks or behaves.",
-    "Reading yt-dlp's output now has its own tested parser, so changes in yt-dlp's wording are quicker to fix.",
-    "Faster, safer releases going forward: one script prepares a version and runs the tests."
+    "Clearer error messages for sites other than YouTube: login required, region blocked, a site that changed (update yt-dlp), a quality the video doesn't offer, copy-protected (DRM) videos, streams that haven't started, and connection problems now say what happened and what to do.",
+    "A link that isn't a video page now says to paste the video's own page link."
   ],
   "files": {
-    "yanky_web.py": "09adf79802d5cdad7baa0173149cf83433314f54ba6af5c2652a1022330b66b4",
+    "yanky_web.py": "8cbddc0dd9dc4f77541e2ea1d5ea1338dfedf5853011478ffe5642980ec0662f",
     "yanky_ui.html": "979705ebf74315acff6555e457ea68f75c8643f2420b38a030247b790d093e87",
     "yk_api_archive.py": "661f64c7c0194562ce07e48a9e1829530f9d021e342f7e022582801c1ea6def9",
     "yk_api_cookies.py": "379ee6ff91afaba5223140841ec397763e46b5eb39c680641459ee9eea25742a",
@@ -19,15 +18,15 @@
     "yk_api_window.py": "80727d4a3684681544dbcfc5ebeb37c97426aa2dfad11765b1b80589ba26d48c",
     "yk_archive.py": "2e7642a7f351cf02e1e13ca159567fd7c0f9bc973e124a1208dfd27fc4152ea4",
     "yk_base.py": "a81e579c84a0c4bfb8362ba7ab86a45b9f1c9c3d304facbe298e0b49336170c1",
-    "yk_changelog.py": "d1862c9da2b90a5c98006d0a5ef66139f459e9b811f981f733f39448f708cf94",
+    "yk_changelog.py": "cb8d853197ebb8e3497b87b4c1f5d183795c2cab1ee537a469b93359e07c64be",
     "yk_cookies.py": "cc1778b45a79a8dea78fa5b0b2a5852cb7445677549c93441f91f1c234746d0c",
-    "yk_jobs.py": "78ffeff857141f535160e23bf72aceb7a993dd7dbfe5e287ac6b425030d23db9",
+    "yk_jobs.py": "b29e039562d76306ed7768e7b1c5505e3f66c000d5aef664897970918d95cbdf",
     "yk_output.py": "6703453ea9e01c7e5e7447abe634aebdc8e124923076ce2e589f8bf2f05ba3e9",
     "yk_pages.py": "b9fa55a1cdd548681e283e4d02940f4143662b2d9363fc08f59f6fd5e7a78559",
     "yk_winutil.py": "2d227d937c2c96660138062abaf7161a1bd84047c7373e30c3d7c4ccc2740af8"
   },
   "bundle": {
-    "yanky_web.py": "09adf79802d5cdad7baa0173149cf83433314f54ba6af5c2652a1022330b66b4",
+    "yanky_web.py": "8cbddc0dd9dc4f77541e2ea1d5ea1338dfedf5853011478ffe5642980ec0662f",
     "yanky_ui.html": "979705ebf74315acff6555e457ea68f75c8643f2420b38a030247b790d093e87",
     "yk_api_archive.py": "661f64c7c0194562ce07e48a9e1829530f9d021e342f7e022582801c1ea6def9",
     "yk_api_cookies.py": "379ee6ff91afaba5223140841ec397763e46b5eb39c680641459ee9eea25742a",
@@ -39,9 +38,9 @@
     "yk_api_window.py": "80727d4a3684681544dbcfc5ebeb37c97426aa2dfad11765b1b80589ba26d48c",
     "yk_archive.py": "2e7642a7f351cf02e1e13ca159567fd7c0f9bc973e124a1208dfd27fc4152ea4",
     "yk_base.py": "a81e579c84a0c4bfb8362ba7ab86a45b9f1c9c3d304facbe298e0b49336170c1",
-    "yk_changelog.py": "d1862c9da2b90a5c98006d0a5ef66139f459e9b811f981f733f39448f708cf94",
+    "yk_changelog.py": "cb8d853197ebb8e3497b87b4c1f5d183795c2cab1ee537a469b93359e07c64be",
     "yk_cookies.py": "cc1778b45a79a8dea78fa5b0b2a5852cb7445677549c93441f91f1c234746d0c",
-    "yk_jobs.py": "78ffeff857141f535160e23bf72aceb7a993dd7dbfe5e287ac6b425030d23db9",
+    "yk_jobs.py": "b29e039562d76306ed7768e7b1c5505e3f66c000d5aef664897970918d95cbdf",
     "yk_output.py": "6703453ea9e01c7e5e7447abe634aebdc8e124923076ce2e589f8bf2f05ba3e9",
     "yk_pages.py": "b9fa55a1cdd548681e283e4d02940f4143662b2d9363fc08f59f6fd5e7a78559",
     "yk_winutil.py": "2d227d937c2c96660138062abaf7161a1bd84047c7373e30c3d7c4ccc2740af8",
