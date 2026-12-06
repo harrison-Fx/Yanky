@@ -5,6 +5,7 @@ css/20_layout.css
 css/30_sheets.css
 css/35_intake.css
 css/45_library.css
+css/47_settings.css
 css/40_polish.css
 css/50_vertical.css
 css/60_progress.css
@@ -17,6 +18,7 @@ js/50_archive.js
 js/55_intake.js
 js/56_library.js
 js/57_network.js
+js/58_registry.js
 js/60_quick_options.js
 js/70_queue.js
 js/75_items_overlay.js

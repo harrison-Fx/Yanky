@@ -6,7 +6,7 @@ let api = null;
 const S = {
   state: null, settings: null, session: null,
   jobs: [], logSeq: 0, tasks: {}, req: null,
-  modal: null, section: "downloads", confirm: null,
+  modal: null, section: "downloads", confirm: null, setQ: "", back: "", hl: "",
   clipDismissed: new Set(), profileError: "",
   ytdlpStatus: "",
   reqRev: -1, checking: false, firstRun: false,
@@ -51,6 +51,9 @@ const ICON = {
 const CATEGORY_LABELS = {
   download: "Download", quality_override: "Quality override", audio: "Audio", cookies: "Cookies",
   ytdlp: "yt-dlp", notifications: "Notifications", logging: "Logging",
+  paste_flow: "When I paste a link", playlist_folders: "Playlist folders", playlist_workers: "Playlist items at once",
+  subtitles: "Subtitles and chapters", speed_limit: "Speed limit", proxy: "Proxy", name_template: "File name pattern",
+  clip_watch: "Clipboard links", archive: "Archive lookup", library_size: "Row size",
 };
 
 function toast(msg, bad = false) {

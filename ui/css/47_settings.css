@@ -1,0 +1,28 @@
+/* Settings: search, section list with icons, results, changed dots */
+.settings .nav{width:224px;overflow-y:auto}
+.sq{position:relative;margin-bottom:8px}
+.sq .input{width:100%;height:34px;padding:0 30px 0 32px}
+.sq-ic{position:absolute;left:10px;top:50%;transform:translateY(-50%);color:var(--faint);display:flex;pointer-events:none}
+.sq-key{position:absolute;right:8px;top:50%;transform:translateY(-50%);border:1px solid var(--line2);border-radius:4px;color:var(--faint);font:11px var(--mono);padding:0 5px;pointer-events:none}
+.sq .input:focus ~ .sq-key,.sq .input:not(:placeholder-shown) ~ .sq-key{display:none}
+.sq input[type=search]::-webkit-search-cancel-button{display:none}
+.sic{display:inline-flex;flex:none}
+.sic.big{width:30px;height:30px;border-radius:8px;background:var(--card);align-items:center;justify-content:center}
+.nav button.dim{opacity:.45}
+.nav .cdot{width:7px;height:7px;border-radius:50%;background:var(--gold);flex:none}
+.nav .npin{color:var(--faint);display:inline-flex;flex:none}
+.scount{min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--gold-bg);color:var(--gold-hi);font-size:11px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;flex:none}
+.shead{display:flex;align-items:center;gap:10px}
+.shead h2{margin:0;font-size:16px;font-weight:700}
+.reset{color:var(--gold-hi);cursor:pointer;text-decoration:none}
+.reset:hover{text-decoration:underline}
+.backres{color:var(--gold-hi);cursor:pointer;text-decoration:none;align-self:flex-start}
+.sgroup{display:flex;flex-direction:column;gap:4px}
+.sgroup-head{display:flex;align-items:center;gap:8px;font-weight:600;font-size:12px;letter-spacing:.03em;color:var(--text2);padding:2px 0 4px}
+.srow{display:flex;align-items:center;gap:10px;padding:9px 12px;border:1px solid var(--line);border-radius:8px;background:var(--card)}
+.srow-t{font-weight:600}
+.srow .pin{width:28px;padding:0;justify-content:center}
+.sempty{padding:28px 8px;text-align:center;color:var(--text2)}
+.sitem.flash{animation:sflash 1.8s ease-out}
+@keyframes sflash{0%,35%{border-color:var(--gold);box-shadow:0 0 0 3px var(--gold-bg)}100%{border-color:var(--line);box-shadow:none}}
+.pin[disabled]{opacity:.6;cursor:default}

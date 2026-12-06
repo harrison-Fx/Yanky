@@ -21,6 +21,7 @@ from yk_base import (
     PROXY_RE,
     check_name_template,
     SETTING_SECTION,
+    RESETTABLE,
     STYLE_PRESETS,
     _LOG_MAX_LINES,
     _atomic_write_json,
@@ -242,6 +243,19 @@ class StateMixin:
         return {"ok": True, "settings": self._public_settings()}
 
 
+    def reset_settings(self, keys) -> dict:
+        """Settings page, "Reset this section": put the listed settings back to their defaults."""
+        if not isinstance(keys, (list, tuple)):
+            return {"ok": False, "error": "Nothing to reset"}
+        todo = [k for k in keys if k in RESETTABLE]
+        for k in todo:
+            d = SETTINGS_DEFAULTS[k]
+            self._settings[k] = list(d) if isinstance(d, list) else d
+        if todo:
+            self._save_settings()
+        return {"ok": True, "settings": self._public_settings(), "count": len(todo)}
+
+
     def toggle_pin(self, key: str) -> dict:
         if key not in CATEGORY_KEYS:
             return {"ok": False}
@@ -271,6 +285,7 @@ class StateMixin:
         s = dict(self._settings)
         s["nudge"] = self._nudge()
         s["update"] = self._update_summary()
+        s["defaults"] = {k: SETTINGS_DEFAULTS[k] for k in RESETTABLE}
         s["tip_open"] = not self._cache.get("tip_dismissed")
         s["subs_intro"] = not self._cache.get("subs_intro_seen")
         s["cookie_profiles"] = [

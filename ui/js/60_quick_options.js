@@ -3,7 +3,36 @@
 /* ------------------------------------------------------------------ */
 function overrideMode() { return S.settings.always_max ? "max" : S.settings.always_preferred ? "preferred" : "off"; }
 
+
+/* Single settings that used to live inside the Download block (each can be pinned on its own) */
+/* Quick options keeps the controls but drops the explanatory paragraphs */
+const lean = (html, compact) => compact ? html.replace(/<div class="small muted" style="line-height:1\.5">[\s\S]*?<\/div>/g, "") : html;
+function singleControls(key, compact) {
+  const s = S.settings;
+  switch (key) {
+    case "paste_flow": return `<div class="stack" style="gap:8px">
+          <label class="opt ${s.paste_flow === "now" ? "on" : ""}"><input type="radio" name="pf" data-setting="paste_flow" value="now" ${s.paste_flow === "now" ? "checked" : ""}><div><b>Download now</b><span>Starts right away with the options on the main screen. Best for videos you just want.</span></div></label>
+          <label class="opt ${s.paste_flow === "review" ? "on" : ""}"><input type="radio" name="pf" data-setting="paste_flow" value="review" ${s.paste_flow === "review" ? "checked" : ""}><div><b>Review first</b><span>Shows the quality, format and playlist items before anything downloads. Best when you need to choose.</span></div></label>
+          <label class="opt ${s.paste_flow === "hold" ? "on" : ""}"><input type="radio" name="pf" data-setting="paste_flow" value="hold" ${s.paste_flow === "hold" ? "checked" : ""}><div><b>Add to the queue and wait</b><span>Fetches the details, then waits. Set the format on the card and press Start.</span></div></label>
+          <div class="small muted">Playlists always get an item list in Review first. In Download now they download everything, and you can skip items afterwards from the queue.</div></div>`;
+    case "playlist_folders": return `<label class="check"><input type="checkbox" data-setting="playlist_folders" ${s.playlist_folders ? "checked" : ""}>Put each playlist in its own folder <span class="muted">(named after the playlist; items keep their numbers)</span></label>`;
+    case "playlist_workers": return `<label class="row small muted" style="gap:8px">Playlist items at once
+          <select class="select" style="height:28px" data-setting="playlist_workers" aria-label="Playlist items at once">${[1, 2, 3, 4].map(n => `<option ${s.playlist_workers === n ? "selected" : ""}>${n}</option>`).join("")}</select>
+          <span>Fewer is gentler on the site; 3 is a good balance.</span></label>`;
+    case "subtitles": return subsControls(s);
+    case "speed_limit": return lean(netSpeed(s), compact);
+    case "proxy": return lean(netProxy(s), compact);
+    case "name_template": return lean(netNames(s), compact);
+    case "clip_watch": return `<label class="check"><input type="checkbox" data-setting="clip_watch" ${s.clip_watch ? "checked" : ""}>Collect links as I copy them</label>${compact ? "" : `<div class="small muted" style="line-height:1.5">While Yanky is open, links you copy gather in a note above the queue so you can review and add them together. Nothing downloads on its own, and Yanky only looks at clipboard text that contains web links.</div>`}`;
+    case "archive": return archiveControls(s, compact);
+    case "library_size": return `<div class="seg" role="group" aria-label="Row size">${[["compact", "Compact"], ["default", "Default"], ["comfy", "Comfy"]].map(([k, l]) => `<button data-sizeset="${k}" class="${s.library_size === k ? "on" : ""}">${l}</button>`).join("")}</div>`;
+  }
+  return "";
+}
+
 function controls(key, compact) {
+  const one = singleControls(key, compact);
+  if (one) return one;
   const s = S.settings, ss = S.session, st = S.state;
   const mode = overrideMode();
   switch (key) {
@@ -30,15 +59,6 @@ function controls(key, compact) {
       }
       if (audio && !parts.has("audio_format")) h += `<div class="small muted">Saving as ${esc((st.audio_formats.find(f => f[0] === s.audio_format) || [0, s.audio_format])[1])}${s.audio_format === "original" ? "" : " · " + (s.audio_quality === "auto" ? "Auto" : s.audio_quality + "k")}. Show format options with Customize.</div>`;
       if (parts.has("playlist")) h += `<label class="check"><input type="checkbox" data-session="playlist" ${ss.playlist ? "checked" : ""}>Include playlist</label>`;
-      if (!compact) h += `<div class="stack" style="gap:8px"><div class="eyebrow">When I paste a link</div>
-          <label class="opt ${s.paste_flow === "now" ? "on" : ""}"><input type="radio" name="pf" data-setting="paste_flow" value="now" ${s.paste_flow === "now" ? "checked" : ""}><div><b>Download now</b><span>Starts right away with the options on the main screen. Best for videos you just want.</span></div></label>
-          <label class="opt ${s.paste_flow === "review" ? "on" : ""}"><input type="radio" name="pf" data-setting="paste_flow" value="review" ${s.paste_flow === "review" ? "checked" : ""}><div><b>Review first</b><span>Shows the quality, format and playlist items before anything downloads. Best when you need to choose.</span></div></label>
-          <label class="opt ${s.paste_flow === "hold" ? "on" : ""}"><input type="radio" name="pf" data-setting="paste_flow" value="hold" ${s.paste_flow === "hold" ? "checked" : ""}><div><b>Add to the queue and wait</b><span>Fetches the details, then waits. Set the format on the card and press Start.</span></div></label>
-          <div class="small muted">Playlists always get an item list in Review first. In Download now they download everything, and you can skip items afterwards from the queue.</div></div>`;
-      if (!compact) h += `<label class="check"><input type="checkbox" data-setting="playlist_folders" ${s.playlist_folders ? "checked" : ""}>Put each playlist in its own folder <span class="muted">(named after the playlist; items keep their numbers)</span></label>`;
-      if (!compact) h += `<label class="row small muted" style="gap:8px">Playlist items at once
-          <select class="select" style="height:28px" data-setting="playlist_workers" aria-label="Playlist items at once">${[1, 2, 3, 4].map(n => `<option ${s.playlist_workers === n ? "selected" : ""}>${n}</option>`).join("")}</select>
-          <span>Fewer is gentler on the site; 3 is a good balance.</span></label>`;
       return `<div class="stack">${h}</div>`;
     }
     case "quality_override":
@@ -111,6 +131,7 @@ function renderQuick() {
   });
   $("quick").innerHTML = html;
   bindControls($("quick"));
+  bindNetwork($("quick"));
   const q = $("quick");
   q.querySelectorAll("[data-custom]").forEach(b => b.onclick = () => { S.custom = !S.custom; renderQuick(); });
   const pop = q.querySelector(".pop"), anchor = q.querySelector("[data-custom]");
@@ -162,6 +183,10 @@ function bindControls(root) {
   root.querySelectorAll("[data-setting]").forEach(el => el.onchange = async () => {
     const v = el.type === "checkbox" ? el.checked : el.value;
     const r = await call("set_setting", el.dataset.setting, v);
+    if (r?.ok) { S.settings = r.settings; rerender(); } else if (r) toast(r.error, true);
+  });
+  root.querySelectorAll("[data-sizeset]").forEach(b => b.onclick = async () => {
+    const r = await call("set_setting", "library_size", b.dataset.sizeset);
     if (r?.ok) { S.settings = r.settings; rerender(); } else if (r) toast(r.error, true);
   });
   root.querySelectorAll("[data-override]").forEach(b => b.onclick = async () => {

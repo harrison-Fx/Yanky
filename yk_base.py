@@ -98,8 +98,19 @@ STYLE_PRESETS = {
 BROWSER_OPTIONS = ["None", "Chrome", "Firefox", "Edge", "Brave", "Opera", "Vivaldi"]
 
 
-CATEGORY_KEYS = ["download", "quality_override", "audio", "cookies", "ytdlp",
-                 "notifications", "logging"]
+# Everything that can be pinned to Quick options (a whole block or a single setting), in display order.
+# "download" is always first. The Settings page lists the same ids (ui/js/58_registry.js).
+CATEGORY_KEYS = ["download", "paste_flow", "playlist_folders", "playlist_workers", "quality_override", "audio",
+                 "subtitles", "speed_limit", "proxy", "name_template", "clip_watch", "archive", "library_size",
+                 "cookies", "ytdlp", "notifications", "logging"]
+
+
+# Settings the "Reset this section" link may put back to their defaults (never folders, sign-ins or pins)
+RESETTABLE = ("always_max", "always_preferred", "preferred_quality", "embed_thumbnail", "cookies_browser", "cookies_path",
+              "notifications_enabled", "minimize_to_tray", "log_ytdlp_verbose", "log_show_command", "log_show_cookies",
+              "log_show_states", "playlist_workers", "audio_format", "audio_quality", "playlist_folders", "paste_flow",
+              "archive_lookup", "archive_ask", "archive_remember", "subs_enabled", "subs_mode", "subs_langs", "subs_auto",
+              "chapters_embed", "speed_limit_kbps", "proxy_mode", "proxy_url", "name_template", "clip_watch", "library_size")
 
 
 # Maps yt-dlp browser name -> Windows process filename for lock detection.
@@ -392,6 +403,7 @@ __all__ = [
     "AUDIO_QUALITIES",
     "BROWSER_OPTIONS",
     "CATEGORY_KEYS",
+    "RESETTABLE",
     "DEST_RE",
     "FORMATS_RE",
     "MERGER_RE",

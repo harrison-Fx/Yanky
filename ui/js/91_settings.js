@@ -1,32 +1,10 @@
 function settingsModal() {
   const s = S.settings;
-  const reqDot = S.req && S.req.overall !== "ok" ? `<span class="dot" style="background:${S.req.overall === "error" ? "var(--bad)" : "var(--gold)"}"></span>` : "";
-  const navItem = (k, label, extra = "") => `<button data-section="${k}" class="${S.section === k ? "on" : ""}">${label}${extra}</button>`;
+  const hits = searchHits(S.setQ);
   let content = "";
-  switch (S.section) {
-    case "downloads":
-      content = `<div class="stack" style="gap:6px"><label for="outdir" class="eyebrow">Save to</label>
-          <div class="row"><input id="outdir" class="input grow" readonly value="${esc(s.download_dir)}"><button class="btn big" data-action="browse-folder">Browse…</button></div></div>
-        ${section("download", controls("download", false))}
-        ${netSettings(s)}
-        <div class="section"><div class="section-head"><span class="section-title">Clipboard</span></div>
-          <label class="check"><input type="checkbox" data-setting="clip_watch" ${s.clip_watch ? "checked" : ""}>Collect links as I copy them</label>
-          <div class="small muted" style="line-height:1.5">While Yanky is open, links you copy gather in a note above the queue so you can review and add them together. Nothing downloads on its own, and Yanky only looks at clipboard text that contains web links.</div></div>
-        <div class="section"><div class="section-head"><span class="section-title">Archive lookup</span></div>
-          <label class="check"><input type="checkbox" data-setting="archive_lookup" ${s.archive_lookup ? "checked" : ""}>Offer "Find archived copies" for private or deleted YouTube videos</label>
-          <div class="small muted">Adds a button to videos that failed because they're gone. It only searches when you press it, and never downloads from an archive.</div>
-          <label class="check"><input type="checkbox" data-setting="archive_ask" ${s.archive_ask ? "checked" : ""} ${s.archive_lookup ? "" : "disabled"}>Explain what is sent before the first lookup of each session</label>
-          <label class="check"><input type="checkbox" data-setting="archive_remember" ${s.archive_remember ? "checked" : ""} ${s.archive_lookup ? "" : "disabled"}>Remember results between sessions <span class="muted">(found: 30 days, nothing found: 1 day)</span></label>
-          <div class="row small muted" style="gap:10px"><span class="grow">Saved lookups are only video IDs and what the archives reported.</span><button class="btn" data-action="arch-clear">Clear saved lookups</button></div></div>
-        ${section("quality_override", controls("quality_override", false))}
-        ${section("audio", controls("audio", false))}
-        <div class="section"><div class="section-head"><span class="section-title">Subtitles and chapters</span></div>${subsControls(s)}</div>`;
-      break;
-    case "cookies": content = section("cookies", controls("cookies", false)); break;
-    case "notifications": content = section("notifications", controls("notifications", false), "Notifications & tray"); break;
-    case "logging": content = section("logging", controls("logging", false)); break;
-    case "ytdlp": content = section("ytdlp", controls("ytdlp", false), "yt-dlp & updates") +
-      `<div class="small muted">yt-dlp breaks when sites change, so updating usually fixes sudden download errors.</div>`; break;
+  switch (hits ? "results" : S.section) {
+    case "results": content = resultsHtml(hits); break;
+    default: content = sectionPage(SECTIONS.some(x => x.key === S.section) ? S.section : "downloads"); break;
     case "about": {
       const u = s.update || {}, ub = S.updBusy;
       const status = ub === "check" ? `<span class="spin"></span>Looking…` : S.updMsg
@@ -49,15 +27,12 @@ function settingsModal() {
           <ul style="margin:0;padding-left:18px;color:var(--text2);display:flex;flex-direction:column;gap:4px">${c.notes.map(n => `<li>${esc(n)}</li>`).join("")}</ul></div>`).join("")}`;
       break; }
   }
-  if (s.tip_open && S.section !== "about") content = `<div class="tip">${ICON.pin}<span class="grow">Tip: pin the sections you use often. They show up under Quick options on the main screen. Use Customize there to pick more.</span><button class="btn" data-dismiss-tip>Got it</button></div>` + content;
-  return `<div class="backdrop"><div class="modal settings ${S.setList ? "list" : "detail"}" role="dialog" aria-label="Settings">
+  if (S.back && !hits) content = `<a class="small backres" data-backres role="button" tabindex="0">&#8592; Back to results</a>` + content;
+  if (s.tip_open && !hits && S.section !== "about") content = `<div class="tip">${ICON.pin}<span class="grow">Tip: pin any setting you use often with its pin button. It shows up under Quick options on the main screen. Press / to search.</span><button class="btn" data-dismiss-tip>Got it</button></div>` + content;
+  return `<div class="backdrop"><div class="modal settings ${S.setList ? "list" : "detail"} ${hits ? "searching" : ""}" role="dialog" aria-label="Settings">
     <div class="modal-head"><button class="btn icon-btn back-btn" data-setback aria-label="Back to settings list" style="width:32px;height:32px">&#8249;</button><span class="modal-title">Settings</span><button class="btn icon-btn" data-close aria-label="Close" style="width:32px;height:32px">${ICON.x}</button></div>
     <div class="settings-body">
-      <nav class="nav" aria-label="Settings sections">
-        ${navItem("downloads", "Downloads")}${navItem("cookies", "Cookies")}${navItem("notifications", "Notifications &amp; tray")}
-        ${navItem("logging", "Logging")}${navItem("ytdlp", "yt-dlp &amp; updates")}${navItem("requirements", "Requirements", reqDot)}
-        <div class="grow"></div>${navItem("about", "About &amp; changelog")}
-      </nav>
+      <nav class="nav" aria-label="Settings sections">${settingsNav(hits)}</nav>
       <div class="content">${content}</div>
     </div>
     <div class="modal-foot small muted"><span class="grow">Changes save to yanky_settings.json as you make them.</span><button class="btn big primary" data-close>Done</button></div>

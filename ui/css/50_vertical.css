@@ -24,6 +24,13 @@
   .settings.detail .back-btn{display:inline-flex}
   .settings .nav{width:auto;flex:1;border-right:0;padding:8px 12px;overflow-y:auto}
   .settings .nav button{height:48px;font-size:14px}
+  .settings .nav{width:auto}
+  .settings .sq{flex:none}
+  .settings .sq .input{height:40px}
+  .settings.list.searching .settings-body{flex-direction:column}
+  .settings.list.searching .nav{flex:0 0 auto;padding-bottom:0;border-bottom:1px solid var(--line)}
+  .settings.list.searching .nav button,.settings.list.searching .nav .grow{display:none}
+  .settings.list.searching .content{display:flex;flex:1}
   .content{padding:14px}
   .pop{left:0!important;right:0;top:auto!important;bottom:0;width:auto;max-height:80vh!important;border-radius:14px 14px 0 0}
   .rv-body{padding:14px}

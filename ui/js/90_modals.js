@@ -41,7 +41,7 @@ function renderModal() {
   root.querySelector(".backdrop")?.addEventListener("mousedown", e => { if (e.target === e.currentTarget && !S.confirm) closeModal(); });
   root.querySelectorAll("[data-section]").forEach(b => b.onclick = () => {
     if (b.dataset.section === "requirements") { openModal("check"); return; }
-    S.section = b.dataset.section; S.setList = false; renderModal();
+    S.section = b.dataset.section; S.setQ = ""; S.back = ""; S.hl = ""; S.setList = false; renderModal();
   });
   root.querySelector("[data-setback]")?.addEventListener("click", () => { S.setList = true; renderModal(); });
   root.querySelectorAll("[data-pin]").forEach(b => b.onclick = async () => {
@@ -60,11 +60,5 @@ function renderModal() {
   }
   bindControls(root);
   bindNetwork(root);
+  bindSettingsPage(root);
 }
-
-function section(key, body, title) {
-  const pinned = S.settings.pinned_categories.includes(key);
-  return `<section class="section"><div class="section-head"><span class="section-title">${esc(title || CATEGORY_LABELS[key])}</span>
-      <button class="pin ${pinned ? "on" : ""}" data-pin="${key}" aria-pressed="${pinned}">${ICON.pin}${pinned ? "Pinned" : "Pin to Quick options"}</button></div>${body}</section>`;
-}
-

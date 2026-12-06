@@ -114,4 +114,35 @@ def t_network():
     check(not api.set_setting("name_template", "100%")["ok"] and api._settings["name_template"] == "%(title)s - %(id)s", "a bad pattern leaves the old one in place")
 
 
-TESTS = (t_network, t_log, t_corrupt, t_persist,)
+def t_settings_page():
+    print("24. settings page: per-setting pins, reset, one registry")
+    import re
+    tmp = tempfile.mkdtemp(prefix="yk_setp_"); mod = load_engine(tmp); api = mod.Api()
+    reg = open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "ui", "js", "58_registry.js"), encoding="utf-8").read()
+    ids = re.findall(r'\{id: "(\w+)", sec: "(\w+)"', reg)
+    secs = set(re.findall(r'\{key: "(\w+)", label', reg))
+    pinnable = [i for i, _ in ids if f'{{id: "{i}", sec' in reg and not re.search(r'id: "%s"[^\n]*pin: false' % i, reg)]
+    check(all(sec in secs for _, sec in ids), "every item belongs to a listed section")
+    check(sorted(pinnable) == sorted(mod.CATEGORY_KEYS), f"the pinnable ids match the engine's list ({sorted(set(pinnable) ^ set(mod.CATEGORY_KEYS))})")
+    s0 = api._public_settings()
+    check(s0["defaults"]["speed_limit_kbps"] == 0 and "download_dir" not in s0["defaults"] and "cookie_profiles" not in s0["defaults"], "defaults are sent for the resettable settings only")
+    for key in re.findall(r'keys: \[([^\]]*)\]', reg):
+        for k in re.findall(r'"(\w+)"', key):
+            check(k in s0["defaults"], f"{k} can be reset") if k not in s0["defaults"] else None
+    check(api.toggle_pin("speed_limit")["ok"] and "speed_limit" in api._settings["pinned_categories"], "a single setting can be pinned")
+    check(api._settings["pinned_categories"][0] == "download", "the Download block stays first")
+    check(api.toggle_pin("proxy")["ok"] and api._settings["pinned_categories"].index("speed_limit") < api._settings["pinned_categories"].index("proxy"), "pins keep a steady order")
+    check(not api.toggle_pin("nope")["ok"], "an unknown pin is refused")
+    api.toggle_pin("speed_limit")
+    check("speed_limit" not in api._settings["pinned_categories"], "and unpinned again")
+    api.set_setting("speed_limit_kbps", 2048); api.set_setting("proxy_mode", "none"); api.set_setting("name_template", "%(id)s")
+    r = api.reset_settings(["speed_limit_kbps", "proxy_mode", "proxy_url"])
+    check(r["ok"] and r["count"] == 3 and api._settings["speed_limit_kbps"] == 0 and api._settings["proxy_mode"] == "system", "Reset puts the listed settings back")
+    check(api._settings["name_template"] == "%(id)s", "settings outside the list are left alone")
+    api._settings["download_dir"] = "/keep"
+    api.reset_settings(["download_dir", "cookie_profiles", "pinned_categories", "nonsense"])
+    check(api._settings["download_dir"] == "/keep" and "proxy" in api._settings["pinned_categories"], "folders, sign-ins and pins can't be reset this way")
+    check(not api.reset_settings("all")["ok"], "a bad request is refused")
+
+
+TESTS = (t_network, t_settings_page, t_log, t_corrupt, t_persist,)
