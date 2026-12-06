@@ -93,6 +93,9 @@ from yk_api_cookies import (
 from yk_api_playlist import (
     PlaylistMixin,
 )
+from yk_api_library import (
+    LibraryMixin,
+)
 from yk_api_requirements import (
     RequirementsMixin,
 )
@@ -109,7 +112,7 @@ from yk_api_window import (
     WindowMixin,
 )
 
-VERSION = "1.10.0"    # keep this exact line: the updater of installed copies looks for it
+VERSION = "1.11.0"    # keep this exact line: the updater of installed copies looks for it
 
 # Everything the engine modules define is also reachable as yanky_web.<name> (the tests and old code use it).
 from yk_output import OutputParser
@@ -123,7 +126,7 @@ from yk_jobs import *  # noqa: F401,F403
 
 
 
-class Api(UpdaterMixin, CookiesMixin, RequirementsMixin, StateMixin, ReviewMixin, ArchiveMixin, PlaylistMixin, WindowMixin):
+class Api(UpdaterMixin, CookiesMixin, RequirementsMixin, StateMixin, ReviewMixin, LibraryMixin, ArchiveMixin, PlaylistMixin, WindowMixin):
     def __init__(self) -> None:
         self._window = None
         self._tray = None
@@ -280,7 +283,7 @@ class Api(UpdaterMixin, CookiesMixin, RequirementsMixin, StateMixin, ReviewMixin
             job.skip_indexes = set()
         hold = bool(o.get("hold"))
         have = None if playlist else self._lib_find(url)
-        if have and self._lib_same(have, audio_only, quality, job.audio_format):
+        if have and not o.get("again") and self._lib_same(have, audio_only, quality, job.audio_format):
             # already in the folder: say so, point at it, don't download again
             job.state, job.status, job.percent = "done", "Already downloaded", 100.0
             job.already_downloaded, job.final_path, job.title = True, have["path"], have.get("title")
@@ -657,7 +660,8 @@ class Api(UpdaterMixin, CookiesMixin, RequirementsMixin, StateMixin, ReviewMixin
                     job.final_path = job._yk_file
                 if not job.playlist and not job.already_downloaded and job.final_path:
                     self._lib_record(job.url, job.final_path, job._yk_height, job._yk_ext or os.path.splitext(job.final_path)[1][1:],
-                                     job.audio_only, job.audio_format, job.title)
+                                     job.audio_only, job.audio_format, job.title,
+                                     thumb_url=job._yk_thumb, audio_quality=job.audio_quality)
                 if job.already_downloaded:
                     job.status = "Already downloaded"
                 else:

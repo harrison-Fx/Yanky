@@ -26,6 +26,11 @@ def serve():
     api._cache["first_run_done"] = True
     api._http_get = lambda url, t=15: b"{}"          # never reach the network
     api._hold_fetch = lambda job: None
+    api._thumb_fetch_later = lambda e, g: None
+    import time
+    for i, (u, t, h, ext, au) in enumerate([("https://vimeo.com/1", "A saved video", 1080, "mp4", False), ("https://youtu.be/abcdefghijk", "A saved song", 0, "m4a", True)]):
+        f = os.path.join(tmp, f"lib{i}.{ext}"); open(f, "wb").write(b"x" * 2000)
+        api._lib_record(u, f, h, ext, au, "mp3", t)
 
     class H(http.server.BaseHTTPRequestHandler):
         def log_message(self, *a): pass
@@ -87,6 +92,20 @@ async def main():
                 if await pg.evaluate("document.documentElement.scrollWidth > innerWidth + 2"): bad.append(f"{w}x{h}: Add links sheet scrolls sideways")
                 await pg.click("[data-in=add]"); await pg.wait_for_timeout(600)
                 if await pg.locator(".in-modal").count(): bad.append(f"{w}x{h}: Add links did not close after adding")
+            # Library: opens, lists the saved files, each row size draws, and Escape closes it
+            await pg.click("#lib-btn"); await pg.wait_for_timeout(500)
+            if await pg.locator(".lb-row").count() != 2: bad.append(f"{w}x{h}: the Library did not list the two saved files")
+            else:
+                for sz in ("compact", "comfy", "default"):
+                    if await pg.locator(f"[data-lbsize={sz}]").count():
+                        await pg.click(f"[data-lbsize={sz}]"); await pg.wait_for_timeout(200)
+                        if not await pg.locator(f".lb-row.{sz}").count(): bad.append(f"{w}x{h}: Library row size {sz} did not apply")
+                if await pg.evaluate("document.documentElement.scrollWidth > innerWidth + 2"): bad.append(f"{w}x{h}: Library scrolls sideways")
+                if os.environ.get("YK_SHOTS"): await pg.screenshot(path=f"{os.environ['YK_SHOTS']}/library_{w}.png")
+                await pg.fill("#lb-q", "song"); await pg.wait_for_timeout(150)
+                if await pg.locator(".lb-row").count() != 1: bad.append(f"{w}x{h}: Library search did not narrow the list")
+            await pg.keyboard.press("Escape"); await pg.wait_for_timeout(250)
+            if await pg.locator(".lb-modal").count(): bad.append(f"{w}x{h}: Escape did not close the Library")
             over = await pg.evaluate("document.documentElement.scrollWidth > innerWidth + 2")
             if over: bad.append(f"{w}x{h}: page scrolls sideways")
             bad += [f"{w}x{h}: {e}" for e in errs]

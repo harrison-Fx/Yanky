@@ -298,6 +298,66 @@ body.dragging::after{content:"Drop a cookies.txt to import it, or a link to down
 .drop-veil b{font-size:18px;font-weight:600}
 .drop-veil span{color:var(--text2);max-width:360px}
 .drop-veil.hidden{display:none}
+/* Chips: site, quality, format (blue = video, yellow = audio), size. Shared by Library, queue and Review. */
+.ch{display:inline-flex;align-items:center;gap:4px;height:18px;padding:0 7px;border-radius:9px;font-size:11px;line-height:1;white-space:nowrap;flex:none;border:1px solid transparent}
+.ch svg{width:11px;height:11px}
+.ch.site{background:#2A2D34;color:#C9CCD2}
+.ch.q{background:#343842;color:#E8E9EC}
+.ch.vid{background:#1D2A3A;color:#6FA8DC}
+.ch.aud{background:#33290F;color:#E9B949}
+.ch.sz{color:#9EA3AC;border-color:#3A3E47}
+.ch.bad{background:var(--bad-bg);color:var(--bad-text);border-color:var(--bad-line)}
+.ch.sm{height:16px;padding:0 6px;font-size:10.5px}
+.chips{display:flex;gap:5px;align-items:center;flex-wrap:wrap;min-width:0}
+
+/* Library */
+.lb-modal{width:880px;height:640px;max-width:100%}
+.lb-bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:10px 18px;border-bottom:1px solid var(--line)}
+.lb-bar .input{height:30px;font-size:12px;width:210px}
+.lb-bar .select{height:30px;font-size:12px}
+.seg.sm button{height:28px;padding:0 10px;font-size:12px}
+.lb-list{flex:1;min-height:0;overflow:auto;background:var(--sunken)}
+.lb-day{position:sticky;top:0;z-index:1;padding:7px 18px;background:var(--panel);border-bottom:1px solid var(--line);font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.lb-row{display:flex;align-items:center;gap:12px;padding:8px 18px;border-bottom:1px solid #1E2025;position:relative}
+.lb-row:hover{background:#16181C}
+.lb-row .lb-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:5px}
+.lb-row .lb-t{font-size:13px;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lb-row .lb-act{display:flex;gap:6px;align-items:center;flex:none}
+.lb-th{flex:none;border-radius:5px;background:#2B2F38;color:var(--faint);display:flex;align-items:center;justify-content:center;overflow:hidden}
+.lb-th img{width:100%;height:100%;object-fit:cover;display:block}
+.lb-row.default .lb-th{width:64px;height:36px}
+.lb-row.comfy{padding:10px 18px;gap:14px}
+.lb-row.comfy .lb-th{width:112px;height:63px;border-radius:7px}
+.lb-row.comfy .lb-t{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.lb-row.compact{padding:0 18px;height:30px;gap:10px}
+.lb-row.compact .lb-main{flex-direction:row;align-items:center;gap:10px}
+.lb-row.compact .lb-t{flex:1;min-width:0;font-size:12.5px}
+.lb-row.compact .lb-th{display:none}
+.lb-row.compact .lb-act .lb-hov{visibility:hidden}
+.lb-row.compact:hover .lb-act .lb-hov{visibility:visible}
+.lb-meta{font-size:11px;color:var(--faint)}
+.lb-row.gone .lb-t,.lb-row.gone .lb-th{opacity:.5}
+.lb-row.gone .chips .ch:not(.bad){opacity:.5}
+.lb-row .btn{height:26px;font-size:11.5px;padding:0 10px}
+.lb-row .icon-btn{width:26px;padding:0}
+.lb-menu{position:fixed;z-index:40;width:200px;background:var(--card);border:1px solid var(--line2);border-radius:8px;padding:4px;box-shadow:0 10px 30px #0008;display:flex;flex-direction:column}
+.lb-menu button{height:30px;padding:0 10px;border:0;background:transparent;border-radius:5px;color:var(--text2);text-align:left;font-size:12.5px;display:flex;align-items:center;gap:8px}
+.lb-menu button:hover{background:#2A2D34;color:var(--text)}
+.lb-menu hr{border:0;border-top:1px solid var(--line);margin:4px 2px}
+.lb-foot{display:flex;gap:14px;align-items:center;padding:10px 18px;border-top:1px solid var(--line);font-size:12px;color:var(--muted);flex-wrap:wrap}
+.lb-foot a{cursor:pointer}
+.lb-empty{padding:56px 24px;text-align:center;display:flex;flex-direction:column;gap:6px;align-items:center;color:var(--muted)}
+.lb-empty b{color:var(--text2);font-size:14px;font-weight:600}
+.lb-more{padding:12px;text-align:center}
+@media (max-width:760px){
+  .lb-modal{height:92%!important}
+  .lb-bar{padding:10px 14px}
+  .lb-bar .input{flex:1 1 100%;width:auto}
+  .lb-row{padding:8px 14px}
+  .lb-row.default .lb-th{width:56px;height:32px}
+  .lb-row .lb-act .lb-wide{display:none}
+}
+#lib-btn{order:1}
 /* --- polish: states, checkboxes, scrolling, motion (v1.7.3) --- */
 input[type=checkbox],input[type=radio]{appearance:none;-webkit-appearance:none;flex:none;width:18px;height:18px;margin:0;border:1.5px solid #4A4E58;background:transparent;cursor:pointer;display:inline-grid;place-content:center;vertical-align:middle;transition:background .12s ease-out,border-color .12s ease-out,box-shadow .12s ease-out,transform .08s ease-out}
 input[type=checkbox]{border-radius:5px}
@@ -425,6 +485,9 @@ input[type=checkbox]:disabled,input[type=radio]:disabled{opacity:.4;cursor:defau
   <button class="btn folder-btn" id="folder-btn" title="Change where downloads are saved">
     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 7h6l2 2h10v10H3z"/></svg><span id="folder-label"></span>
   </button>
+  <button class="btn icon-btn" id="lib-btn" aria-label="Library" title="Library: what you have saved" style="width:36px;height:32px">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M8 4v5M16 4v5"/><path d="M10 14l4 2.5-4 2.5z"/></svg>
+  </button>
   <button class="btn icon-btn" id="settings-btn" aria-label="Settings" title="Settings" style="width:36px;height:32px">
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
   </button>
@@ -476,6 +539,7 @@ input[type=checkbox]:disabled,input[type=radio]:disabled{opacity:.4;cursor:defau
 <div id="modal-root"></div>
 <div id="review-root"></div>
 <div id="intake-root"></div>
+<div id="lib-root"></div>
 <div id="drop-veil" class="drop-veil hidden" aria-hidden="true"><div><b>Drop links or a .txt file</b><span>Nothing downloads yet. You'll look them over first.</span></div></div>
 <div id="arch-root"></div>
 <div id="grab-root"></div>
@@ -678,6 +742,7 @@ function bindStatic() {
   $("url").addEventListener("input", () => $("url-error").classList.add("hidden"));
   $("upd-chip").onclick = () => { S.section = "about"; openModal("settings"); };
   $("folder-btn").onclick = async () => { const p = await call("browse_folder"); if (p) { S.settings.download_dir = p; renderHeader(); renderModal(); } };
+  $("lib-btn").onclick = openLibrary;
   $("settings-btn").onclick = () => { S.setList = true; openModal("settings"); };
   $("req-chip").onclick = () => openModal("check");
   $("clear-log").onclick = async () => { await call("clear_log"); $("log").innerHTML = ""; };
@@ -696,6 +761,7 @@ function bindStatic() {
     if (e.key === "Escape" && GR && GR.mode !== "scanning") { closeGrab(); return; }
     if (e.key === "Escape" && S.review) { closeReview(); return; }
     if (e.key === "Escape" && IN) { closeIntake(); return; }
+    if (e.key === "Escape" && LB && !S.review) { if (LB.menu) { LB.menu = null; renderLibMenu(); } else closeLibrary(); return; }
     if (e.key === "Escape" && !S.modal && OV.id != null) { if (OV.menu) { OV.menu = null; renderMenu(); } else closeItems(); return; }
     if (e.key === "Escape" && S.modal) { if (S.confirm) { S.confirm = null; renderModal(); } else closeModal(); }
   });
@@ -933,7 +999,7 @@ function renderArch() {
   root.onchange = (e) => { if (e.target.id === "ar-never" && AR) AR.never = e.target.checked; };
 }
 
-async function openReview(url) {
+async function openReview(url, again = false) {
   const btn = $("add-btn"), label = btn.textContent;
   btn.disabled = true; btn.textContent = "Looking…";
   const r = await call("preview_url", url);
@@ -944,7 +1010,7 @@ async function openReview(url) {
   if (!r.ok) return r.error;
   const ss = S.session, st = S.settings;
   const rv = S.review = {info: r, mode: ss.audio_only ? "audio" : "video", quality: ss.quality,
-    aformat: st.audio_format, aquality: st.audio_quality, thumb: st.embed_thumbnail, filter: "", sel: new Set()};
+    aformat: st.audio_format, aquality: st.audio_quality, thumb: st.embed_thumbnail, filter: "", sel: new Set(), again};
   if (r.kind === "playlist") r.entries.forEach(e => { if (!e[3]) rv.sel.add(e[0]); });
   else rv.quality = nearestOffered(r.heights, ss.quality);
   renderReview();
@@ -977,7 +1043,7 @@ function renderReview() {
   if (pl) head = `<div><div style="font-size:15px;font-weight:600">${esc(r.title)}</div><div class="small muted" style="margin-top:3px">Playlist · ${r.count} videos${r.total_duration ? " · " + fmtLong(r.total_duration) : ""}</div></div>`;
   else head = `<div class="row" style="gap:14px;align-items:flex-start">${r.thumb ? `<img class="rv-thumb" src="${esc(r.thumb)}" alt="" referrerpolicy="no-referrer">` : `<div class="rv-thumb"></div>`}
       <div style="min-width:0"><div style="font-size:15px;font-weight:600;line-height:1.3">${esc(r.title)}</div>
-      <div class="small muted" style="margin-top:4px">${[r.uploader, r.duration ? fmtDur(r.duration) : ""].filter(Boolean).join(" · ")}</div></div></div>`;
+      <div class="small muted row wrap" style="margin-top:6px;gap:6px">${host(r.url) ? chip("site", host(r.url)) : ""}<span>${esc([r.uploader, r.duration ? fmtDur(r.duration) : ""].filter(Boolean).join(" · "))}</span></div></div></div>`;
   const list = pl ? `<div class="row small" style="gap:10px"><span style="color:var(--gold-hi);font-weight:600">${selCount} of ${r.count} selected</span>${selDur ? `<span class="muted">${fmtLong(selDur)}</span>` : ""}${haveCnt ? `<span class="muted">· ${haveCnt} already in your folder, left unticked</span>` : ""}
       <div class="grow"></div><a data-rv="all" role="button" tabindex="0" style="cursor:pointer">All</a><a data-rv="none" role="button" tabindex="0" style="cursor:pointer">None</a><a data-rv="invert" role="button" tabindex="0" style="cursor:pointer">Invert</a>
       <input id="rv-q" class="input" style="height:28px;width:130px;font-size:12px" placeholder="Filter…" value="${esc(rv.filter)}" autocomplete="off" spellcheck="false"></div>
@@ -1042,6 +1108,7 @@ async function confirmReview(hold = false) {
   const rv = S.review, r = rv.info, pl = r.kind === "playlist";
   const opts = {audio_only: rv.mode === "audio", quality: rv.quality, audio_format: rv.aformat, audio_quality: rv.aquality,
     embed_thumbnail: rv.thumb, playlist: pl};
+  if (rv.again) opts.again = true;
   if (pl) opts.skip = r.entries.map(e => e[0]).filter(i => !rv.sel.has(i));
   if (hold) { opts.hold = true; opts.title = r.title; }
   const res = await call("add_url", r.url, opts);
@@ -1249,6 +1316,213 @@ async function handleDrop(dt) {
     if (!busy()) await handleDrop(e.dataTransfer);
   });
 })();
+/* ------------------------------------------------------------------ */
+/* Library: what Yanky has saved, with small thumbnails.               */
+/* "Remove from list" only forgets the row. Files are never deleted.   */
+/* ------------------------------------------------------------------ */
+const LIB_PAGE = 120;       // rows drawn at a time
+let LB = null;
+
+/* chips shared with the queue cards and the Review sheet */
+const fmtBytes = (b) => !b ? "" : b >= 1e9 ? (b / 1e9).toFixed(1) + " GB" : b >= 1e6 ? (b >= 1e8 ? Math.round(b / 1e6) : (b / 1e6).toFixed(1)) + " MB" : Math.max(1, Math.round(b / 1e3)) + " KB";
+const chip = (cls, text, icon = "") => `<span class="ch ${cls}">${icon}${esc(text)}</span>`;
+function chipsHtml(c, small = false) {
+  const out = [c.site && chip("site", c.site), c.q && chip("q", c.q),
+    c.fmt && chip(c.audio ? "aud" : "vid", c.fmt, c.audio ? ICON.music : ICON.film), c.size && chip("sz", c.size)].filter(Boolean).join("");
+  return small ? out.replace(/class="ch /g, 'class="ch sm ') : out;
+}
+
+const libSize = () => window.innerWidth <= 760 ? "default" : (LB?.size || "default");
+
+async function openLibrary() {
+  if (!api || LB) return;
+  const r = await call("library_list");
+  if (!r?.ok) { toast("Couldn't open the Library.", true); return; }
+  LB = {rows: r.rows, missing: r.missing, size: S.settings.library_size || r.size || "default", info: r.thumbs || {count: 0, bytes: 0},
+    q: "", kind: "all", site: "", sort: "new", limit: LIB_PAGE, menu: null, thumbs: {}, asked: new Set(), loading: false, confirmClear: false};
+  renderLibrary();
+}
+function closeLibrary() { LB = null; $("lib-root").innerHTML = ""; }
+
+function libFiltered() {
+  const q = LB.q.trim().toLowerCase();
+  let rows = LB.rows.filter(r => (LB.kind === "all" || (LB.kind === "audio") === r.audio) && (!LB.site || r.site === LB.site) &&
+    (!q || r.title.toLowerCase().includes(q) || r.site.includes(q) || r.name.toLowerCase().includes(q)));
+  const by = {old: (a, b) => a.at - b.at, big: (a, b) => b.size - a.size, name: (a, b) => a.title.localeCompare(b.title)}[LB.sort];
+  if (by) rows = rows.slice().sort(by);
+  return rows;
+}
+function dayLabel(ts) {
+  const d = new Date(ts * 1000), n = new Date();
+  const diff = Math.round((new Date(n.getFullYear(), n.getMonth(), n.getDate()) - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / 864e5);
+  if (diff <= 0) return "Today";
+  if (diff === 1) return "Yesterday";
+  if (diff < 7) return d.toLocaleDateString(undefined, {weekday: "long"});
+  return d.toLocaleDateString(undefined, {day: "numeric", month: "short", year: d.getFullYear() === n.getFullYear() ? undefined : "numeric"});
+}
+const libTime = (ts) => new Date(ts * 1000).toLocaleTimeString(undefined, {hour: "numeric", minute: "2-digit"});
+
+function libRow(r, size) {
+  const chips = chipsHtml({site: r.site, q: r.q, fmt: r.fmt, audio: r.audio, size: r.here ? fmtBytes(r.size) : ""}, size === "compact") + (r.here ? "" : chip("bad", "File not found"));
+  const th = `<div class="lb-th" data-k="${esc(r.key)}">${LB.thumbs[r.key] ? `<img src="${LB.thumbs[r.key]}" alt="">` : (r.audio ? ICON.music : ICON.film)}</div>`;
+  const more = `<button class="btn icon-btn" data-lb="menu" data-k="${esc(r.key)}" aria-label="More" title="More">${ICON.more}</button>`;
+  const act = !r.here ? `<button class="btn" data-lb="forget" data-k="${esc(r.key)}">Forget</button>`
+    : size === "comfy" ? `<button class="btn" data-lb="open" data-k="${esc(r.key)}">Open</button><button class="btn lb-wide" data-lb="show" data-k="${esc(r.key)}">Show in folder</button>${more}`
+    : `<span class="lb-hov row" style="gap:6px"><button class="btn" data-lb="open" data-k="${esc(r.key)}">Open</button><button class="btn icon-btn lb-wide" data-lb="show" data-k="${esc(r.key)}" aria-label="Show in folder" title="Show in folder">${ICON.folder}</button></span>${more}`;
+  const main = size === "compact"
+    ? `<div class="lb-main"><span class="lb-t" title="${esc(r.title)}">${esc(r.title)}</span><div class="chips">${chips}</div></div>`
+    : `<div class="lb-main"><span class="lb-t" title="${esc(r.title)}">${esc(r.title)}</span><div class="chips">${chips}</div>${size === "comfy" ? `<span class="lb-meta">${esc(libTime(r.at))}${r.here ? "" : ""}</span>` : ""}</div>`;
+  return `<div class="lb-row ${size} ${r.here ? "" : "gone"}" data-k="${esc(r.key)}">${size === "compact" ? "" : th}${main}<div class="lb-act">${act}</div></div>`;
+}
+
+function libListHtml() {
+  const size = libSize(), rows = libFiltered();
+  if (!LB.rows.length) return `<div class="lb-empty"><b>Nothing saved yet</b><span>Finished downloads show up here, so you can find them again.</span></div>`;
+  if (!rows.length) return `<div class="lb-empty"><b>No matches</b><span>Nothing in the Library fits that. Try fewer words or another filter.</span></div>`;
+  const shown = rows.slice(0, LB.limit);
+  let html = "", day = null;
+  for (const r of shown) {
+    if (LB.sort === "new") { const d = dayLabel(r.at); if (d !== day) { day = d; html += `<div class="lb-day">${esc(d)}</div>`; } }
+    html += libRow(r, size);
+  }
+  if (rows.length > shown.length) html += `<div class="lb-more"><button class="btn" data-lb="more">Show ${Math.min(LB_PAGE_N(), rows.length - shown.length)} more</button> <span class="small muted">${rows.length - shown.length} not shown</span></div>`;
+  return html;
+}
+const LB_PAGE_N = () => LIB_PAGE;
+
+function libFootHtml() {
+  const t = LB.info, bits = [`<span>${LB.rows.length} ${LB.rows.length === 1 ? "item" : "items"}</span>`];
+  bits.push(`<span>Thumbnails: ${t.bytes ? fmtBytes(t.bytes) : "none yet"}${t.count ? ` · <a data-lb="clearth" role="button" tabindex="0">Clear</a>` : ""}</span>`);
+  if (LB.missing) bits.push(`<a data-lb="clean" role="button" tabindex="0">Clean up ${LB.missing} missing ${LB.missing === 1 ? "file" : "files"}</a>`);
+  return bits.join("");
+}
+
+function renderLibList() {
+  const list = $("lb-list"); if (!list) return;
+  const top = list.scrollTop;
+  list.innerHTML = libListHtml();
+  list.scrollTop = top;
+  $("lb-foot").innerHTML = libFootHtml();
+  renderLibMenu();
+  loadLibThumbs();
+}
+
+function renderLibrary() {
+  const root = $("lib-root");
+  if (!LB) { root.innerHTML = ""; return; }
+  const wasEmpty = !root.firstElementChild;
+  const sites = [...LB.rows.reduce((m, r) => (r.site && m.set(r.site, (m.get(r.site) || 0) + 1), m), new Map())].sort((a, b) => b[1] - a[1]);
+  const sz = LB.size, narrow = window.innerWidth <= 760;
+  root.innerHTML = `<div class="backdrop"><div class="modal lb-modal" role="dialog" aria-label="Library">
+    <div class="modal-head"><div class="grow"><div style="font-size:15px;font-weight:600">Library</div><div class="small muted">What Yanky has saved. Removing a row never deletes the file.</div></div>
+      <button class="btn icon-btn" data-lb="close" aria-label="Close">${ICON.x}</button></div>
+    <div class="lb-bar">
+      <input id="lb-q" class="input" placeholder="Search titles and sites…" value="${esc(LB.q)}" autocomplete="off" spellcheck="false" aria-label="Search the Library">
+      <div class="seg sm" role="group" aria-label="Show">${[["all", "All"], ["video", "Video"], ["audio", "Audio"]].map(([k, l]) => `<button data-lbkind="${k}" class="${LB.kind === k ? "on" : ""}">${l}</button>`).join("")}</div>
+      ${sites.length > 1 ? `<select id="lb-site" class="select" aria-label="Site"><option value="">All sites</option>${sites.map(([s, n]) => `<option value="${esc(s)}" ${LB.site === s ? "selected" : ""}>${esc(s)} (${n})</option>`).join("")}</select>` : ""}
+      <select id="lb-sort" class="select" aria-label="Sort">${[["new", "Newest first"], ["old", "Oldest first"], ["big", "Largest first"], ["name", "Name"]].map(([k, l]) => `<option value="${k}" ${LB.sort === k ? "selected" : ""}>${l}</option>`).join("")}</select>
+      <div class="grow"></div>
+      ${narrow ? "" : `<div class="seg sm" role="group" aria-label="Row size">${[["compact", "Compact"], ["default", "Default"], ["comfy", "Comfy"]].map(([k, l]) => `<button data-lbsize="${k}" class="${sz === k ? "on" : ""}">${l}</button>`).join("")}</div>`}
+    </div>
+    <div class="lb-list" id="lb-list"></div>
+    <div class="lb-foot" id="lb-foot"></div>
+  </div></div><div id="lb-menu-root"></div>`;
+  enterOnce(root, wasEmpty);
+  $("lb-list").innerHTML = libListHtml();
+  $("lb-foot").innerHTML = libFootHtml();
+  const prevQ = $("lb-q");
+  root.onclick = onLibClick;
+  root.onchange = (e) => {
+    if (e.target.id === "lb-site") LB.site = e.target.value;
+    else if (e.target.id === "lb-sort") LB.sort = e.target.value;
+    else return;
+    LB.limit = LIB_PAGE; renderLibList();
+  };
+  root.oninput = (e) => { if (e.target.id === "lb-q") { LB.q = e.target.value; LB.limit = LIB_PAGE; renderLibList(); } };
+  $("lb-list").onscroll = () => { if (LB.menu) { LB.menu = null; renderLibMenu(); } };
+  if (prevQ && LB.q) { /* focus stays where the user left it */ }
+  loadLibThumbs();
+}
+
+function renderLibMenu() {
+  const box = $("lb-menu-root"); if (!box) return;
+  if (!LB?.menu) { box.innerHTML = ""; return; }
+  const r = LB.rows.find(x => x.key === LB.menu.key), btn = [...document.querySelectorAll('[data-lb="menu"]')].find(b => b.dataset.k === LB.menu.key);
+  if (!r || !btn) { box.innerHTML = ""; LB.menu = null; return; }
+  const rc = btn.getBoundingClientRect(), h = 5 * 30 + 24, below = rc.bottom + 4 + h < window.innerHeight;
+  box.innerHTML = `<div class="lb-menu" style="left:${Math.max(8, rc.right - 200)}px;top:${below ? rc.bottom + 4 : rc.top - 4 - h}px" role="menu">
+    ${r.here ? `<button data-lb="show" data-k="${esc(r.key)}" role="menuitem">${ICON.folder}Show in folder</button>` : ""}
+    ${r.url ? `<button data-lb="again" data-k="${esc(r.key)}" role="menuitem">${ICON.dl}Download again…</button><button data-lb="copy" data-k="${esc(r.key)}" role="menuitem">${ICON.copy}Copy link</button><button data-lb="page" data-k="${esc(r.key)}" role="menuitem">${ICON.ext}Open the page</button>` : ""}<hr>
+    <button data-lb="forget" data-k="${esc(r.key)}" role="menuitem" title="The file stays where it is">${ICON.x}Remove from list</button></div>`;
+}
+
+async function onLibClick(e) {
+  const kind = e.target.closest("[data-lbkind]"), size = e.target.closest("[data-lbsize]"), t = e.target.closest("[data-lb]");
+  if (kind) { LB.kind = kind.dataset.lbkind; LB.limit = LIB_PAGE; return renderLibrary(); }
+  if (size) {
+    LB.size = size.dataset.lbsize; S.settings.library_size = LB.size; call("set_setting", "library_size", LB.size);
+    return renderLibrary();
+  }
+  if (!t) {
+    if (LB.menu && !e.target.closest(".lb-menu")) { LB.menu = null; renderLibMenu(); }
+    else if (e.target.classList.contains("backdrop")) closeLibrary();
+    return;
+  }
+  const a = t.dataset.lb, key = t.dataset.k;
+  if (a !== "menu" && LB.menu) { LB.menu = null; renderLibMenu(); }
+  if (a === "close") return closeLibrary();
+  if (a === "menu") { LB.menu = LB.menu?.key === key ? null : {key}; return renderLibMenu(); }
+  if (a === "more") { LB.limit += LIB_PAGE; return renderLibList(); }
+  const row = LB.rows.find(x => x.key === key);
+  if (a === "open" || a === "show") {
+    const r = await call(a === "open" ? "library_open" : "library_show", key);
+    if (r && !r.ok) { toast(r.error, true); if (row) { row.here = false; LB.missing = LB.rows.filter(x => !x.here).length; renderLibList(); } }
+  } else if (a === "copy") { const r = await call("library_copy", key); toast(r?.ok ? "Link copied" : "Couldn't copy the link.", !r?.ok); }
+  else if (a === "page") { const r = await call("library_page", key); if (r && !r.ok) toast(r.error, true); }
+  else if (a === "again") {
+    if (!row) return;
+    closeLibrary();
+    const err = await openReview(row.url, true);
+    if (err) toast(err, true);
+  } else if (a === "forget") {
+    const r = await call("library_forget", [key]);
+    if (r?.ok) { LB.rows = LB.rows.filter(x => x.key !== key); LB.missing = LB.rows.filter(x => !x.here).length; renderLibrary(); }
+  } else if (a === "clean") {
+    const r = await call("library_clean");
+    if (r?.ok) { LB.rows = LB.rows.filter(x => x.here); LB.missing = 0; renderLibrary(); toast(r.n ? `Cleaned up ${r.n} ${r.n === 1 ? "row" : "rows"}` : "Nothing to clean up"); }
+  } else if (a === "clearth") {
+    const r = await call("library_thumb_clear");
+    if (r?.ok) { LB.info = r.thumbs; LB.thumbs = {}; LB.asked = new Set(); renderLibList(); toast("Thumbnails cleared. They come back as you scroll."); }
+  }
+}
+
+/* pictures for the rows on screen: asked for in batches, patched in without redrawing */
+async function loadLibThumbs() {
+  if (!LB || LB.loading || libSize() === "compact") return;
+  const visible = [...document.querySelectorAll("#lb-list .lb-row")].map(el => el.dataset.k);
+  const byKey = new Map(LB.rows.map(r => [r.key, r]));
+  const want = visible.filter(k => !(k in LB.thumbs) && !LB.asked.has(k) && byKey.get(k)?.can_thumb && byKey.get(k)?.here);
+  if (!want.length) return;
+  LB.loading = true;
+  const mine = LB;
+  try {
+    for (let i = 0; i < want.length && LB === mine; i += 30) {
+      const batch = want.slice(i, i + 30);
+      batch.forEach(k => mine.asked.add(k));
+      const r = await call("library_thumbs", batch);
+      if (LB !== mine) return;
+      if (r?.info) { mine.info = r.info; $("lb-foot") && ($("lb-foot").innerHTML = libFootHtml()); }
+      for (const k of batch) {
+        const uri = r?.thumbs?.[k] || "";
+        mine.thumbs[k] = uri;
+        if (!uri) { const row = byKey.get(k); if (row) row.can_thumb = false; continue; }
+        document.querySelectorAll("#lb-list .lb-th").forEach(el => { if (el.dataset.k === k) el.innerHTML = `<img src="${uri}" alt="">`; });
+      }
+    }
+  } finally { mine.loading = false; }
+}
+
+window.addEventListener("resize", () => { if (LB) { renderLibrary(); } });
 /* ------------------------------------------------------------------ */
 /* Quick options (pinned categories)                                   */
 /* ------------------------------------------------------------------ */
@@ -1744,10 +2018,19 @@ async function onItemClick(e) {
   await itemDo(i, a);
 }
 
+/* quality/format chips for a queue card: blue is video, yellow is audio */
+function jobChips(j, size = "") {
+  const sz = size ? chip("sz", size) : "";
+  if (j.audio_only) {
+    const [fmt, q] = String(j.tag).split(" · ");
+    return chip("aud", fmt, ICON.music) + (q && q !== "Auto" ? chip("q", q) : "") + sz;
+  }
+  return (j.playlist ? chip("site", "Playlist") : "") + chip("vid", tagLabel(j), ICON.film) + sz;
+}
 const host = (u) => { try { return new URL(u).hostname.replace(/^www\./, ""); } catch { return ""; } };
 function jobCard(j) {
   const title = esc(j.title || j.url);
-  const tag = `<span class="tag">${esc(j.playlist ? "Playlist · " + tagLabel(j) : j.tag)}</span>${j.dup_note && !j.already_downloaded ? `<span class="tag have-tag" title="${esc(j.dup_note)}">${esc(j.dup_note)}</span>` : ""}`;
+  const tag = `${jobChips(j)}${j.dup_note && !j.already_downloaded ? `<span class="tag have-tag" title="${esc(j.dup_note)}">${esc(j.dup_note)}</span>` : ""}`;
   const btn = (action, label, cls = "") => `<button class="btn ${cls}" data-job="${j.id}" data-act="${action}">${label}</button>`;
   const ibtn = (action, icon, label) => `<button class="btn icon-btn" data-job="${j.id}" data-act="${action}" aria-label="${label}" title="${label}">${icon}</button>`;
   const item = j.playlist_total ? `Item ${j.playlist_current}/${j.playlist_total}` : "";
@@ -1794,9 +2077,10 @@ function jobCard(j) {
     </article>`;
   }
   if (j.state === "done") {
-    const meta = j.already_downloaded ? ["Already downloaded", j.dup_note].filter(Boolean).join(" · ") : ["Done", j.tag, j.final_size].filter(Boolean).join(" · ");
+    const meta = j.already_downloaded ? `<span>${esc(["Already downloaded", j.dup_note].filter(Boolean).join(" · "))}</span>`
+      : `<span>Done</span>${jobChips(j, j.final_size)}`;
     return `<article class="job"><div class="row">${ICON.ok}
-      <div class="grow" style="min-width:0"><div class="job-title ellipsis" title="${title}">${title}</div><div class="small muted">${esc(meta)}</div></div>
+      <div class="grow" style="min-width:0"><div class="job-title ellipsis" title="${title}">${title}</div><div class="small muted row" style="gap:6px;flex-wrap:wrap">${meta}</div></div>
       ${ibtn("copy_url", ICON.copy, "Copy link")}${btn("open", j.has_file ? "Show in folder" : "Open folder")}${ibtn("remove", ICON.x, "Remove from list")}</div>${plBtn(j)}</article>`;
   }
   if (j.state === "error") {

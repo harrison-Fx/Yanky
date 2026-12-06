@@ -104,7 +104,7 @@ function renderArch() {
   root.onchange = (e) => { if (e.target.id === "ar-never" && AR) AR.never = e.target.checked; };
 }
 
-async function openReview(url) {
+async function openReview(url, again = false) {
   const btn = $("add-btn"), label = btn.textContent;
   btn.disabled = true; btn.textContent = "Looking…";
   const r = await call("preview_url", url);
@@ -115,7 +115,7 @@ async function openReview(url) {
   if (!r.ok) return r.error;
   const ss = S.session, st = S.settings;
   const rv = S.review = {info: r, mode: ss.audio_only ? "audio" : "video", quality: ss.quality,
-    aformat: st.audio_format, aquality: st.audio_quality, thumb: st.embed_thumbnail, filter: "", sel: new Set()};
+    aformat: st.audio_format, aquality: st.audio_quality, thumb: st.embed_thumbnail, filter: "", sel: new Set(), again};
   if (r.kind === "playlist") r.entries.forEach(e => { if (!e[3]) rv.sel.add(e[0]); });
   else rv.quality = nearestOffered(r.heights, ss.quality);
   renderReview();
@@ -148,7 +148,7 @@ function renderReview() {
   if (pl) head = `<div><div style="font-size:15px;font-weight:600">${esc(r.title)}</div><div class="small muted" style="margin-top:3px">Playlist · ${r.count} videos${r.total_duration ? " · " + fmtLong(r.total_duration) : ""}</div></div>`;
   else head = `<div class="row" style="gap:14px;align-items:flex-start">${r.thumb ? `<img class="rv-thumb" src="${esc(r.thumb)}" alt="" referrerpolicy="no-referrer">` : `<div class="rv-thumb"></div>`}
       <div style="min-width:0"><div style="font-size:15px;font-weight:600;line-height:1.3">${esc(r.title)}</div>
-      <div class="small muted" style="margin-top:4px">${[r.uploader, r.duration ? fmtDur(r.duration) : ""].filter(Boolean).join(" · ")}</div></div></div>`;
+      <div class="small muted row wrap" style="margin-top:6px;gap:6px">${host(r.url) ? chip("site", host(r.url)) : ""}<span>${esc([r.uploader, r.duration ? fmtDur(r.duration) : ""].filter(Boolean).join(" · "))}</span></div></div></div>`;
   const list = pl ? `<div class="row small" style="gap:10px"><span style="color:var(--gold-hi);font-weight:600">${selCount} of ${r.count} selected</span>${selDur ? `<span class="muted">${fmtLong(selDur)}</span>` : ""}${haveCnt ? `<span class="muted">· ${haveCnt} already in your folder, left unticked</span>` : ""}
       <div class="grow"></div><a data-rv="all" role="button" tabindex="0" style="cursor:pointer">All</a><a data-rv="none" role="button" tabindex="0" style="cursor:pointer">None</a><a data-rv="invert" role="button" tabindex="0" style="cursor:pointer">Invert</a>
       <input id="rv-q" class="input" style="height:28px;width:130px;font-size:12px" placeholder="Filter…" value="${esc(rv.filter)}" autocomplete="off" spellcheck="false"></div>
@@ -213,6 +213,7 @@ async function confirmReview(hold = false) {
   const rv = S.review, r = rv.info, pl = r.kind === "playlist";
   const opts = {audio_only: rv.mode === "audio", quality: rv.quality, audio_format: rv.aformat, audio_quality: rv.aquality,
     embed_thumbnail: rv.thumb, playlist: pl};
+  if (rv.again) opts.again = true;
   if (pl) opts.skip = r.entries.map(e => e[0]).filter(i => !rv.sel.has(i));
   if (hold) { opts.hold = true; opts.title = r.title; }
   const res = await call("add_url", r.url, opts);

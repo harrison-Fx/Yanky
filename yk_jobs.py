@@ -287,7 +287,7 @@ def build_command(job: "DownloadJob", verbose: bool = False, ffmpeg_location: st
     else:
         cmd += ["--no-quiet"]
     # yt-dlp tells us the exact final path itself; the log-reading fallback stays for older builds
-    cmd += ["--print", "after_move:YKFILE|%(filepath)s|%(height)s|%(ext)s"]
+    cmd += ["--print", "after_move:YKFILE|%(filepath)s|%(height)s|%(ext)s|%(thumbnail)s"]
     if getattr(job, "referer", ""):
         cmd += ["--referer", job.referer]
     if verbose:
@@ -373,6 +373,7 @@ class DownloadJob:
         self._yk_file: Optional[str] = None
         self._yk_height = 0
         self._yk_ext = ""
+        self._yk_thumb = ""
         self.dup_note = ""
         self.hold_sizes: dict = {}      # height -> bytes, for the estimate on a held card
         self.hold_ready = False

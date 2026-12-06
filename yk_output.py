@@ -9,7 +9,7 @@ from typing import Callable
 
 from yk_base import (
     DEST_RE, FORMATS_RE, MERGER_RE, PERCENT_RE, PLAYLIST_RE, QUALITY_RE, SIZE_RE, SPEED_RE,
-    _FILE_PRINT_RE, _parse_ykfile, _size_to_bytes, _to_si,
+    _FILE_PRINT_RE, _parse_ykfile, _ykfile_thumb, _size_to_bytes, _to_si,
 )
 from yk_jobs import _ERROR_HINTS, DownloadJob, _title_from_dest
 
@@ -22,7 +22,7 @@ class OutputParser:
         self._remember = remember        # remember(percent): the last progress % that was logged
         self._last_logged = last_logged
         job._merge_output = None
-        job._yk_file, job._yk_height, job._yk_ext = None, 0, ""
+        job._yk_file, job._yk_height, job._yk_ext, job._yk_thumb = None, 0, "", ""
         job._two, job._stage, job._vp, job._ap, job._vb, job._ab, job._merge_t0 = False, "", 0.0, 0.0, 0.0, 0.0, 0.0
 
     def feed(self, line: str) -> None:
@@ -34,6 +34,7 @@ class OutputParser:
         fp = _FILE_PRINT_RE.match(line)
         if fp:
             job._yk_file, job._yk_height, job._yk_ext = _parse_ykfile(line)
+            job._yk_thumb = _ykfile_thumb(line)
             return
 
         pm = PLAYLIST_RE.search(line)

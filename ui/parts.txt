@@ -4,6 +4,7 @@ css/10_base.css
 css/20_layout.css
 css/30_sheets.css
 css/35_intake.css
+css/45_library.css
 css/40_polish.css
 css/50_vertical.css
 css/60_progress.css
@@ -14,6 +15,7 @@ js/30_header_and_add.js
 js/40_page_media.js
 js/50_archive.js
 js/55_intake.js
+js/56_library.js
 js/60_quick_options.js
 js/70_queue.js
 js/75_items_overlay.js

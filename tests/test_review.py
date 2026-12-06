@@ -411,4 +411,83 @@ def t_intake():
 
 
 
-TESTS = (t_review, t_intake, t_onboarding, t_archive,)
+def t_library():
+    print("21. Library: the saved-files list, row actions and thumbnails")
+    import http.server
+    tmp = tempfile.mkdtemp(prefix="yk_lib_"); mod = load_engine(tmp); api = mod.Api()
+    # YKFILE lines: the thumbnail rides on the end, older lines still parse
+    p = mod.os.path.join(tmp, "A [1080p].mp4")
+    line = f"YKFILE|{p}|1080|mp4|https://i.ytimg.com/vi/abc/maxresdefault.jpg"
+    check(mod._parse_ykfile(line) == (p, 1080, "mp4") and mod._ykfile_thumb(line).endswith("maxresdefault.jpg"), "YKFILE line with a thumbnail: path, height, ext and link")
+    check(mod._parse_ykfile(f"YKFILE|{p}|1080|mp4|NA") == (p, 1080, "mp4") and mod._ykfile_thumb(f"YKFILE|{p}|1080|mp4|NA") == "", "thumbnail NA: nothing to fetch")
+    check(mod._parse_ykfile(f"YKFILE|{p}|1080|mp4") == (p, 1080, "mp4") and mod._ykfile_thumb(f"YKFILE|{p}|1080|mp4") == "", "older 3-field lines still read")
+    job = mod.DownloadJob("https://x/v", "Best", False, tmp)
+    mod.OutputParser(job, lambda j, t: None).feed(line)
+    check(job._yk_file == p and job._yk_thumb.startswith("https://i.ytimg.com"), "the parser keeps the thumbnail link on the job")
+    # a local server stands in for a site's thumbnail
+    png = b"\x89PNG\r\n\x1a\n" + b"0" * 300
+    class H(http.server.BaseHTTPRequestHandler):
+        def log_message(self, *a): pass
+        def do_GET(self):
+            body = png if self.path == "/ok.png" else b"<html>not an image</html>"
+            self.send_response(200); self.end_headers(); self.wfile.write(body)
+    srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), H); threading.Thread(target=srv.serve_forever, daemon=True).start()
+    base = "http://127.0.0.1:%d" % srv.server_address[1]
+    now = int(time.time())
+    def save(name, url, height=720, ext="mp4", audio=False, ago=0, size=100):
+        f = os.path.join(tmp, name); open(f, "wb").write(b"x" * size)
+        api._lib_record(url, f, height, ext, audio, "mp3", name, audio_quality="192")
+        api._lib_find(url)["at"] = now - ago
+        return f
+    save("older.mp4", "https://vimeo.com/111", ago=500)
+    save("newer.mp3", "https://www.youtube.com/watch?v=abcdefghijk", 0, "m4a", True, ago=10)
+    gone = save("gone.mp4", "https://example.org/clip/9", ago=900)
+    os.remove(gone)
+    r = api.library_list()
+    rows = r["rows"]
+    check([x["title"] for x in rows] == ["newer.mp3", "older.mp4", "gone.mp4"], "newest first")
+    check(rows[0]["audio"] and rows[0]["fmt"] == "MP3" and rows[0]["q"] == "192k" and rows[0]["site"] == "youtube.com", "audio row: format, bitrate chip, site")
+    check(rows[1]["q"] == "720p" and rows[1]["fmt"] == "MP4" and rows[1]["size"] == 100 and rows[1]["site"] == "vimeo.com", "video row: quality, format, size and site")
+    check(not rows[2]["here"] and r["missing"] == 1, "a file that went missing is flagged and counted")
+    check(rows[0]["url"].endswith("abcdefghijk") and rows[2]["url"].startswith("https://example.org/clip"), "the link is kept (or rebuilt from the key for older rows)")
+    # older entries had no stored link: it is rebuilt from the key
+    old = api._lib()["yt:abcdefghijk"]; old.pop("url"); old.pop("size")
+    check(api.library_list()["rows"][0]["url"] == "https://www.youtube.com/watch?v=abcdefghijk", "older entries get their link back from the YouTube ID")
+    # thumbnails
+    e = api._lib_find("https://vimeo.com/111")
+    check(api._thumb_fetch(e, base + "/ok.png") and e["th"].endswith(".png") and os.path.isfile(os.path.join(api._thumb_dir, e["th"])), "a thumbnail is saved next to the library")
+    e2 = api._lib()["u:example.org/clip/9"]
+    check(not api._thumb_fetch(e2, base + "/bad") and e2.get("th") in (None, "", "-"), "something that is not an image is not saved")
+    check(api._thumb_url_for({"url": "https://youtu.be/abcdefghijk"}, "https://big/maxres.jpg") == "https://i.ytimg.com/vi/abcdefghijk/mqdefault.jpg", "YouTube uses the small 320x180 picture")
+    check(api._thumb_url_for({"url": "https://vimeo.com/1"}, "file:///etc/passwd") == "", "only http(s) thumbnail links are fetched")
+    t = api.library_thumbs(["u:vimeo.com/111", "nope"])
+    check(t["thumbs"].get("u:vimeo.com/111", "").startswith("data:image/png;base64,") and "nope" not in t["thumbs"], "the screen gets small data pictures for the rows it asks about")
+    check(api.library_thumb_info()["count"] == 1 and api.library_thumb_info()["bytes"] > 0, "the footer can say how much space thumbnails take")
+    # row actions
+    check(api.library_open("nope")["ok"] is False and api.library_show("nope")["ok"] is False, "open/show on an unknown row fail politely")
+    check(api.library_page("u:example.org/clip/9")["ok"] in (True, False), "page action answers")
+    shown = []
+    import yk_api_library
+    yk_api_library._reveal_path = lambda p: shown.append(p)
+    check(api.library_show("u:vimeo.com/111")["ok"] and shown and shown[0].endswith("older.mp4"), "show in folder points Explorer at the file")
+    keep = e["path"]
+    check(api.library_forget(["u:vimeo.com/111"])["n"] == 1 and os.path.isfile(keep), "remove from list never deletes the file")
+    check(api.library_thumb_info()["count"] == 0, "its thumbnail goes with the row")
+    c = api.library_clean()
+    check(c["n"] == 1 and [x["title"] for x in api.library_list()["rows"]] == ["newer.mp3"], "clean up forgets only the rows whose files are gone")
+    api._lib_find("https://www.youtube.com/watch?v=abcdefghijk")["th"] = "x.png"
+    check(api.library_thumb_clear()["ok"] and "th" not in api._lib()["yt:abcdefghijk"], "clearing thumbnails resets the rows so they can be fetched again")
+    # persistence and the settings
+    api2 = load_engine(tmp).Api()
+    check(len(api2.library_list()["rows"]) == 1, "the list survives a restart")
+    check(api.set_setting("library_size", "comfy")["ok"] and not api.set_setting("library_size", "huge")["ok"], "row size: compact, default or comfy")
+    # download again: same quality is normally refused as 'already downloaded'; 'again' downloads anyway
+    api._session.update({"quality": "Best", "audio_only": True, "playlist": False}); api._check_url = lambda u: ""
+    r1 = api.add_url("https://www.youtube.com/watch?v=abcdefghijk", {"audio_only": True, "audio_format": "mp3"})
+    check(r1.get("duplicate"), "same options: already downloaded")
+    r2 = api.add_url("https://www.youtube.com/watch?v=abcdefghijk", {"audio_only": True, "audio_format": "mp3", "again": True})
+    check(not r2.get("duplicate") and not api._jobs[r2["id"]].already_downloaded, "'Download again' downloads it anyway")
+    srv.shutdown()
+
+
+TESTS = (t_review, t_intake, t_library, t_onboarding, t_archive,)

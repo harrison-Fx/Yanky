@@ -147,6 +147,7 @@ SETTINGS_DEFAULTS: dict = {
     "subs_langs":            "en",        # comma-separated language codes
     "subs_auto":             False,       # also use YouTube's machine captions
     "chapters_embed":        True,        # add the video's chapter list to the file
+    "library_size":          "default",   # Library rows: "compact" | "default" | "comfy"
 }
 
 
@@ -304,9 +305,18 @@ _SPEED_BPS_RE = re.compile(r"([\d.]+)\s*([KMGT]?)i?B/s", re.I)
 _FILE_PRINT_RE = re.compile(r"^YKFILE\|(.+)$")
 
 
+_YK_THUMB_TAIL = re.compile(r"\|(https?://[^|\s]*|NA|None)$")
+
+
+def _ykfile_thumb(line: str) -> str:
+    """The thumbnail link at the end of a 'YKFILE|<path>|<height>|<ext>|<thumbnail>' line, or ''."""
+    m = _YK_THUMB_TAIL.search(line.strip())
+    return m.group(1) if m and m.group(1).startswith("http") else ""
+
+
 def _parse_ykfile(line: str) -> tuple:
-    """(path, height, ext) from 'YKFILE|<path>|<height>|<ext>'; older/shorter lines give just the path."""
-    body = line.split("|", 1)[1].strip()
+    """(path, height, ext) from 'YKFILE|<path>|<height>|<ext>[|<thumbnail>]'; older/shorter lines give just the path."""
+    body = _YK_THUMB_TAIL.sub("", line.split("|", 1)[1].strip())
     parts = body.rsplit("|", 2)
     if len(parts) == 3 and re.fullmatch(r"[A-Za-z0-9]{1,6}", parts[2]) and re.fullmatch(r"\d{0,5}|NA|None", parts[1]):
         h = int(parts[1]) if parts[1].isdigit() else 0
@@ -392,6 +402,7 @@ __all__ = [
     "_fmt_size",
     "_fmt_speed",
     "_parse_ykfile",
+    "_ykfile_thumb",
     "_size_to_bytes",
     "_speed_to_bps",
     "_to_si",

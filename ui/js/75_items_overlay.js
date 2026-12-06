@@ -155,10 +155,19 @@ async function onItemClick(e) {
   await itemDo(i, a);
 }
 
+/* quality/format chips for a queue card: blue is video, yellow is audio */
+function jobChips(j, size = "") {
+  const sz = size ? chip("sz", size) : "";
+  if (j.audio_only) {
+    const [fmt, q] = String(j.tag).split(" · ");
+    return chip("aud", fmt, ICON.music) + (q && q !== "Auto" ? chip("q", q) : "") + sz;
+  }
+  return (j.playlist ? chip("site", "Playlist") : "") + chip("vid", tagLabel(j), ICON.film) + sz;
+}
 const host = (u) => { try { return new URL(u).hostname.replace(/^www\./, ""); } catch { return ""; } };
 function jobCard(j) {
   const title = esc(j.title || j.url);
-  const tag = `<span class="tag">${esc(j.playlist ? "Playlist · " + tagLabel(j) : j.tag)}</span>${j.dup_note && !j.already_downloaded ? `<span class="tag have-tag" title="${esc(j.dup_note)}">${esc(j.dup_note)}</span>` : ""}`;
+  const tag = `${jobChips(j)}${j.dup_note && !j.already_downloaded ? `<span class="tag have-tag" title="${esc(j.dup_note)}">${esc(j.dup_note)}</span>` : ""}`;
   const btn = (action, label, cls = "") => `<button class="btn ${cls}" data-job="${j.id}" data-act="${action}">${label}</button>`;
   const ibtn = (action, icon, label) => `<button class="btn icon-btn" data-job="${j.id}" data-act="${action}" aria-label="${label}" title="${label}">${icon}</button>`;
   const item = j.playlist_total ? `Item ${j.playlist_current}/${j.playlist_total}` : "";
@@ -205,9 +214,10 @@ function jobCard(j) {
     </article>`;
   }
   if (j.state === "done") {
-    const meta = j.already_downloaded ? ["Already downloaded", j.dup_note].filter(Boolean).join(" · ") : ["Done", j.tag, j.final_size].filter(Boolean).join(" · ");
+    const meta = j.already_downloaded ? `<span>${esc(["Already downloaded", j.dup_note].filter(Boolean).join(" · "))}</span>`
+      : `<span>Done</span>${jobChips(j, j.final_size)}`;
     return `<article class="job"><div class="row">${ICON.ok}
-      <div class="grow" style="min-width:0"><div class="job-title ellipsis" title="${title}">${title}</div><div class="small muted">${esc(meta)}</div></div>
+      <div class="grow" style="min-width:0"><div class="job-title ellipsis" title="${title}">${title}</div><div class="small muted row" style="gap:6px;flex-wrap:wrap">${meta}</div></div>
       ${ibtn("copy_url", ICON.copy, "Copy link")}${btn("open", j.has_file ? "Show in folder" : "Open folder")}${ibtn("remove", ICON.x, "Remove from list")}</div>${plBtn(j)}</article>`;
   }
   if (j.state === "error") {

@@ -23,6 +23,7 @@ from yk_base import (
     _fmt_size,
     _fmt_speed,
     _parse_ykfile,
+    _ykfile_thumb,
     _speed_to_bps,
     classify_error,
 )
@@ -287,6 +288,7 @@ class PlaylistMixin:
                     continue
                 if _FILE_PRINT_RE.match(line):
                     res["file"], res["height"], res["ext"] = _parse_ykfile(line)
+                    res["thumb"] = _ykfile_thumb(line)
                     continue
                 if self._settings["log_ytdlp_verbose"]:
                     self._job_log(job, f"[{idx}] {line.strip()}")
@@ -379,7 +381,8 @@ class PlaylistMixin:
                 it["f"] = path
                 job.last_file = path
                 self._lib_record(job.item_urls.get(idx, ""), path, res.get("height") or 0,
-                                 res.get("ext") or os.path.splitext(path)[1][1:], job.audio_only, job.audio_format, it.get("t"))
+                                 res.get("ext") or os.path.splitext(path)[1][1:], job.audio_only, job.audio_format, it.get("t"),
+                                 thumb_url=res.get("thumb") or "", audio_quality=job.audio_quality)
                 try:
                     job.bytes_done += os.path.getsize(path)
                 except OSError:

@@ -27,6 +27,7 @@ function bindStatic() {
   $("url").addEventListener("input", () => $("url-error").classList.add("hidden"));
   $("upd-chip").onclick = () => { S.section = "about"; openModal("settings"); };
   $("folder-btn").onclick = async () => { const p = await call("browse_folder"); if (p) { S.settings.download_dir = p; renderHeader(); renderModal(); } };
+  $("lib-btn").onclick = openLibrary;
   $("settings-btn").onclick = () => { S.setList = true; openModal("settings"); };
   $("req-chip").onclick = () => openModal("check");
   $("clear-log").onclick = async () => { await call("clear_log"); $("log").innerHTML = ""; };
@@ -45,6 +46,7 @@ function bindStatic() {
     if (e.key === "Escape" && GR && GR.mode !== "scanning") { closeGrab(); return; }
     if (e.key === "Escape" && S.review) { closeReview(); return; }
     if (e.key === "Escape" && IN) { closeIntake(); return; }
+    if (e.key === "Escape" && LB && !S.review) { if (LB.menu) { LB.menu = null; renderLibMenu(); } else closeLibrary(); return; }
     if (e.key === "Escape" && !S.modal && OV.id != null) { if (OV.menu) { OV.menu = null; renderMenu(); } else closeItems(); return; }
     if (e.key === "Escape" && S.modal) { if (S.confirm) { S.confirm = null; renderModal(); } else closeModal(); }
   });

@@ -71,6 +71,8 @@ class StateMixin:
             return {"ok": False, "error": "Invalid audio format"}
         if key == "audio_quality" and value not in AUDIO_QUALITIES:
             return {"ok": False, "error": "Invalid audio quality"}
+        if key == "library_size" and value not in ("compact", "default", "comfy"):
+            return {"ok": False, "error": "Invalid choice"}
         if key == "subs_mode" and value not in ("embed", "file", "both"):
             return {"ok": False, "error": "Invalid choice"}
         if key == "subs_langs":

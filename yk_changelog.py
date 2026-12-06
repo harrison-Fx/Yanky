@@ -4,6 +4,17 @@
 
 CHANGELOG: list[dict] = [
     {
+        "version": "1.11.0",
+        "date": "2026-12-06",
+        "notes": [
+            "Library: a new screen (the button next to Settings) that lists everything Yanky has saved, newest first and grouped by day. Search titles and sites, filter by video or audio or by site, and sort by date, size or name.",
+            "Each row shows a small thumbnail and tidy chips for the site, quality, format and size. Video formats are blue and audio formats are yellow. Rows have Open, Show in folder and a menu with Download again, Copy link, Open the page and Remove from list. Removing a row never deletes the file.",
+            "Row size: Compact, Default or Comfy (remembered). Files that were moved or deleted are greyed out as \"File not found\" with a Forget button and a one-click clean-up.",
+            "Thumbnails are small local copies (about 15 KB each) saved when a download finishes; older downloads get theirs the first time the Library shows them. The footer shows the space used and clears them.",
+            "The same quality and format chips now appear on queue cards and in the Review sheet.",
+        ],
+    },
+    {
         "version": "1.10.0",
         "date": "2026-12-06",
         "notes": [

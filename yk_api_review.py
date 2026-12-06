@@ -282,12 +282,18 @@ class ReviewMixin:
         return self._lib_data
 
 
-    def _lib_record(self, url: str, path: str, height: int, ext: str, audio: bool, audio_format: str, title: str) -> None:
+    def _lib_record(self, url: str, path: str, height: int, ext: str, audio: bool, audio_format: str, title: str,
+                    thumb_url: str = "", audio_quality: str = "auto") -> None:
         if not path or not os.path.isfile(path):
             return
+        try:
+            size = os.path.getsize(path)
+        except OSError:
+            size = 0
         entry = {"path": path, "title": title or os.path.basename(path), "audio": bool(audio),
                  "height": 0 if audio else int(height or 0), "fmt": (audio_format if audio and audio_format != "original" else ext) or "",
-                 "at": int(time.time())}
+                 "at": int(time.time()), "url": (url or "").strip()[:600], "size": size,
+                 "q": (f"{int(height)}p" if height else "") if not audio else (f"{audio_quality}k" if str(audio_quality).isdigit() else "")}
         with self._lib_lock:
             lib = self._lib()
             for k in _lib_keys(url):
@@ -299,6 +305,7 @@ class ReviewMixin:
                 _atomic_write_json(self._lib_path, {"v": 1, "items": lib})
             except Exception:
                 pass
+        self._thumb_fetch_later(entry, thumb_url)
 
 
     def _lib_find(self, url: str) -> Optional[dict]:
