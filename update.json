@@ -1,12 +1,12 @@
 {
-  "version": "1.14.4",
+  "version": "1.14.5",
   "date": "2026-12-06",
   "notes": [
-    "Settings > Requirements is now a page inside Settings, like the other sections, instead of a separate window. You can move between sections or go back without reopening Settings. Switching sections also starts at the top."
+    "Queue cards line up: the picture now fills the card's height, so the picture and the card share a top and bottom edge, and the buttons sit on the bottom line. Comfy now means a bigger picture and a larger title, not just more padding."
   ],
   "files": {
-    "yanky_web.py": "c73d7fbe70ff289f9141438a454e05f3544d348d4b94a6bddd063bd4db8e624b",
-    "yanky_ui.html": "e8799b4d61368ab4a19148312b8c1869678a107cbe033354bf4a9c9ea610bd4f",
+    "yanky_web.py": "324edd6a6f1103aa6f61f322a976e57eac35082159aa84422d943dbda7096722",
+    "yanky_ui.html": "df89a04ac34506abc0df6b8ee2494f05a3f6f9a032019c26a6484c518da6c95f",
     "yk_api_archive.py": "661f64c7c0194562ce07e48a9e1829530f9d021e342f7e022582801c1ea6def9",
     "yk_api_cookies.py": "379ee6ff91afaba5223140841ec397763e46b5eb39c680641459ee9eea25742a",
     "yk_api_library.py": "fe5cf24d227c02412a39b57a858435316e2b7ab86f81a635fe98d084abe4bdac",
@@ -18,7 +18,7 @@
     "yk_api_window.py": "80727d4a3684681544dbcfc5ebeb37c97426aa2dfad11765b1b80589ba26d48c",
     "yk_archive.py": "2e7642a7f351cf02e1e13ca159567fd7c0f9bc973e124a1208dfd27fc4152ea4",
     "yk_base.py": "d2376444751fb9e013cc9d4d4853f8b7d9f0431a5bc6b93f5d2cb9d73cbf5540",
-    "yk_changelog.py": "7e8626f10c6b016cc78c89ab95d30716989b1cac489036e75dc54818499032b7",
+    "yk_changelog.py": "0a8b0300b322f09621997ab2d2c0220c77e7d4bed8375dbbea229d633a1412a4",
     "yk_cookies.py": "cc1778b45a79a8dea78fa5b0b2a5852cb7445677549c93441f91f1c234746d0c",
     "yk_jobs.py": "4147767e90eddd383609583957038e17b1d3716a47671f209a74f8f1defde515",
     "yk_output.py": "b88cc7962981093d87279501ed8cea28bdd1b867611d742fcac8b99186b4ca7f",
@@ -26,8 +26,8 @@
     "yk_winutil.py": "2d227d937c2c96660138062abaf7161a1bd84047c7373e30c3d7c4ccc2740af8"
   },
   "bundle": {
-    "yanky_web.py": "c73d7fbe70ff289f9141438a454e05f3544d348d4b94a6bddd063bd4db8e624b",
-    "yanky_ui.html": "e8799b4d61368ab4a19148312b8c1869678a107cbe033354bf4a9c9ea610bd4f",
+    "yanky_web.py": "324edd6a6f1103aa6f61f322a976e57eac35082159aa84422d943dbda7096722",
+    "yanky_ui.html": "df89a04ac34506abc0df6b8ee2494f05a3f6f9a032019c26a6484c518da6c95f",
     "yk_api_archive.py": "661f64c7c0194562ce07e48a9e1829530f9d021e342f7e022582801c1ea6def9",
     "yk_api_cookies.py": "379ee6ff91afaba5223140841ec397763e46b5eb39c680641459ee9eea25742a",
     "yk_api_library.py": "fe5cf24d227c02412a39b57a858435316e2b7ab86f81a635fe98d084abe4bdac",
@@ -39,7 +39,7 @@
     "yk_api_window.py": "80727d4a3684681544dbcfc5ebeb37c97426aa2dfad11765b1b80589ba26d48c",
     "yk_archive.py": "2e7642a7f351cf02e1e13ca159567fd7c0f9bc973e124a1208dfd27fc4152ea4",
     "yk_base.py": "d2376444751fb9e013cc9d4d4853f8b7d9f0431a5bc6b93f5d2cb9d73cbf5540",
-    "yk_changelog.py": "7e8626f10c6b016cc78c89ab95d30716989b1cac489036e75dc54818499032b7",
+    "yk_changelog.py": "0a8b0300b322f09621997ab2d2c0220c77e7d4bed8375dbbea229d633a1412a4",
     "yk_cookies.py": "cc1778b45a79a8dea78fa5b0b2a5852cb7445677549c93441f91f1c234746d0c",
     "yk_jobs.py": "4147767e90eddd383609583957038e17b1d3716a47671f209a74f8f1defde515",
     "yk_output.py": "b88cc7962981093d87279501ed8cea28bdd1b867611d742fcac8b99186b4ca7f",

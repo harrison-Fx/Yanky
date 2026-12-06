@@ -4,6 +4,13 @@
 
 CHANGELOG: list[dict] = [
     {
+        "version": "1.14.5",
+        "date": "2026-12-06",
+        "notes": [
+            "Queue cards line up: the picture now fills the card's height, so the picture and the card share a top and bottom edge, and the buttons sit on the bottom line. Comfy now means a bigger picture and a larger title, not just more padding.",
+        ],
+    },
+    {
         "version": "1.14.4",
         "date": "2026-12-06",
         "notes": [
