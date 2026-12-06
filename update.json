@@ -1,14 +1,13 @@
 {
-  "version": "1.8.1",
+  "version": "1.9.0",
   "date": "2026-12-06",
   "notes": [
-    "Split progress: a video that comes as separate video and audio streams now shows one bar in two parts (blue video, yellow audio, sized by their real byte share) with an overall percentage, so the bar no longer jumps back to 0% when the audio starts.",
-    "A dot at the end of the bar pulses in the colour of the current step: blue for video, yellow for audio, purple while merging.",
-    "While merging, the two parts close into one soft white bar and a purple fill runs across it. yt-dlp doesn't report merge progress, so that fill is an estimate that finishes when the merge does.",
-    "Single-stream downloads, audio-only downloads and playlists keep their usual bar."
+    "Under the hood: Yanky's engine is now split into small files (yk_*.py) instead of one 5,000-line file, and the page is built from small source files. Nothing changes in how Yanky looks or behaves.",
+    "Reading yt-dlp's output now has its own tested parser, so changes in yt-dlp's wording are quicker to fix.",
+    "Faster, safer releases going forward: one script prepares a version and runs the tests."
   ],
   "files": {
-    "yanky_web.py": "b5430e2fb6a65f9994df56da435537a06ea9dd27662faa2ff04ae190f835e1d3",
+    "yanky_web.py": "09adf79802d5cdad7baa0173149cf83433314f54ba6af5c2652a1022330b66b4",
     "yanky_ui.html": "979705ebf74315acff6555e457ea68f75c8643f2420b38a030247b790d093e87",
     "yk_api_archive.py": "661f64c7c0194562ce07e48a9e1829530f9d021e342f7e022582801c1ea6def9",
     "yk_api_cookies.py": "379ee6ff91afaba5223140841ec397763e46b5eb39c680641459ee9eea25742a",
@@ -20,7 +19,7 @@
     "yk_api_window.py": "80727d4a3684681544dbcfc5ebeb37c97426aa2dfad11765b1b80589ba26d48c",
     "yk_archive.py": "2e7642a7f351cf02e1e13ca159567fd7c0f9bc973e124a1208dfd27fc4152ea4",
     "yk_base.py": "a81e579c84a0c4bfb8362ba7ab86a45b9f1c9c3d304facbe298e0b49336170c1",
-    "yk_changelog.py": "cc23b69cb85bbc08d0b498a1e2c4dfa999d57955b8c2e3217cdfeba1c1727fe0",
+    "yk_changelog.py": "d1862c9da2b90a5c98006d0a5ef66139f459e9b811f981f733f39448f708cf94",
     "yk_cookies.py": "cc1778b45a79a8dea78fa5b0b2a5852cb7445677549c93441f91f1c234746d0c",
     "yk_jobs.py": "78ffeff857141f535160e23bf72aceb7a993dd7dbfe5e287ac6b425030d23db9",
     "yk_output.py": "6703453ea9e01c7e5e7447abe634aebdc8e124923076ce2e589f8bf2f05ba3e9",
@@ -28,7 +27,7 @@
     "yk_winutil.py": "2d227d937c2c96660138062abaf7161a1bd84047c7373e30c3d7c4ccc2740af8"
   },
   "bundle": {
-    "yanky_web.py": "b5430e2fb6a65f9994df56da435537a06ea9dd27662faa2ff04ae190f835e1d3",
+    "yanky_web.py": "09adf79802d5cdad7baa0173149cf83433314f54ba6af5c2652a1022330b66b4",
     "yanky_ui.html": "979705ebf74315acff6555e457ea68f75c8643f2420b38a030247b790d093e87",
     "yk_api_archive.py": "661f64c7c0194562ce07e48a9e1829530f9d021e342f7e022582801c1ea6def9",
     "yk_api_cookies.py": "379ee6ff91afaba5223140841ec397763e46b5eb39c680641459ee9eea25742a",
@@ -40,7 +39,7 @@
     "yk_api_window.py": "80727d4a3684681544dbcfc5ebeb37c97426aa2dfad11765b1b80589ba26d48c",
     "yk_archive.py": "2e7642a7f351cf02e1e13ca159567fd7c0f9bc973e124a1208dfd27fc4152ea4",
     "yk_base.py": "a81e579c84a0c4bfb8362ba7ab86a45b9f1c9c3d304facbe298e0b49336170c1",
-    "yk_changelog.py": "cc23b69cb85bbc08d0b498a1e2c4dfa999d57955b8c2e3217cdfeba1c1727fe0",
+    "yk_changelog.py": "d1862c9da2b90a5c98006d0a5ef66139f459e9b811f981f733f39448f708cf94",
     "yk_cookies.py": "cc1778b45a79a8dea78fa5b0b2a5852cb7445677549c93441f91f1c234746d0c",
     "yk_jobs.py": "78ffeff857141f535160e23bf72aceb7a993dd7dbfe5e287ac6b425030d23db9",
     "yk_output.py": "6703453ea9e01c7e5e7447abe634aebdc8e124923076ce2e589f8bf2f05ba3e9",
@@ -48,7 +47,7 @@
     "yk_winutil.py": "2d227d937c2c96660138062abaf7161a1bd84047c7373e30c3d7c4ccc2740af8",
     "yanky.ico": "092221d0de3d4abefcb5fb15b5758f9527e702d0ba12feed18053181e9b114ee",
     "yanky.png": "ea74920f8fc0c49160afc10aff995cdf8ec87b1447d59672d16317e3f859ad5b",
-    "README.md": "6b74579b0fc138a28624930393adfbc645c4ea5eb95bc680da8c92b516563433",
+    "README.md": "5185ac8a5aca6098a62f337a22ec0ec0da1deb7fcd94bca8a8239ca43b76b11f",
     "requirements.txt": "aab917b999a687073f83ecdf1561004c6d166c1f7e268dcdb4084159c4e01ba6",
     "Start Yanky.bat": "6832086ce601480c062a3b8cd611c574060af3ca5887b1c9f2d2b40ca9d720cf"
   }

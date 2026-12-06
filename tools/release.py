@@ -8,7 +8,7 @@ first problem and never commits or pushes: look at `git diff`, commit, then push
 
     python tools/release.py --check      only rebuild + update.json + tests (no version change)
 """
-import datetime, os, re, subprocess, sys
+import datetime, json, os, re, subprocess, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PY = sys.executable
@@ -45,7 +45,7 @@ def bump(version: str, notes: list) -> None:
              f'        "version": "{version}",\n'
              f'        "date": "{datetime.date.today().isoformat()}",\n'
              '        "notes": [\n'
-             + "".join(f"            {n!r},\n".replace("'", '"') if '"' not in n else f"            {n!r},\n" for n in notes)
+             + "".join(f"            {json.dumps(n, ensure_ascii=False)},\n" for n in notes)
              + "        ],\n    },\n")
     marker = "CHANGELOG: list[dict] = [\n"
     if marker not in text:

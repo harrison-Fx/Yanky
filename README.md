@@ -101,8 +101,8 @@ Next to `yanky_web.py`, as you use it:
 | `webdata\` | The sign-in window's browser data |
 
 **If you pass Yanky on to someone else (or copy this folder), only give them `yanky_web.py`,
-`yanky_ui.html`, `yanky.ico`, `yanky.png`, `Start Yanky.bat`, `requirements.txt`
-and this README.**
+all the `yk_*.py` files, `yanky_ui.html`, `yanky.ico`, `yanky.png`, `Start Yanky.bat`,
+`requirements.txt` and this README.**
 The rest holds your sign-ins and download history.
 
 To reset Yanky, close it and delete those files and folders.
@@ -120,10 +120,25 @@ To reset Yanky, close it and delete those files and folders.
 
 ## For developers
 
-`python tests/test_pool.py` runs the engine tests (parallel playlists, rate limits, review, updates,
-folders, archive lookup, and more). They use a fake yt-dlp and local stand-ins for GitHub and the
-lookup service, so they need no network. To publish a release: bump `VERSION` and add a changelog
-entry in `yanky_web.py`, run `python tools/make_update.py` (writes `update.json`), run the tests,
-then commit and push.
+How it is laid out:
+
+| Where | What |
+|---|---|
+| `yanky_web.py` | The entry point: the `Api` class the page talks to (assembled from the mixins below), the window, and `VERSION` |
+| `yk_*.py` | The engine in small parts: `yk_base` (settings, constants, helpers), `yk_jobs` (a download job, the playlist pool, the yt-dlp command), `yk_output` (reads yt-dlp's output line by line), `yk_archive`, `yk_cookies`, `yk_pages`, `yk_winutil`, `yk_changelog`, and `yk_api_*` (one file per feature area of `Api`) |
+| `ui/` | The page's source: CSS and JavaScript in small files, listed in `ui/parts.txt` |
+| `yanky_ui.html` | The page the app loads. Built from `ui/`, never edited by hand |
+| `tests/`, `tools/` | Tests, and the build and release scripts |
+
+The files are flat (no subfolders) because the in-app updater only replaces files by plain name.
+
+Working on it:
+
+- Change the page: edit files in `ui/`, run `python tools/build_ui.py`, commit both.
+- `python tests/test_pool.py` runs every engine test (or name an area: `python tests/test_pool.py update parser`).
+  They use a fake yt-dlp and local stand-ins for GitHub and the lookup service, so they need no network.
+- `python tests/browser/smoke.py` opens the real page in a headless browser (needs `playwright` and Chrome).
+- To publish a release: `python tools/release.py 1.9.1 "First note" "Second note"` bumps the version, adds the
+  release notes, rebuilds the page, rewrites `update.json` and runs the tests. Then look at `git diff`, commit and push.
 
 Yanky is MIT licensed (see `LICENSE`).

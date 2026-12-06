@@ -4,6 +4,15 @@
 
 CHANGELOG: list[dict] = [
     {
+        "version": "1.9.0",
+        "date": "2026-12-06",
+        "notes": [
+            "Under the hood: Yanky's engine is now split into small files (yk_*.py) instead of one 5,000-line file, and the page is built from small source files. Nothing changes in how Yanky looks or behaves.",
+            "Reading yt-dlp's output now has its own tested parser, so changes in yt-dlp's wording are quicker to fix.",
+            "Faster, safer releases going forward: one script prepares a version and runs the tests.",
+        ],
+    },
+    {
         "version": "1.8.1",
         "date": "2026-12-06",
         "notes": [
