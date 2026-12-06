@@ -25,6 +25,7 @@ def serve():
     api = mod.Api()
     api._cache["first_run_done"] = True
     api._http_get = lambda url, t=15: b"{}"          # never reach the network
+    api._hold_fetch = lambda job: None
 
     class H(http.server.BaseHTTPRequestHandler):
         def log_message(self, *a): pass
@@ -73,6 +74,19 @@ async def main():
                 except Exception as e:
                     bad.append(f"{w}x{h}: section {s} did not open ({str(e)[:400]!r})")
                     break
+            await pg.keyboard.press("Escape"); await pg.wait_for_timeout(200)
+            # Add links: drop several links on the window, check the sheet, add them
+            await pg.evaluate("""() => { const dt = new DataTransfer();
+              dt.setData('text/plain', 'https://a.test/v/1 https://b.test/v/2 https://a.test/v/1 https://c.test/v/3');
+              window.dispatchEvent(new DragEvent('dragenter', {dataTransfer: dt, bubbles: true, cancelable: true}));
+              window.dispatchEvent(new DragEvent('drop', {dataTransfer: dt, bubbles: true, cancelable: true})); }""")
+            await pg.wait_for_timeout(500)
+            if not await pg.locator(".in-modal").count(): bad.append(f"{w}x{h}: dropping links did not open the Add links sheet")
+            else:
+                if os.environ.get("YK_SHOTS"): await pg.screenshot(path=f"{os.environ['YK_SHOTS']}/intake_{w}.png")
+                if await pg.evaluate("document.documentElement.scrollWidth > innerWidth + 2"): bad.append(f"{w}x{h}: Add links sheet scrolls sideways")
+                await pg.click("[data-in=add]"); await pg.wait_for_timeout(600)
+                if await pg.locator(".in-modal").count(): bad.append(f"{w}x{h}: Add links did not close after adding")
             over = await pg.evaluate("document.documentElement.scrollWidth > innerWidth + 2")
             if over: bad.append(f"{w}x{h}: page scrolls sideways")
             bad += [f"{w}x{h}: {e}" for e in errs]

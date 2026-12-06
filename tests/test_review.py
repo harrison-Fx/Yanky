@@ -380,5 +380,35 @@ def t_archive():
     srv.shutdown()
     os.environ.pop("YANKY_ARCHIVE_BASE", None)
 
+def t_intake():
+    print("20. Add links: several links at once")
+    tmp = tempfile.mkdtemp(prefix="yk_intake_"); mod = load_engine(tmp); api = mod.Api()
+    have = os.path.join(tmp, "Saved [720p].mp4"); open(have, "wb").write(b"x" * 50)
+    api._lib_record("https://www.youtube.com/watch?v=abcdefghijk", have, 720, "mp4", False, "mp3", "Saved")
+    urls = ["https://www.youtube.com/watch?v=jfKfPfyJRdk", "https://vimeo.com/76979871", "https://youtu.be/jfKfPfyJRdk",
+            "my notes about the trip", "https://www.youtube.com/playlist?list=PLabc", "https://youtu.be/abcdefghijk",
+            "https://www.youtube.com/watch?v=jfKfPfyJRdk&list=PLabc"]
+    r = api.intake_check(urls)["rows"]
+    check([x["bad"] for x in r] == [False, False, False, True, False, False, False], "lines that aren't links are flagged")
+    check(r[2]["dup"] == 1 and r[0]["dup"] == 0 and r[6]["dup"] == 1, "a repeat points at the first one, even through youtu.be and extra parameters")
+    check(r[5]["have"] and not r[0]["have"], "a link already in the download folder is flagged")
+    check(r[4]["playlist"] and not r[6]["playlist"] and not r[0]["playlist"], "a playlist link is told from a video inside a playlist")
+    check(r[0]["host"] == "youtube.com" and r[1]["host"] == "vimeo.com", "the site is named without www")
+    big = api.intake_check(["https://a.test/%d" % i for i in range(700)])
+    check(len(big["rows"]) == 500 and big["truncated"], "a very long list is cut at 500")
+    api._hold_fetch = lambda job: None
+    api._session.update({"quality": "Best", "audio_only": False})
+    res = api.add_batch(["https://a.test/1", "https://a.test/2", "nope"], {"quality": "720p", "subfolder": "My: batch?", "playlist_urls": ["https://a.test/2"]})
+    jobs = sorted(api._jobs.values(), key=lambda j: j.id)
+    check(res["added"] == 2 and len(res["errors"]) == 1 and res["errors"][0]["url"] == "nope", "good links are added, a bad one is reported")
+    check(all(j.state == "held" for j in jobs) and api._job_queue.qsize() == 0, "by default nothing starts: the links wait in the queue")
+    check(all(j.out_dir == os.path.join(api._settings["download_dir"], "My batch") for j in jobs), "one folder: all in the same (safe-named) subfolder")
+    check([j.playlist for j in jobs] == [False, True] and all(j.quality == "720p" for j in jobs), "the preset applies to all; only playlist links download whole")
+    api._jobs.clear()
+    res = api.add_batch(["https://a.test/3"], {"start": True})
+    check(res["added"] == 1 and not any(j.state == "held" for j in api._jobs.values()), "start right away: not held, goes straight to the download queue")
+    check(list(api._jobs.values())[0].out_dir == api._settings["download_dir"], "no folder ticked: the usual download folder")
 
-TESTS = (t_review, t_onboarding, t_archive,)
+
+
+TESTS = (t_review, t_intake, t_onboarding, t_archive,)

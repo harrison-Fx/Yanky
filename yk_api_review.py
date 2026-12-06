@@ -21,6 +21,9 @@ from yk_pages import (
 from yk_jobs import (DownloadJob, _is_twitter_url, _safe_dirname, quality_height)
 
 
+INTAKE_MAX = 500     # most links one "Add links" sheet takes
+
+
 class ReviewMixin:
     """Review first, hold in queue, the page media grabber and the library of saved files."""
 
@@ -31,6 +34,52 @@ class ReviewMixin:
         if not url.startswith(("http://", "https://")):
             return "That doesn't look like a link (needs http:// or https://)."
         return ""
+
+
+    def intake_check(self, urls: list) -> dict:
+        """Look over a pile of dropped or pasted links before anything starts: which are links at all, which
+        repeat an earlier one, which are already in the download folder, which point at a whole playlist."""
+        rows, seen = [], {}
+        for i, raw in enumerate((urls or [])[:INTAKE_MAX]):
+            url = str(raw or "").strip()[:2000]
+            row = {"url": url, "host": "", "bad": bool(self._check_url(url)), "dup": 0, "have": False, "playlist": False}
+            if not row["bad"]:
+                host = (urlparse(url).hostname or "").lower()
+                row["host"] = host[4:] if host.startswith("www.") else host
+                keys = _lib_keys(url)
+                key = keys[0] if keys else url
+                if key in seen:
+                    row["dup"] = seen[key] + 1
+                else:
+                    seen[key] = i
+                row["have"] = bool(self._lib_find(url))
+                row["playlist"] = bool(re.search(r"[?&]list=", url) and not re.search(r"[?&]v=", url)) or "/playlist" in url
+            rows.append(row)
+        return {"ok": True, "rows": rows, "truncated": len(urls or []) > INTAKE_MAX}
+
+    def add_batch(self, urls: list, opts: Optional[dict] = None) -> dict:
+        """Queue the links picked in the "Add links" sheet with one shared preset. opts: add_url's, plus
+        subfolder (put them all in one folder), start (false: they wait in the queue until you start them)
+        and playlist_urls (the links that are whole playlists, which download whole)."""
+        o = dict(opts or {})
+        start = bool(o.pop("start", False))
+        folder = str(o.pop("subfolder", "") or "")
+        pl_urls = set(o.pop("playlist_urls", []) or [])
+        added, errors, intro = 0, [], False
+        for url in (urls or [])[:INTAKE_MAX]:
+            one = dict(o)
+            one["playlist"] = url in pl_urls
+            if folder:
+                one["subfolder"] = folder
+            if not start:
+                one["hold"] = True
+            r = self.add_url(url, one)
+            if r and r.get("ok"):
+                added += 1
+                intro = intro or bool(r.get("subs_intro"))
+            else:
+                errors.append({"url": url, "error": (r or {}).get("error", "Couldn't add it.")})
+        return {"ok": True, "added": added, "errors": errors, "subs_intro": intro}
 
 
     def _probe_info(self, url: str, noplaylist: bool, cookies_path: str, flat: bool, referer: str = "") -> dict:

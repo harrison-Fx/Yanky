@@ -44,6 +44,7 @@ function bindStatic() {
   document.addEventListener("keydown", e => {
     if (e.key === "Escape" && GR && GR.mode !== "scanning") { closeGrab(); return; }
     if (e.key === "Escape" && S.review) { closeReview(); return; }
+    if (e.key === "Escape" && IN) { closeIntake(); return; }
     if (e.key === "Escape" && !S.modal && OV.id != null) { if (OV.menu) { OV.menu = null; renderMenu(); } else closeItems(); return; }
     if (e.key === "Escape" && S.modal) { if (S.confirm) { S.confirm = null; renderModal(); } else closeModal(); }
   });
@@ -70,6 +71,7 @@ async function addFromInput() {
   const raw = $("url").value.trim();
   const urls = raw.split(/\s+/).filter(Boolean);
   if (!urls.length) { showUrlError("Paste a link first."); return; }
+  if (urls.length > 1) { const e2 = await openIntake(urls, "your paste"); if (e2) showUrlError(e2); return; }
   const err = await addUrls(urls);
   if (err) showUrlError(err);
   else if (!((reviewFlow() || (holdFlow() && S.session.playlist)) && urls.length === 1)) { if ($("url").value.trim() === raw) $("url").value = ""; hideClip(urls[0]); }

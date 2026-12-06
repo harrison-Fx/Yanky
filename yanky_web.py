@@ -109,7 +109,7 @@ from yk_api_window import (
     WindowMixin,
 )
 
-VERSION = "1.9.1"    # keep this exact line: the updater of installed copies looks for it
+VERSION = "1.10.0"    # keep this exact line: the updater of installed copies looks for it
 
 # Everything the engine modules define is also reachable as yanky_web.<name> (the tests and old code use it).
 from yk_output import OutputParser
@@ -270,6 +270,8 @@ class Api(UpdaterMixin, CookiesMixin, RequirementsMixin, StateMixin, ReviewMixin
             audio_quality=o.get("audio_quality") if o.get("audio_quality") in AUDIO_QUALITIES else self._settings["audio_quality"],
         )
         job.folder_on = bool(self._settings.get("playlist_folders")) and playlist
+        if o.get("subfolder"):                      # a batch from "Add links": all in one folder
+            job.out_dir = os.path.join(job.out_dir, _safe_dirname(o["subfolder"], "Batch"))
         ref = str(o.get("referer") or "")
         job.referer = ref if urlparse(ref).scheme in ("http", "https") else ""
         try:

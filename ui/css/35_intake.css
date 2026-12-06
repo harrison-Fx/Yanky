@@ -1,0 +1,22 @@
+/* Add links sheet and the drop overlay */
+.in-modal{width:760px}
+.in-list{max-height:300px;min-height:150px;flex:none}
+.in-grp{display:flex;align-items:center;gap:8px;padding:6px 10px;background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:1}
+.in-grp input{accent-color:var(--gold);width:15px;height:15px;margin:0}
+.in-chev{width:22px;height:22px;border:0;background:transparent;color:var(--muted);padding:0;border-radius:4px}
+.in-chev:hover{background:#2A2D34;color:var(--text)}
+.in-row{padding-left:20px}
+.in-row .t.mono{font:12px var(--mono)}
+.in-tag{flex:none;padding:1px 8px;border-radius:999px;background:var(--line);color:var(--text2);font-size:11px}
+.in-tag.pl{background:var(--gold-bg2);color:var(--gold)}
+.in-tag.ok{background:#1E2B24;color:var(--good)}
+.in-tag.bad{background:var(--bad-bg);color:var(--bad-text)}
+.in-more{padding:7px 12px 7px 40px;border-bottom:1px solid #1E2025;font-size:12px}
+.in-more a{cursor:pointer}
+.in-empty{padding:18px;text-align:center}
+.in-preset{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px 14px}
+.drop-veil{position:fixed;inset:0;z-index:30;background:rgba(16,17,20,.86);padding:20px;pointer-events:none;display:flex}
+.drop-veil>div{flex:1;border:2px dashed var(--gold);border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;padding:20px}
+.drop-veil b{font-size:18px;font-weight:600}
+.drop-veil span{color:var(--text2);max-width:360px}
+.drop-veil.hidden{display:none}

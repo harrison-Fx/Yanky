@@ -4,6 +4,15 @@
 
 CHANGELOG: list[dict] = [
     {
+        "version": "1.10.0",
+        "date": "2026-12-06",
+        "notes": [
+            "Add several links at once: paste more than one link, drag links onto the window, or drop a .txt file (one link per line). Yanky shows an \"Add links\" sheet first and nothing downloads until you press Add.",
+            "The sheet groups links by site, flags duplicates, links already in your folder and lines that aren't links, and handles long lists with filtering and collapsible groups.",
+            "One preset (video or audio, quality) applies to the whole batch, with an optional \"Put these in one folder\" box. Links wait in the queue until you start them, unless you tick \"Start downloading right away\".",
+        ],
+    },
+    {
         "version": "1.9.1",
         "date": "2026-12-06",
         "notes": [
