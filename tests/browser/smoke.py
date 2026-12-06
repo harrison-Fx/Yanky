@@ -79,13 +79,16 @@ async def main():
                 except Exception as e:
                     bad.append(f"{w}x{h}: section {s} did not open ({str(e)[:400]!r})")
                     break
-            await pg.keyboard.press("Escape"); await pg.wait_for_timeout(200)
+            await pg.keyboard.press("Escape")
+            try: await pg.locator(".modal").wait_for(state="detached", timeout=4000)     # slow machines (CI) need a moment
+            except Exception: pass
             # Add links: drop several links on the window, check the sheet, add them
             await pg.evaluate("""() => { const dt = new DataTransfer();
               dt.setData('text/plain', 'https://a.test/v/1 https://b.test/v/2 https://a.test/v/1 https://c.test/v/3');
               window.dispatchEvent(new DragEvent('dragenter', {dataTransfer: dt, bubbles: true, cancelable: true}));
               window.dispatchEvent(new DragEvent('drop', {dataTransfer: dt, bubbles: true, cancelable: true})); }""")
-            await pg.wait_for_timeout(500)
+            try: await pg.locator(".in-modal").wait_for(timeout=5000)
+            except Exception: pass
             if not await pg.locator(".in-modal").count(): bad.append(f"{w}x{h}: dropping links did not open the Add links sheet")
             else:
                 if os.environ.get("YK_SHOTS"): await pg.screenshot(path=f"{os.environ['YK_SHOTS']}/intake_{w}.png")
@@ -106,7 +109,9 @@ async def main():
                 if os.environ.get("YK_SHOTS"): await pg.screenshot(path=f"{os.environ['YK_SHOTS']}/library_{w}.png")
                 await pg.fill("#lb-q", "song"); await pg.wait_for_timeout(150)
                 if await pg.locator(".lb-row").count() != 1: bad.append(f"{w}x{h}: Library search did not narrow the list")
-            await pg.keyboard.press("Escape"); await pg.wait_for_timeout(250)
+            await pg.keyboard.press("Escape")
+            try: await pg.locator(".lb-modal").wait_for(state="detached", timeout=4000)
+            except Exception: pass
             if await pg.locator(".lb-modal").count(): bad.append(f"{w}x{h}: Escape did not close the Library")
             over = await pg.evaluate("document.documentElement.scrollWidth > innerWidth + 2")
             if over: bad.append(f"{w}x{h}: page scrolls sideways")
