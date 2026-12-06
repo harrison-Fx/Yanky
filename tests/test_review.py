@@ -475,6 +475,7 @@ def t_library():
     check(api.library_thumb_info()["count"] == 0, "its thumbnail goes with the row")
     c = api.library_clean()
     check(c["n"] == 1 and [x["title"] for x in api.library_list()["rows"]] == ["newer.mp3"], "clean up forgets only the rows whose files are gone")
+    for t in [t for t in threading.enumerate() if t.name == "yk-thumb"]: t.join(5)      # a picture still being fetched would land after the clear
     api._lib_find("https://www.youtube.com/watch?v=abcdefghijk")["th"] = "x.png"
     check(api.library_thumb_clear()["ok"] and "th" not in api._lib()["yt:abcdefghijk"], "clearing thumbnails resets the rows so they can be fetched again")
     # persistence and the settings
