@@ -168,7 +168,8 @@ Working on it:
   `tests/MANUAL_CHECKS.md` lists what only a real PC can show, grouped into short sittings.
 - To publish a release: `python tools/release.py 1.9.1 "First note" "Second note"` bumps the version, adds the
   release notes, rebuilds the page, rewrites `update.json` and runs the tests. Then look at `git diff`, commit and push.
-- To also publish the installer: `git tag v1.9.1` and `git push origin v1.9.1`. GitHub builds
+- To also publish the installer: `git tag v1.9.1` and `git push origin v1.9.1` (or run the *Installer* workflow from the
+  Actions tab with *publish* ticked, which needs no git commands). GitHub builds
   `Yanky-Setup-1.9.1.exe` and attaches it to a release (it refuses if the tag, `VERSION` and `update.json` disagree).
   The installer is built from `installer/yanky.iss`; keep it and any local copy of that script in step.
 - GitHub also runs the tests on Linux and Windows on every push, and checks that `update.json` matches
