@@ -1,0 +1,67 @@
+# Builds the Windows installer (Inno Setup) from this repository.
+#   - Push a tag such as v1.14.6 (the version in yanky_web.py): builds Yanky-Setup-1.14.6.exe and
+#     attaches it to a GitHub release, with the release notes from update.json.
+#   - Run it by hand from the Actions tab: builds the installer and keeps it as a download on the run page.
+name: Installer
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  installer:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Read the version and check it
+        shell: bash
+        run: |
+          VERSION=$(python -c "import re;print(re.search(r'^VERSION = \"([^\"]+)\"', open('yanky_web.py', encoding='utf-8').read(), re.M).group(1))")
+          FEED=$(python -c "import json;print(json.load(open('update.json', encoding='utf-8'))['version'])")
+          echo "yanky_web.py says $VERSION, update.json says $FEED"
+          [ "$VERSION" = "$FEED" ] || { echo "update.json is out of date: run tools/release.py"; exit 1; }
+          if [ "${GITHUB_REF_TYPE}" = "tag" ] && [ "${GITHUB_REF_NAME}" != "v$VERSION" ]; then
+            echo "The tag ${GITHUB_REF_NAME} does not match version $VERSION"; exit 1
+          fi
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+
+      - name: Install Inno Setup
+        shell: pwsh
+        run: choco install innosetup --no-progress -y
+
+      - name: Build the installer
+        shell: pwsh
+        run: |
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /Q "/DMyAppVersion=$env:VERSION" installer\yanky.iss
+          if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed" }
+          Get-ChildItem installer\Output
+
+      - name: Keep the installer on the run page
+        uses: actions/upload-artifact@v4
+        with:
+          name: Yanky-Setup-${{ env.VERSION }}
+          path: installer/Output/Yanky-Setup-${{ env.VERSION }}.exe
+
+      - name: Publish a GitHub release
+        if: github.ref_type == 'tag'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          python - <<'PY'
+          import json
+          d = json.load(open("update.json", encoding="utf-8"))
+          lines = [f"## Yanky {d['version']}", ""] + [f"- {n}" for n in d["notes"]]
+          lines += ["", "Run the installer, or update from inside Yanky (Settings > About). An existing install keeps your settings, queue and sign-ins."]
+          open("release-notes.md", "w", encoding="utf-8").write("\n".join(lines) + "\n")
+          PY
+          gh release create "$GITHUB_REF_NAME" "installer/Output/Yanky-Setup-$VERSION.exe" --title "Yanky $VERSION" --notes-file release-notes.md
