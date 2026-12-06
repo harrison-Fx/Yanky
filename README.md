@@ -3,8 +3,8 @@
 A simple downloader for YouTube, X, Instagram and the other sites
 [yt-dlp](https://github.com/yt-dlp/yt-dlp) supports. Paste a link, pick a
 quality, done. It has a download queue, pause/resume, an Audio mode, playlists
-that download several items at once, and a built-in sign-in for videos that need
-you to be logged in.
+that download several items at once, a Library of what you've saved, and a built-in
+sign-in for videos that need you to be logged in.
 
 **Windows only.** Yanky is built and tested on Windows 10 and 11. It opens files in Explorer,
 encrypts saved cookies with Windows' own protection (DPAPI), installs its helpers with winget
@@ -12,26 +12,30 @@ and stops downloads with Windows process tools, so it isn't expected to work on 
 
 ## Getting started
 
-1. **Unzip the folder** (right-click the zip → *Extract All…*). Don't run it from inside the zip.
-2. **Double-click `Start Yanky.bat`.**
-   - No Python yet? It offers to install it for you (press **Y**).
-   - First launch: Yanky offers to install `pywebview` (it draws the window), then shows a
-     **Welcome** check. Press each **Install** button it shows: yt-dlp, ffmpeg (for HD and
-     MP3) and Deno (YouTube needs it). Each one takes about a minute.
-3. Paste a link and press **Download** (or **Review**, if you picked that during the welcome steps).
-4. Optional: Settings → **About & changelog** → **Create desktop shortcut** puts Yanky on
-   your desktop with its icon.
+**With the installer (easiest).** Run `Yanky-Setup-x.y.z.exe` (attached to each release on GitHub).
+It installs for your user only (no admin prompt), adds a Start menu entry and an optional desktop
+shortcut, can install Python, ffmpeg and Deno for you, and starts Yanky. To remove Yanky later, use
+Windows Settings → Apps; it asks whether to keep or delete your settings and sign-ins.
 
-Installs use **winget**, the installer built into Windows 10/11 (made by Microsoft). Everything
-installs for your user only: no admin prompt, and nothing is downloaded unless you press a button.
+**From the folder.**
 
-No winget on your PC (older Windows)? Install [Python](https://www.python.org/downloads/)
-(tick *"Add python.exe to PATH"*), and the check will link to ffmpeg and Deno downloads instead.
-Prefer the terminal? `pip install -r requirements.txt`, then `python yanky_web.py`.
+1. **Unzip it** (right-click the zip → *Extract All…*). Don't run it from inside the zip.
+2. **Double-click `Start Yanky.bat`.** No Python yet? It offers to install it for you (press **Y**).
+
+**First launch (either way).** Yanky shows a short **Welcome** check. Press each **Install** button
+it shows: yt-dlp, ffmpeg (for HD and MP3) and Deno (YouTube needs it). Each takes about a minute.
+Then paste a link and press **Download** (or **Review**, if you picked that during the welcome steps).
+
+Installs use **winget**, the installer built into Windows 10/11 (made by Microsoft), and nothing is
+downloaded unless you press a button. No winget on your PC (older Windows)? Install
+[Python](https://www.python.org/downloads/) (tick *"Add python.exe to PATH"*), and the check will
+link to ffmpeg and Deno downloads instead. Prefer the terminal? `pip install -r requirements.txt`,
+then `python yanky_web.py`.
 
 **Windows asks "Do you want to run this file?" or shows SmartScreen:** that's normal for a
-.bat that came in a zip from the internet. Choose *Run* / *More info → Run anyway*. To skip it,
-right-click the zip → *Properties* → tick *Unblock* before extracting.
+.bat or a setup file that came from the internet and isn't code-signed. Choose *Run* /
+*More info → Run anyway*. For the zip, you can right-click it → *Properties* → tick *Unblock*
+before extracting.
 
 ## What it does
 
@@ -40,12 +44,27 @@ right-click the zip → *Properties* → tick *Unblock* before extracting.
 - **Review first (optional).** Shows the title, length, the qualities the video really offers and
   a size estimate before anything downloads. Playlists get a list to untick. Turn it on or off
   under Settings → Downloads → *When I paste a link*.
+- **Several links at once.** Paste a few links, or drop links, or a `.txt` file with one link per
+  line, onto the window: a sheet lists them (duplicates and ones you already saved are flagged) so
+  you can add the lot, optionally into one folder. Optionally, Yanky can also collect links you
+  copy (Settings → Links & clipboard) and offer them together. It's off until you turn it on.
 - **Playlists.** Items download 1 to 4 at a time (3 by default). Each playlist goes in its own
   folder, named after the playlist, and files keep their numbers. Open **Items** on a playlist
   to pause, skip, retry or re-download single items. If a site rate-limits Yanky it slows down,
   waits, and carries on one at a time instead of failing the lot.
-- **Your layout.** **Customize** on the main screen picks which options sit there, and a first-run
-  welcome sets a sensible starting point.
+- **Library.** The button next to Settings lists everything Yanky has saved, with pictures, search
+  and filters. Open a file, show it in its folder, copy the link, or download it again. If you move
+  a file the row greys out; removing a row never deletes the file.
+- **The queue and log.** Pick Compact, Default or Comfy rows (one choice for the queue, the
+  Library and the item lists), with or without pictures. The log colours warnings, failures and
+  finished items, can show only problems, copy or save its text, and expands to fill the queue's place.
+- **Settings you can find.** Search them, pin the ones you use to the main screen (**Quick
+  options**), and reset a whole section to its defaults. **Customize** on the main screen picks
+  what sits there.
+- **Speed limit, proxy and file names.** Settings → Network and → File names: cap the speed, use
+  the system proxy, none or your own, and name files with a template (title, uploader, date, quality).
+- **Subtitles** are embedded by default; Settings → Subtitles changes languages and whether they go
+  in the file, beside it or both.
 - **Private or deleted videos.** See *Finding archived copies* below.
 
 ## Finding archived copies
@@ -64,19 +83,23 @@ button that checks all their gone items, one at a time.
 - **Treat results with care.** A video can disappear because its channel was hijacked, and a copy
   can be a different upload. Yanky reports what the service says (*Video copy*, *Info only*,
   *Comments*) and can't confirm a copy is the original.
-- Settings → Downloads → *Archive lookup* switches it off, skips the explanation screen, and
+- Settings → Links & clipboard → *Archive lookup* switches it off, skips the explanation screen, and
   controls whether results are remembered between sessions (found: 30 days, nothing found: 1 day).
 
 ## Updating
 
-Settings → About → **Check for updates**. If there's a newer version, **Update now** downloads it, checks it
-against a published checksum, swaps it in and restarts Yanky. The previous version is kept ("Go back to it").
-Yanky also looks once a day (only looks, never installs by itself); turn that off in the same place.
-Needs the project's GitHub page to be public. The installed (.exe) build updates through its installer instead.
+- **Yanky itself:** Settings → About & changelog → **Check for updates**. If there's a newer version,
+  **Update now** downloads it, checks it against a published checksum, swaps it in and restarts Yanky.
+  The previous version is kept ("Go back to it"). Yanky also looks once a day (only looks, never
+  installs by itself); turn that off in the same place. Needs the project's GitHub page to be public.
+- **yt-dlp** (the part that talks to the sites): Settings → yt-dlp & updates. Sites change often, and
+  updating fixes most sudden errors.
+- **What Yanky needs** (Python, yt-dlp, ffmpeg, Deno, the window library): Settings → Requirements shows
+  what's in place and has a button for anything missing.
 
 ## Signing in (age-restricted / private / "sign in to confirm you're not a bot")
 
-Settings (gear icon) → **Cookies** → **Sign in to YouTube** (or X, Instagram,
+Settings (gear icon) → **Cookies & sign-in** → **Sign in to YouTube** (or X, Instagram,
 or *Other site…*). Log in in the window that opens; Yanky saves the sign-in by
 itself. No browser extension, and your browser can stay open.
 
@@ -92,6 +115,8 @@ Next to `yanky_web.py`, as you use it:
 |---|---|
 | `yanky_settings.json` | Your settings |
 | `yanky_queue.json` | The download queue |
+| `yanky_library.json` | The Library list: what you've saved and where |
+| `yanky_thumbs\` | Small pictures for the Library and queue. Settings can clear them; they come back |
 | `yanky.log` | The log |
 | `yanky_cache.json` | Saved results of the startup check, update check and tips |
 | `yanky_archive.json` | Saved archive lookups (video IDs and what the archives reported). Settings can clear it |
@@ -102,7 +127,7 @@ Next to `yanky_web.py`, as you use it:
 
 **If you pass Yanky on to someone else (or copy this folder), only give them `yanky_web.py`,
 all the `yk_*.py` files, `yanky_ui.html`, `yanky.ico`, `yanky.png`, `Start Yanky.bat`,
-`requirements.txt` and this README.**
+`requirements.txt` and this README** (or just the installer).
 The rest holds your sign-ins and download history.
 
 To reset Yanky, close it and delete those files and folders.
@@ -114,7 +139,6 @@ To reset Yanky, close it and delete those files and folders.
 - **Playlist items fail with "private" or "removed"**: those videos are gone from YouTube.
   Use **Find archived copies** to see whether an archive has them.
 - **YouTube suddenly stops working**: update yt-dlp (Settings → yt-dlp & updates).
-  Sites change often, and updating fixes most sudden errors.
 - **Nothing happens when starting**: run `python yanky_web.py --console --debug`
   in a terminal in this folder to see the error.
 
@@ -128,17 +152,26 @@ How it is laid out:
 | `yk_*.py` | The engine in small parts: `yk_base` (settings, constants, helpers), `yk_jobs` (a download job, the playlist pool, the yt-dlp command), `yk_output` (reads yt-dlp's output line by line), `yk_archive`, `yk_cookies`, `yk_pages`, `yk_winutil`, `yk_changelog`, and `yk_api_*` (one file per feature area of `Api`) |
 | `ui/` | The page's source: CSS and JavaScript in small files, listed in `ui/parts.txt` |
 | `yanky_ui.html` | The page the app loads. Built from `ui/`, never edited by hand |
-| `tests/`, `tools/` | Tests, and the build and release scripts |
+| `tests/`, `tools/` | Tests, and the build, release and feed-check scripts |
+| `installer/yanky.iss` | The Inno Setup script for `Yanky-Setup-x.y.z.exe` |
+| `update.json` | The update feed: version, notes and a SHA-256 for each file. Written by `tools/release.py` |
+| `.github/workflows/` | Tests on every push; the installer build on a tag |
 
-The files are flat (no subfolders) because the in-app updater only replaces files by plain name.
+The engine files are flat (no subfolders) because the in-app updater only replaces files by plain name.
 
 Working on it:
 
 - Change the page: edit files in `ui/`, run `python tools/build_ui.py`, commit both.
-- `python tests/test_pool.py` runs every engine test (or name an area: `python tests/test_pool.py update parser`).
-  They use a fake yt-dlp and local stand-ins for GitHub and the lookup service, so they need no network.
-- `python tests/browser/smoke.py` opens the real page in a headless browser (needs `playwright` and Chrome).
+- `python tests/run.py` runs every test (they use a fake yt-dlp and local stand-ins for GitHub and the
+  lookup service, so they need no network). Name an area to run part of it, e.g. `python tests/test_pool.py update parser`.
+- `python tests/browser/smoke.py` opens the real page in a headless browser (needs `playwright` and Chromium).
+  `tests/MANUAL_CHECKS.md` lists what only a real PC can show, grouped into short sittings.
 - To publish a release: `python tools/release.py 1.9.1 "First note" "Second note"` bumps the version, adds the
   release notes, rebuilds the page, rewrites `update.json` and runs the tests. Then look at `git diff`, commit and push.
+- To also publish the installer: `git tag v1.9.1` and `git push origin v1.9.1`. GitHub builds
+  `Yanky-Setup-1.9.1.exe` and attaches it to a release (it refuses if the tag, `VERSION` and `update.json` disagree).
+  The installer is built from `installer/yanky.iss`; keep it and any local copy of that script in step.
+- GitHub also runs the tests on Linux and Windows on every push, and checks that `update.json` matches
+  what GitHub serves, so a stale feed can't reach people.
 
 Yanky is MIT licensed (see `LICENSE`).
