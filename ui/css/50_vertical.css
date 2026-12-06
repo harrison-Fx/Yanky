@@ -1,0 +1,30 @@
+/* --- vertical layout: one column below 760px wide (v1.8.0) --- */
+.back-btn{display:none}
+@keyframes sheet-up{from{opacity:0;transform:translateY(28px)}to{opacity:1;transform:none}}
+@media (max-width:760px){
+  header{padding:8px 12px;gap:8px}
+  #settings-btn{order:1}
+  #upd-chip,#req-chip{order:2;flex:1 1 100%;justify-content:center}
+  .folder-btn{flex:1 1 100%;max-width:100%;order:9;justify-content:flex-start}
+  main{flex-direction:column;overflow-y:auto;padding:10px 12px 14px;gap:12px}
+  .left{flex:none;overflow:visible}
+  .queue{flex:none}
+  .queue-list{overflow:visible}
+  .log-panel{max-height:220px}
+  .ov{position:fixed;inset:0;border-radius:0;z-index:12}
+  .backdrop{align-items:flex-end;padding:0}
+  .modal,.modal.rv,.modal.ar,.modal.wel,.modal.check-modal,.modal.settings{width:100%!important;max-width:100%!important;border-radius:14px 14px 0 0;max-height:92%;border-bottom:0}
+  .modal.confirm{border-radius:14px 14px 0 0}
+  .backdrop.enter>.modal{animation-name:sheet-up}
+  .modal-head{padding:12px 14px}
+  .modal-foot{padding:10px 14px;flex-wrap:wrap}
+  .settings{height:92%!important}
+  .settings.list .content{display:none}
+  .settings.detail .nav{display:none}
+  .settings.detail .back-btn{display:inline-flex}
+  .settings .nav{width:auto;flex:1;border-right:0;padding:8px 12px;overflow-y:auto}
+  .settings .nav button{height:48px;font-size:14px}
+  .content{padding:14px}
+  .pop{left:0!important;right:0;top:auto!important;bottom:0;width:auto;max-height:80vh!important;border-radius:14px 14px 0 0}
+  .rv-body{padding:14px}
+}

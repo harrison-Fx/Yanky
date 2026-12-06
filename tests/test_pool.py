@@ -883,6 +883,10 @@ def t_contract():
     mod = load_engine(tmp)
     public = {n for n in dir(mod.Api) if not n.startswith("_") and callable(getattr(mod.Api, n))}
     called = set(re.findall(r'\bcall\("([A-Za-z_0-9]+)"', ui)) | set(re.findall(r'\bapi\.([A-Za-z_0-9]+)', ui))
+    sys.path.insert(0, os.path.join(ROOT, "tools"))
+    import build_ui
+    check(build_ui.build() == open(os.path.join(ROOT, "yanky_ui.html"), "rb").read(),
+          "yanky_ui.html is what the ui/ parts build (run: python tools/build_ui.py)")
     missing = sorted(called - public)
     check(len(called) > 40, f"the page's calls were found ({len(called)})")
     check(not missing, f"every call the page makes exists in the engine (missing: {missing})")
