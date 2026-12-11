@@ -344,7 +344,11 @@ body.dragging::after{content:"Drop a cookies.txt to import it, or a link to down
 .lb-th.aud{background:var(--chip-aud-bg);color:var(--chip-aud)}
 .lb-th.gone{background:var(--panel);border:1px solid var(--line2)}
 .lb-th img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
-.lb-hov{position:absolute;left:8px;right:8px;bottom:8px;display:flex;gap:6px;justify-content:flex-end;opacity:0;transform:translateY(4px);transition:opacity .12s,transform .12s}
+.lb-th::after{content:"";position:absolute;left:0;right:0;bottom:0;height:56%;background:linear-gradient(to top,#000000b3 0%,#00000066 45%,#0000 100%);opacity:0;transition:opacity .14s;pointer-events:none}
+.lb-row:hover .lb-th::after,.lb-row:focus-within .lb-th::after{opacity:1}
+@media (hover:none){.lb-th::after{opacity:1}}
+.lb-th.gone::after{display:none}
+.lb-hov{z-index:1;position:absolute;left:8px;right:8px;bottom:8px;display:flex;gap:6px;justify-content:flex-end;opacity:0;transform:translateY(4px);transition:opacity .12s,transform .12s}
 .lb-row:hover .lb-hov,.lb-row:focus-within .lb-hov,.lb-row:focus .lb-hov{opacity:1;transform:none}
 .lb-hov .btn{height:28px;font-size:12px;padding:0 12px;box-shadow:0 2px 8px #0008}
 .lb-hov .icon-btn{width:28px;padding:0;background:#16181Ce6}
@@ -1734,7 +1738,7 @@ async function loadLibThumbs() {
         const uri = r?.thumbs?.[k] || "";
         mine.thumbs[k] = uri;
         if (!uri) { const row = byKey.get(k); if (row) row.can_thumb = false; continue; }
-        document.querySelectorAll("#lb-list .lb-th").forEach(el => { if (el.dataset.k === k) el.innerHTML = `<img src="${uri}" alt="">`; });
+        document.querySelectorAll("#lb-list .lb-th").forEach(el => { if (el.dataset.k === k) { el.querySelector(":scope > svg")?.remove(); el.querySelector(":scope > img")?.remove(); el.insertAdjacentHTML("afterbegin", `<img src="${uri}" alt="">`); } });
       }
     }
   } finally { mine.loading = false; }

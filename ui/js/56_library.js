@@ -200,7 +200,7 @@ async function loadLibThumbs() {
         const uri = r?.thumbs?.[k] || "";
         mine.thumbs[k] = uri;
         if (!uri) { const row = byKey.get(k); if (row) row.can_thumb = false; continue; }
-        document.querySelectorAll("#lb-list .lb-th").forEach(el => { if (el.dataset.k === k) el.innerHTML = `<img src="${uri}" alt="">`; });
+        document.querySelectorAll("#lb-list .lb-th").forEach(el => { if (el.dataset.k === k) { el.querySelector(":scope > svg")?.remove(); el.querySelector(":scope > img")?.remove(); el.insertAdjacentHTML("afterbegin", `<img src="${uri}" alt="">`); } });
       }
     }
   } finally { mine.loading = false; }

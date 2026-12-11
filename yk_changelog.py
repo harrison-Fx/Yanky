@@ -4,6 +4,14 @@
 
 CHANGELOG: list[dict] = [
     {
+        "version": "1.15.5",
+        "date": "2026-12-11",
+        "notes": [
+            "Library: a soft dark fade rises from the bottom of a card's picture while you point at it, so the Open and menu buttons stand out against bright thumbnails.",
+            "Library fix: when a picture finished loading after the Library opened, it replaced the card's hover buttons. They now stay.",
+        ],
+    },
+    {
         "version": "1.15.4",
         "date": "2026-12-11",
         "notes": [
