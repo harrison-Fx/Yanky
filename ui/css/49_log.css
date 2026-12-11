@@ -30,8 +30,8 @@
 .log .eh .tm{width:40px;flex:none}
 .log{--lp:12px}
 .logfull .log{--lp:16px}
-.log .ch{width:12px;flex:none;color:var(--faint);font-size:12px;transition:transform .12s}
-.log .ev.open .ch{transform:rotate(90deg)}
+.log .chev{width:12px;flex:none;color:var(--faint);font-size:12px;transition:transform .12s}
+.log .ev.open .chev{transform:rotate(90deg)}
 .log .st{width:14px;flex:none;text-align:center}
 .log .st.ok,.log .lgi .ok{color:var(--ok-muted)} .log .st.bad,.log .lgi .bad{color:var(--bad-text)} .log .st.run,.log .lgi .run{color:var(--gold-hi)} .log .st.dim,.log .lgi .dim{color:var(--faint)}
 .log .cn{flex:none;min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:var(--fill-secondary);color:var(--text2);font:11px var(--font);display:inline-flex;align-items:center;justify-content:center}

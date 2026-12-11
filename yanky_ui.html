@@ -491,8 +491,8 @@ body[data-size=compact] .rv-row{height:26px;font-size:12px}
 .log .eh .tm{width:40px;flex:none}
 .log{--lp:12px}
 .logfull .log{--lp:16px}
-.log .ch{width:12px;flex:none;color:var(--faint);font-size:12px;transition:transform .12s}
-.log .ev.open .ch{transform:rotate(90deg)}
+.log .chev{width:12px;flex:none;color:var(--faint);font-size:12px;transition:transform .12s}
+.log .ev.open .chev{transform:rotate(90deg)}
 .log .st{width:14px;flex:none;text-align:center}
 .log .st.ok,.log .lgi .ok{color:var(--ok-muted)} .log .st.bad,.log .lgi .bad{color:var(--bad-text)} .log .st.run,.log .lgi .run{color:var(--gold-hi)} .log .st.dim,.log .lgi .dim{color:var(--faint)}
 .log .cn{flex:none;min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:var(--fill-secondary);color:var(--text2);font:11px var(--font);display:inline-flex;align-items:center;justify-content:center}
@@ -2857,9 +2857,9 @@ function logBandHtml(ev) {
 function logByItem(list) {
   const evs = logItems(list).filter(ev => LOG.filter === "all" || ev.problem);
   return evs.map(ev => {
-    if (!ev.job) return `<div class="ev app"><div class="eh static"><span class="tm">${esc(ev.ts)}</span><span class="ch"></span><span class="st dim">&bull;</span><span class="nm">${esc(ev.title)}</span></div></div>`;
+    if (!ev.job) return `<div class="ev app"><div class="eh static"><span class="tm">${esc(ev.ts)}</span><span class="chev"></span><span class="st dim">&bull;</span><span class="nm">${esc(ev.title)}</span></div></div>`;
     const open = LOG.ev.has(ev.job), when = ev.st === "run" ? "now" : ev.ts;
-    return `<div class="ev${open ? " open" : ""}" data-ev="${ev.job}"><div class="eh" role="button" tabindex="0" aria-expanded="${open}"><span class="tm">${esc(when)}</span><span class="ch">&#9656;</span><span class="st ${ev.st}">${GLYPH[ev.st]}</span><span class="nm">${esc(ev.title)}</span><span class="meta">${esc(ev.meta)}</span>${showLink(ev)}<span class="cn${ev.problem ? " p" : ""}" title="${ev.cats.size} categor${ev.cats.size === 1 ? "y" : "ies"}">${ev.cats.size}</span></div><div class="eb">${logRun(ev.split)}</div></div>`;
+    return `<div class="ev${open ? " open" : ""}" data-ev="${ev.job}"><div class="eh" role="button" tabindex="0" aria-expanded="${open}"><span class="tm">${esc(when)}</span><span class="chev">&#9656;</span><span class="st ${ev.st}">${GLYPH[ev.st]}</span><span class="nm">${esc(ev.title)}</span><span class="meta">${esc(ev.meta)}</span>${showLink(ev)}<span class="cn${ev.problem ? " p" : ""}" title="${ev.cats.size} categor${ev.cats.size === 1 ? "y" : "ies"}">${ev.cats.size}</span></div><div class="eb">${logRun(ev.split)}</div></div>`;
   }).join("");
 }
 function logTimeline(list) {     // list newest first; an item band whenever the item changes
