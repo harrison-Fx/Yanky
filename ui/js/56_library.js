@@ -51,7 +51,7 @@ function libRow(r) {
         <div class="lb-hov"><button class="btn primary" data-lb="open" data-k="${esc(r.key)}">Open</button><button class="btn icon-btn" data-lb="show" data-k="${esc(r.key)}" aria-label="Show in folder" title="Show in folder">${ICON.folder}</button><button class="btn icon-btn" data-lb="menu" data-k="${esc(r.key)}" aria-label="More" title="More">${ICON.more}</button></div></div>`
     : `<div class="lb-th gone" data-k="${esc(r.key)}">${chip("bad", "File not found")}</div>`;
   const tail = r.here ? "" : `<div><button class="btn" data-lb="forget" data-k="${esc(r.key)}">Forget</button></div>`;
-  return `<div class="lb-row ${r.here ? "" : "gone"}" data-k="${esc(r.key)}" tabindex="0">${th}<div class="lb-main"><span class="lb-t" title="${esc(r.title)}">${esc(r.title)}</span><div class="chips">${chips}</div>${tail}</div></div>`;
+  return `<div class="lb-row ${r.here ? "" : "gone"}" data-k="${esc(r.key)}">${th}<div class="lb-main"><span class="lb-t" title="${esc(r.title)}">${esc(r.title)}</span><div class="chips">${chips}</div>${tail}</div></div>`;
 }
 
 function libListHtml() {

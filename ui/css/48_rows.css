@@ -30,6 +30,7 @@ body[data-size=compact] .rv-row{height:26px;font-size:12px}
   body[data-size] .qrow .job:not(.error):not(.held)>.jrow2{display:flex}
   body[data-size] .qrow:not(.focus) .job:not(.x)>.jrow2,body[data-size] .qrow:not(.focus) .jsub{display:none!important}
   #qsize{display:none}
+  main{overflow-anchor:none;scroll-snap-type:none}
   body[data-size] .qrow .job:not(.error):not(.held){align-items:stretch}
   .queue-head{position:sticky;top:-10px;z-index:5;background:var(--panel);border-radius:14px 14px 0 0}
   body[data-size] .qrow.focus{flex-direction:column;align-items:stretch;padding:10px;gap:10px;border-color:var(--line2)}

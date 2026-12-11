@@ -16,7 +16,7 @@
 .lb-bar .input{height:30px;font-size:12px;width:210px}
 .lb-bar .select{height:30px;font-size:12px}
 .seg.sm button{height:28px;padding:0 10px;font-size:12px}
-.lb-list{flex:1;min-height:0;overflow:auto;background:var(--sunken);padding:0 24px 24px}
+.lb-list{flex:1;min-height:0;overflow:auto;overflow-anchor:none;scroll-snap-type:none;background:var(--sunken);padding:0 24px 24px}
 /* Gallery: cards in a grid, the day's band spans every column. Card size is S / M / L. */
 .lb-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(var(--lb-card,200px),1fr));gap:20px 16px;align-items:start}
 .lb-modal[data-cards=compact]{--lb-card:150px}
@@ -38,7 +38,6 @@
 .lb-hov .btn.primary{margin-right:auto}
 .lb-row.gone .chips .ch:not(.bad){opacity:.5}
 .lb-row.gone .lb-t{opacity:.6}
-.lb-row:focus-visible{outline:2px solid var(--gold)}
 .lb-menu{position:fixed;z-index:40;width:200px;background:var(--card);border:1px solid var(--line2);border-radius:8px;padding:4px;box-shadow:0 10px 30px #0008;display:flex;flex-direction:column}
 .lb-menu button{height:30px;padding:0 10px;border:0;background:transparent;border-radius:5px;color:var(--text2);text-align:left;font-size:12.5px;display:flex;align-items:center;gap:8px}
 .lb-menu button:hover{background:var(--line);color:var(--text)}

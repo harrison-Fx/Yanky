@@ -278,7 +278,7 @@ function renderQueue() {
     // a split-progress card only redraws when something besides its live numbers changes; the numbers are patched in place
     // the picture is only rebuilt when it changes, so a running card's 300 ms redraw doesn't reload it
     const thKey = `${j.thumb || ""}|${j.audio_only ? "a" : "v"}|${j.thumb ? "" : j.url}`;
-    el.className = "qrow";
+    el.className = el.classList.contains("focus") ? "qrow focus" : "qrow";   // a redraw must not collapse the open card
     if (el.dataset.th !== thKey) { el.querySelector(":scope > .qth")?.remove(); el.insertAdjacentHTML("afterbegin", queueThumb(j)); el.dataset.th = thKey; }
     const key = j.state === "downloading" && j.seg
       ? jobCard({...j, speed: "", eta: "", percent: 0, seg: {...j.seg, stage: "video", v: 0, a: 0, wv: .94, overall: 0, merge_age: 0}}) : html;
