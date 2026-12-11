@@ -4,6 +4,14 @@
 
 CHANGELOG: list[dict] = [
     {
+        "version": "1.15.6",
+        "date": "2026-12-11",
+        "notes": [
+            "Log: lines are grouped under headings (Download, Metadata, Merge, YouTube and so on) with a dot per line, and common yt-dlp lines are reworded in plain language (the original is in the tooltip). A run of progress lines shows just the latest one.",
+            "Log: opening the full view hides the small log until you go back to the queue. Esc also goes back.",
+        ],
+    },
+    {
         "version": "1.15.5",
         "date": "2026-12-11",
         "notes": [

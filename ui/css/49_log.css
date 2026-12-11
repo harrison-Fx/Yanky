@@ -7,7 +7,13 @@
 .log-chev{display:none;color:var(--muted);transition:transform .12s}
 .log-note{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;color:var(--bad-text)}
 .log-note .pdot{width:8px;height:8px;border-radius:50%;background:var(--bad)}
-.log div{display:flex;align-items:baseline;gap:6px}
+.log .lg-i{display:flex;align-items:baseline;gap:6px}
+.log .lg{display:block;padding:6px 0 8px;border-bottom:1px solid var(--line)}
+.log .lg:last-child{border-bottom:0}
+.log .lg-h{display:flex;align-items:baseline;gap:8px;margin:0 0 3px;font:600 11px var(--font);letter-spacing:.06em;text-transform:uppercase;color:var(--text2)}
+.log .lg-j{font-weight:500;letter-spacing:0;text-transform:none;color:var(--faint)}
+.log .lg-i{padding-left:2px}
+.log .lic:empty::before{content:"\2022";color:var(--faint)}
 .log .lic{flex:none;width:12px;display:inline-flex;align-self:center;justify-content:center}
 .log .lt{flex:1;min-width:0;white-space:pre-wrap;word-break:break-word}
 .log .k-warn{color:var(--gold-hi)} .log .k-done{color:var(--ok-muted)} .log .k-error{color:var(--bad-text)}

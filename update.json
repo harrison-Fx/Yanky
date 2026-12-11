@@ -1,13 +1,13 @@
 {
-  "version": "1.15.5",
+  "version": "1.15.6",
   "date": "2026-12-11",
   "notes": [
-    "Library: a soft dark fade rises from the bottom of a card's picture while you point at it, so the Open and menu buttons stand out against bright thumbnails.",
-    "Library fix: when a picture finished loading after the Library opened, it replaced the card's hover buttons. They now stay."
+    "Log: lines are grouped under headings (Download, Metadata, Merge, YouTube and so on) with a dot per line, and common yt-dlp lines are reworded in plain language (the original is in the tooltip). A run of progress lines shows just the latest one.",
+    "Log: opening the full view hides the small log until you go back to the queue. Esc also goes back."
   ],
   "files": {
-    "yanky_web.py": "3562be795b607a30ba214b9175a987668eb5b7336cae67127c947057faf9c67c",
-    "yanky_ui.html": "11ce984e828ecf69bfbfd9511734fa6e7f7f28d9096755dc26b19f053c320e4e",
+    "yanky_web.py": "55b7b1b3c14089d8dc6506a64263fb26d77cb94cbae48c351e6347137f188307",
+    "yanky_ui.html": "9ce65d815e27b41e434eb80b27f03dbacc09b2e30aaa2394b07279c07cc1cb64",
     "yk_api_archive.py": "661f64c7c0194562ce07e48a9e1829530f9d021e342f7e022582801c1ea6def9",
     "yk_api_cookies.py": "379ee6ff91afaba5223140841ec397763e46b5eb39c680641459ee9eea25742a",
     "yk_api_library.py": "fe5cf24d227c02412a39b57a858435316e2b7ab86f81a635fe98d084abe4bdac",
@@ -19,7 +19,7 @@
     "yk_api_window.py": "80727d4a3684681544dbcfc5ebeb37c97426aa2dfad11765b1b80589ba26d48c",
     "yk_archive.py": "2e7642a7f351cf02e1e13ca159567fd7c0f9bc973e124a1208dfd27fc4152ea4",
     "yk_base.py": "1ffd33440ea7dbb31cf55ecda91ac0d535600afa4fc37b7845a1a0846f35f809",
-    "yk_changelog.py": "fe327fe60a6b9d02d11abfdceecfe7f6ca02beb457b92eadf4ceb4c47e774c82",
+    "yk_changelog.py": "c60df83b9aa4f046706ef1ec6366ac1aac47ad2ba7c94d5bf7d8ce17014e307f",
     "yk_cookies.py": "cc1778b45a79a8dea78fa5b0b2a5852cb7445677549c93441f91f1c234746d0c",
     "yk_jobs.py": "4147767e90eddd383609583957038e17b1d3716a47671f209a74f8f1defde515",
     "yk_output.py": "b88cc7962981093d87279501ed8cea28bdd1b867611d742fcac8b99186b4ca7f",
@@ -27,8 +27,8 @@
     "yk_winutil.py": "2d227d937c2c96660138062abaf7161a1bd84047c7373e30c3d7c4ccc2740af8"
   },
   "bundle": {
-    "yanky_web.py": "3562be795b607a30ba214b9175a987668eb5b7336cae67127c947057faf9c67c",
-    "yanky_ui.html": "11ce984e828ecf69bfbfd9511734fa6e7f7f28d9096755dc26b19f053c320e4e",
+    "yanky_web.py": "55b7b1b3c14089d8dc6506a64263fb26d77cb94cbae48c351e6347137f188307",
+    "yanky_ui.html": "9ce65d815e27b41e434eb80b27f03dbacc09b2e30aaa2394b07279c07cc1cb64",
     "yk_api_archive.py": "661f64c7c0194562ce07e48a9e1829530f9d021e342f7e022582801c1ea6def9",
     "yk_api_cookies.py": "379ee6ff91afaba5223140841ec397763e46b5eb39c680641459ee9eea25742a",
     "yk_api_library.py": "fe5cf24d227c02412a39b57a858435316e2b7ab86f81a635fe98d084abe4bdac",
@@ -40,7 +40,7 @@
     "yk_api_window.py": "80727d4a3684681544dbcfc5ebeb37c97426aa2dfad11765b1b80589ba26d48c",
     "yk_archive.py": "2e7642a7f351cf02e1e13ca159567fd7c0f9bc973e124a1208dfd27fc4152ea4",
     "yk_base.py": "1ffd33440ea7dbb31cf55ecda91ac0d535600afa4fc37b7845a1a0846f35f809",
-    "yk_changelog.py": "fe327fe60a6b9d02d11abfdceecfe7f6ca02beb457b92eadf4ceb4c47e774c82",
+    "yk_changelog.py": "c60df83b9aa4f046706ef1ec6366ac1aac47ad2ba7c94d5bf7d8ce17014e307f",
     "yk_cookies.py": "cc1778b45a79a8dea78fa5b0b2a5852cb7445677549c93441f91f1c234746d0c",
     "yk_jobs.py": "4147767e90eddd383609583957038e17b1d3716a47671f209a74f8f1defde515",
     "yk_output.py": "b88cc7962981093d87279501ed8cea28bdd1b867611d742fcac8b99186b4ca7f",
