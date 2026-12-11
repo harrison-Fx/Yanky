@@ -10,7 +10,7 @@
 .log div{display:flex;align-items:baseline;gap:6px}
 .log .lic{flex:none;width:12px;display:inline-flex;align-self:center;justify-content:center}
 .log .lt{flex:1;min-width:0;white-space:pre-wrap;word-break:break-word}
-.log .k-warn{color:var(--gold-hi)} .log .k-done{color:var(--good)} .log .k-error{color:var(--bad-text)}
+.log .k-warn{color:var(--gold-hi)} .log .k-done{color:var(--ok-muted)} .log .k-error{color:var(--bad-text)}
 .log .lshow{flex:none;color:var(--gold-hi);cursor:pointer;font:12px var(--font);text-decoration:none}
 .log .lshow:hover{text-decoration:underline}
 .log-empty{display:block!important;color:var(--faint);padding:10px 2px;font:12px var(--font)}

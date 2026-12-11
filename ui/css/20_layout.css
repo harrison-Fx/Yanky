@@ -12,7 +12,7 @@ header{display:flex;align-items:center;gap:12px;padding:10px 18px;border-bottom:
 /* --- main area --- */
 main{flex:1;min-height:0;display:flex;gap:14px;padding:14px 18px 18px}
 .left{flex:0 0 400px;min-width:0;display:flex;flex-direction:column;gap:12px;overflow-y:auto}
-.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px}
 .pad{padding:14px}
 .stack{display:flex;flex-direction:column;gap:10px}
 .clip{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:6px;background:var(--card);font-size:12px;color:var(--text2)}
@@ -27,12 +27,12 @@ main{flex:1;min-height:0;display:flex;gap:14px;padding:14px 18px 18px}
 .seg button+button{border-left:1px solid var(--line2)}
 .seg button.on{background:var(--gold-bg);color:var(--gold-hi);font-weight:600}
 
-.log-panel{flex:1 1 150px;min-height:150px;background:var(--sunken);border:1px solid var(--line);border-radius:10px;display:flex;flex-direction:column}
+.log-panel{flex:1 1 150px;min-height:150px;background:var(--sunken);border:1px solid var(--line);border-radius:14px;display:flex;flex-direction:column}
 .log-head{display:flex;align-items:center;justify-content:space-between;padding:8px 12px;border-bottom:1px solid var(--card)}
 .log{flex:1;overflow:auto;padding:8px 12px;font:11.5px/1.65 var(--mono);color:#B4B8C0}
 .log div{white-space:pre-wrap;word-break:break-word}
 .log .ts{color:var(--faint)}
-.log .k-error{color:var(--bad-text)} .log .k-done{color:var(--good)} .log .k-progress{color:#8E949E}
+.log .k-error{color:var(--bad-text)} .log .k-done{color:var(--ok-muted)} .log .k-progress{color:#8E949E}
 .log .hist{opacity:.6}
 .log .fresh{animation:flash 1s ease-out}
 @keyframes flash{from{background:#3A2E1A}to{background:transparent}}
@@ -48,7 +48,7 @@ main{flex:1;min-height:0;display:flex;gap:14px;padding:14px 18px 18px}
 .jt{display:flex;gap:8px;align-items:flex-start}
 .jt>svg{flex:none;margin-top:2px}
 .jt.dim{color:var(--muted)} .jt.dim .job-title{font-weight:500;color:var(--text2)}
-.jt.ok>svg{color:var(--good)} .jt.bad>svg{color:var(--bad)}
+.jt.ok>svg{color:var(--ok-muted);stroke:var(--ok-muted)} .jt.bad>svg{color:var(--bad)}
 .jsub{padding-left:24px;margin-top:-4px}
 .jrow2{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
 .jchips{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;min-width:0;flex:1 1 auto}

@@ -4,6 +4,7 @@
   --gold:#F0B454; --gold-hi:#FFD08A; --gold-bg:#3A2E1A; --gold-bg2:#2E2717;
   --bad:#F08A5D; --bad-text:#F2B08A; --bad-bg:#2A1E18; --bad-line:#5A3B2A;
   --good:#7FD1A0;
+  --ok-muted:#8FBFA3; --chip-vid:#9FB4C9; --chip-vid-bg:#262A31; --chip-aud:#C2B58A; --chip-aud-bg:#2A2A27;
   --gold-line:#6B5427; --line3:#2E3138; --vid:#6FA8DC; --aud:#E9B949; --merge:#A78BDA; --info:#8EB8F0;
   --font: "Segoe UI Variable Text","Segoe UI",Inter,system-ui,sans-serif;
   --mono: "Cascadia Mono","Cascadia Code",Consolas,"JetBrains Mono",monospace;

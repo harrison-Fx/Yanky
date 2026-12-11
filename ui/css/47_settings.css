@@ -26,3 +26,6 @@
 .sitem.flash{animation:sflash 1.8s ease-out}
 @keyframes sflash{0%,35%{border-color:var(--gold);box-shadow:0 0 0 3px var(--gold-bg)}100%{border-color:var(--line);box-shadow:none}}
 .pin[disabled]{opacity:.6;cursor:default}
+/* The page behind the cards is the darkest layer, so each section reads as a card */
+.settings .content{background:var(--bg)}
+.settings .content .section{background:var(--panel);border-radius:12px}

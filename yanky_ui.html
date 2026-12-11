@@ -12,6 +12,7 @@
   --gold:#F0B454; --gold-hi:#FFD08A; --gold-bg:#3A2E1A; --gold-bg2:#2E2717;
   --bad:#F08A5D; --bad-text:#F2B08A; --bad-bg:#2A1E18; --bad-line:#5A3B2A;
   --good:#7FD1A0;
+  --ok-muted:#8FBFA3; --chip-vid:#9FB4C9; --chip-vid-bg:#262A31; --chip-aud:#C2B58A; --chip-aud-bg:#2A2A27;
   --gold-line:#6B5427; --line3:#2E3138; --vid:#6FA8DC; --aud:#E9B949; --merge:#A78BDA; --info:#8EB8F0;
   --font: "Segoe UI Variable Text","Segoe UI",Inter,system-ui,sans-serif;
   --mono: "Cascadia Mono","Cascadia Code",Consolas,"JetBrains Mono",monospace;
@@ -76,7 +77,7 @@ header{display:flex;align-items:center;gap:12px;padding:10px 18px;border-bottom:
 /* --- main area --- */
 main{flex:1;min-height:0;display:flex;gap:14px;padding:14px 18px 18px}
 .left{flex:0 0 400px;min-width:0;display:flex;flex-direction:column;gap:12px;overflow-y:auto}
-.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px}
 .pad{padding:14px}
 .stack{display:flex;flex-direction:column;gap:10px}
 .clip{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:6px;background:var(--card);font-size:12px;color:var(--text2)}
@@ -91,12 +92,12 @@ main{flex:1;min-height:0;display:flex;gap:14px;padding:14px 18px 18px}
 .seg button+button{border-left:1px solid var(--line2)}
 .seg button.on{background:var(--gold-bg);color:var(--gold-hi);font-weight:600}
 
-.log-panel{flex:1 1 150px;min-height:150px;background:var(--sunken);border:1px solid var(--line);border-radius:10px;display:flex;flex-direction:column}
+.log-panel{flex:1 1 150px;min-height:150px;background:var(--sunken);border:1px solid var(--line);border-radius:14px;display:flex;flex-direction:column}
 .log-head{display:flex;align-items:center;justify-content:space-between;padding:8px 12px;border-bottom:1px solid var(--card)}
 .log{flex:1;overflow:auto;padding:8px 12px;font:11.5px/1.65 var(--mono);color:#B4B8C0}
 .log div{white-space:pre-wrap;word-break:break-word}
 .log .ts{color:var(--faint)}
-.log .k-error{color:var(--bad-text)} .log .k-done{color:var(--good)} .log .k-progress{color:#8E949E}
+.log .k-error{color:var(--bad-text)} .log .k-done{color:var(--ok-muted)} .log .k-progress{color:#8E949E}
 .log .hist{opacity:.6}
 .log .fresh{animation:flash 1s ease-out}
 @keyframes flash{from{background:#3A2E1A}to{background:transparent}}
@@ -112,7 +113,7 @@ main{flex:1;min-height:0;display:flex;gap:14px;padding:14px 18px 18px}
 .jt{display:flex;gap:8px;align-items:flex-start}
 .jt>svg{flex:none;margin-top:2px}
 .jt.dim{color:var(--muted)} .jt.dim .job-title{font-weight:500;color:var(--text2)}
-.jt.ok>svg{color:var(--good)} .jt.bad>svg{color:var(--bad)}
+.jt.ok>svg{color:var(--ok-muted);stroke:var(--ok-muted)} .jt.bad>svg{color:var(--bad)}
 .jsub{padding-left:24px;margin-top:-4px}
 .jrow2{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
 .jchips{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;min-width:0;flex:1 1 auto}
@@ -314,8 +315,8 @@ body.dragging::after{content:"Drop a cookies.txt to import it, or a link to down
 .ch svg{width:11px;height:11px}
 .ch.site{background:var(--line);color:var(--text2)}
 .ch.q{background:#343842;color:var(--text)}
-.ch.vid{background:#1D2A3A;color:var(--vid)}
-.ch.aud{background:#33290F;color:var(--aud)}
+.ch.vid{background:var(--chip-vid-bg);color:var(--chip-vid)}
+.ch.aud{background:var(--chip-aud-bg);color:var(--chip-aud)}
 .ch.sz{color:var(--muted);border-color:var(--line2)}
 .ch.bad{background:var(--bad-bg);color:var(--bad-text);border-color:var(--bad-line)}
 .ch.sm{height:16px;padding:0 6px;font-size:10.5px}
@@ -397,6 +398,9 @@ body.dragging::after{content:"Drop a cookies.txt to import it, or a link to down
 .sitem.flash{animation:sflash 1.8s ease-out}
 @keyframes sflash{0%,35%{border-color:var(--gold);box-shadow:0 0 0 3px var(--gold-bg)}100%{border-color:var(--line);box-shadow:none}}
 .pin[disabled]{opacity:.6;cursor:default}
+/* The page behind the cards is the darkest layer, so each section reads as a card */
+.settings .content{background:var(--bg)}
+.settings .content .section{background:var(--panel);border-radius:12px}
 /* One row size (Settings > Appearance) for the queue and the long lists */
 .qrow{display:flex;gap:12px;align-items:stretch}
 .qrow>.job{flex:1;min-width:0}
@@ -429,7 +433,7 @@ body[data-size=compact] .job-title{-webkit-line-clamp:1}
 .log div{display:flex;align-items:baseline;gap:6px}
 .log .lic{flex:none;width:12px;display:inline-flex;align-self:center;justify-content:center}
 .log .lt{flex:1;min-width:0;white-space:pre-wrap;word-break:break-word}
-.log .k-warn{color:var(--gold-hi)} .log .k-done{color:var(--good)} .log .k-error{color:var(--bad-text)}
+.log .k-warn{color:var(--gold-hi)} .log .k-done{color:var(--ok-muted)} .log .k-error{color:var(--bad-text)}
 .log .lshow{flex:none;color:var(--gold-hi);cursor:pointer;font:12px var(--font);text-decoration:none}
 .log .lshow:hover{text-decoration:underline}
 .log-empty{display:block!important;color:var(--faint);padding:10px 2px;font:12px var(--font)}

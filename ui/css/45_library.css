@@ -3,8 +3,8 @@
 .ch svg{width:11px;height:11px}
 .ch.site{background:var(--line);color:var(--text2)}
 .ch.q{background:#343842;color:var(--text)}
-.ch.vid{background:#1D2A3A;color:var(--vid)}
-.ch.aud{background:#33290F;color:var(--aud)}
+.ch.vid{background:var(--chip-vid-bg);color:var(--chip-vid)}
+.ch.aud{background:var(--chip-aud-bg);color:var(--chip-aud)}
 .ch.sz{color:var(--muted);border-color:var(--line2)}
 .ch.bad{background:var(--bad-bg);color:var(--bad-text);border-color:var(--bad-line)}
 .ch.sm{height:16px;padding:0 6px;font-size:10.5px}
