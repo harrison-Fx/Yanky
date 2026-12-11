@@ -7,7 +7,8 @@ CHANGELOG: list[dict] = [
         "version": "1.15.6",
         "date": "2026-12-11",
         "notes": [
-            "Log: lines are grouped under headings (Download, Metadata, Merge, YouTube and so on) with a dot per line, and common yt-dlp lines are reworded in plain language (the original is in the tooltip). A run of progress lines shows just the latest one.",
+            "Log: two layouts. By item folds each download into one row (status, title, time and a circle with how many categories it holds) that opens into a step-by-step tracker. Timeline lists everything in time order with the item's name above its lines. The small log defaults to By item and the full view to Timeline, and each has its own switch.",
+            "Log: common yt-dlp lines are reworded in plain language (the original is in the tooltip), a run of progress lines shows only the latest, and a category label shows once per run. Copy and Save log still write the raw lines.",
             "Log: opening the full view hides the small log until you go back to the queue. Esc also goes back.",
         ],
     },

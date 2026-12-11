@@ -49,40 +49,91 @@ function logSplit(e) {       // -> {sec, text}: heading name and the line withou
   for (const [re, fn] of PLAIN) { const pm = text.match(re); if (pm) { text = fn(pm); break; } }
   return {sec, text, raw};
 }
-function logGroups(entries) {  // entries newest first; consecutive lines with the same heading and item share a group
-  const groups = [];
-  for (const e of entries) {
-    const sp = logSplit(e);
-    let g = groups[groups.length - 1];
-    if (!g || g.sec !== sp.sec || g.job !== e.job) { g = {sec: sp.sec, job: e.job, items: []}; groups.push(g); }
-    const last = g.items[g.items.length - 1];
-    if (e.kind === "progress" && last && last.e.kind === "progress") { last.more++; continue; }   // keep the latest of a run
-    g.items.push({e, sp, more: 0});
+// ---- Two views of the same lines: By item (one folded card per download) and Timeline (everything in time order) ----
+const LOGV_KEY = "yk_logview";
+LOG.view = {mini: "item", full: "time"};
+try { Object.assign(LOG.view, JSON.parse(localStorage.getItem(LOGV_KEY) || "{}")); } catch (_) {}
+LOG.ev = new Set();            // items whose card is unfolded
+const logViewOf = box => box.id === "log-full" ? LOG.view.full : LOG.view.mini;
+const GLYPH = {ok: "&#10003;", bad: "!", run: "&#9679;", dim: "&bull;"};
+
+function logRun(rows, desc = false) {        // rows chronological: [{e, sp}]. Category label only on the first row of a run; a run of progress lines keeps the latest
+  const keep = [];
+  for (const r of rows) {
+    const last = keep[keep.length - 1];
+    if (r.e.kind === "progress" && last && last.e.kind === "progress" && last.e.job === r.e.job) { if (!desc) keep[keep.length - 1] = r; continue; }
+    keep.push(r);
   }
-  return groups;
+  let prev = null;
+  return keep.map(r => {
+    const bad = r.e.kind === "error", cat = bad ? "Problem" : r.sp.sec, first = cat !== prev; prev = cat;
+    const tip = r.sp.raw !== r.sp.text ? ` title="${esc(r.sp.raw)}"` : "";
+    return `<div class="tr${bad ? " e" : r.e.kind === "warn" ? " w" : ""}${r.e.history ? " hist" : ""}"><span class="tm">${esc((r.e.ts || "").slice(0, 8))}</span><span class="cat${bad ? " p" : ""}">${first ? esc(cat) : ""}</span><span class="rail${first ? " first" : ""}"><i></i></span><span class="tx"${tip}>${esc(r.sp.text)}</span></div>`;
+  }).join("");
 }
-function logItemHtml(it, fresh) {
-  const {e, sp} = it;
-  const ic = e.kind === "done" ? LI.ok : e.kind === "warn" ? LI.warn : e.kind === "error" ? LI.err : "";
-  const show = e.job && (isProblem(e) || e.kind === "done") && S.jobs.some(j => j.id === e.job) ? `<a class="lshow" data-show="${e.job}" role="button" tabindex="0">Show</a>` : "";
-  const cls = "lg-i" + (e.history ? " hist" : "") + (fresh && !e.history && e.kind !== "progress" ? " fresh" : "");
-  const tip = sp.raw !== sp.text ? ` title="${esc(sp.raw)}"` : "";
-  return `<div class="${cls}">${e.ts ? `<span class="ts">${esc(e.ts)}</span>` : ""}<span class="lic k-${e.kind}">${ic}</span><span class="lt k-${e.kind}"${tip}>${esc(sp.text)}</span>${show}</div>`;
+function logItems(entries) {   // entries newest first -> events newest-activity first
+  const byJob = new Map(), out = [];
+  for (const e of entries) {
+    if (!e.job) { out.push({job: 0, rows: [e], last: e.seq}); continue; }
+    let ev = byJob.get(e.job);
+    if (!ev) { ev = {job: e.job, rows: [], last: e.seq}; byJob.set(e.job, ev); out.push(ev); }
+    ev.rows.unshift(e);        // oldest first inside an item
+  }
+  for (const ev of out) {
+    ev.split = ev.rows.map(e => ({e, sp: logSplit(e)}));
+    ev.cats = new Set(ev.split.map(r => r.e.kind === "error" ? "Problem" : r.sp.sec));
+    ev.problem = ev.rows.some(isProblem);
+    ev.ts = (ev.rows[ev.rows.length - 1].ts || "").slice(0, 5);
+    if (!ev.job) { ev.title = ev.split[0].sp.text; ev.st = "dim"; ev.meta = ""; continue; }
+    const j = S.jobs.find(x => x.id === ev.job);
+    let t = j?.title;
+    if (!t) for (const r of ev.split) {
+      const m = r.sp.raw.match(/^(?:Resolved title|Retrying|Started from hold|Fetching info for): (.+)$/) || r.sp.raw.match(/^Fetching info for (.+)$/);
+      if (m) t = m[1]; else if (r.e.kind === "done") t = r.sp.raw.replace(/ \(\d+ items\)$/, "");
+    }
+    ev.title = t || `Item ${ev.job}`;
+    const done = ev.rows.some(e => e.kind === "done"), cancelled = ev.rows.some(e => /^Cancelled/.test(e.text.replace(/^#\d+ /, "")));
+    if (j && ["downloading", "resolving"].includes(j.state)) { ev.st = "run"; ev.meta = j.state === "resolving" ? "looking it up" : `downloading${j.percent ? " " + Math.round(j.percent) + "%" : ""}`; }
+    else if (j && j.state === "error" || (!j || j.state !== "done") && ev.problem && !done) { ev.st = "bad"; ev.meta = "failed"; }
+    else if (j?.state === "done" || done) { ev.st = "ok"; ev.meta = ""; }
+    else if (j) { ev.st = "dim"; ev.meta = j.state === "queued" ? "waiting" : j.state === "held" ? "on hold" : j.state; }
+    else { ev.st = "dim"; ev.meta = cancelled ? "cancelled" : "ended"; }
+  }
+  return out;
 }
-function logGroupsHtml(entries, freshAfter) {
-  return logGroups(entries).map(g =>
-    `<section class="lg"><h4 class="lg-h">${esc(g.sec)}${g.job ? `<span class="lg-j">item ${g.job}</span>` : ""}</h4>${
-      g.items.map(it => logItemHtml(it, it.e.seq > freshAfter)).join("")}</section>`).join("");
+const showLink = ev => ev.job && S.jobs.some(j => j.id === ev.job) ? `<a class="lshow" data-show="${ev.job}" role="button" tabindex="0">Show</a>` : "";
+function logBandHtml(ev) {
+  return `<div class="lgi"><span class="${ev.st}">${GLYPH[ev.st]}</span><span class="nm">${esc(ev.title)}</span><span class="meta">${esc(ev.meta)}</span>${showLink(ev)}</div>`;
+}
+function logByItem(list) {
+  const evs = logItems(list).filter(ev => LOG.filter === "all" || ev.problem);
+  return evs.map(ev => {
+    if (!ev.job) return `<div class="ev app"><div class="eh static"><span class="tm">${esc(ev.ts)}</span><span class="ch"></span><span class="st dim">&bull;</span><span class="nm">${esc(ev.title)}</span></div></div>`;
+    const open = LOG.ev.has(ev.job);
+    return `<div class="ev${open ? " open" : ""}" data-ev="${ev.job}"><div class="eh" role="button" tabindex="0" aria-expanded="${open}"><span class="tm">${esc(ev.ts)}</span><span class="ch">&#9656;</span><span class="st ${ev.st}">${GLYPH[ev.st]}</span><span class="nm">${esc(ev.title)}</span><span class="meta">${esc(ev.meta)}</span>${showLink(ev)}<span class="cn${ev.problem ? " p" : ""}" title="${ev.cats.size} categor${ev.cats.size === 1 ? "y" : "ies"}">${ev.cats.size}</span></div><div class="eb">${logRun(ev.split)}</div></div>`;
+  }).join("");
+}
+function logTimeline(list) {     // list newest first; an item band whenever the item changes
+  const evs = new Map(logItems(LOG.entries.slice()).filter(ev => ev.job).map(ev => [ev.job, ev]));
+  let html = "", cur = null, buf = [];
+  const flush = () => { if (!buf.length) return; html += (cur ? (evs.get(cur) ? logBandHtml(evs.get(cur)) : "") : `<div class="lgi"><span class="dim">&bull;</span><span class="nm">App</span></div>`) + logRun(buf, true); buf = []; };
+  for (const e of list) { if (e.job !== cur) { flush(); cur = e.job; } buf.push({e, sp: logSplit(e)}); }
+  flush();
+  return html;
 }
 const logBoxes = () => [$("log"), LOG.full ? $("log-full") : null].filter(Boolean);
 
-function renderLog(freshAfter = Infinity) {
+function renderLog() {
   const list = LOG.entries.filter(logShown);
   for (const box of logBoxes()) {
-    if (!list.length) box.innerHTML = LOG.filter === "problems" ? `<div class="log-empty">No problems. Everything that ran went fine.</div>` : "";
-    else box.innerHTML = logGroupsHtml(list, freshAfter);
+    const view = logViewOf(box);
+    box.dataset.view = view;
+    const html = !list.length ? "" : view === "item" ? logByItem(LOG.entries) : logTimeline(list);
+    box.innerHTML = html || (LOG.filter === "problems" ? `<div class="log-empty">No problems. Everything that ran went fine.</div>` : "");
   }
   document.querySelectorAll("[data-lfilter]").forEach(b => b.classList.toggle("on", b.dataset.lfilter === LOG.filter));
+  document.querySelectorAll("[data-lview]").forEach(b => b.classList.toggle("on", LOG.view.full === b.dataset.lview));
+  const mv = $("log-view"); if (mv) mv.title = LOG.view.mini === "item" ? "Showing by item. Switch to timeline" : "Showing the timeline. Switch to by item";
   renderLogNote();
 }
 
@@ -97,13 +148,11 @@ function renderLogNote() {
 let logRedraw = 0;
 function appendLogs(entries) {
   if (!entries.length) return;
-  const before = S.logSeq;
   for (const e of entries) { S.logSeq = Math.max(S.logSeq, e.seq); LOG.entries.unshift(e); }
   LOG.entries.length = Math.min(LOG.entries.length, 500);
   if (LOG.open || LOG.full) LOG.seen = S.logSeq;
-  if (!entries.some(logShown)) { renderLogNote(); return; }
-  LOG.freshAfter = Math.min(LOG.freshAfter ?? Infinity, before);
-  if (!logRedraw) logRedraw = requestAnimationFrame(() => { logRedraw = 0; const f = LOG.freshAfter; LOG.freshAfter = undefined; renderLog(f); });
+  if (!entries.some(logShown) && LOG.view.mini !== "item" && LOG.view.full !== "item") { renderLogNote(); return; }
+  if (!logRedraw) logRedraw = requestAnimationFrame(() => { logRedraw = 0; renderLog(); });
 }
 
 function logText() { return LOG.entries.filter(logShown).reverse().map(e => `${e.ts ? e.ts + " " : ""}${e.text}`); }
@@ -132,6 +181,17 @@ function showJob(id) {
 $("log-expand").innerHTML = LI.expand;
 $("log-expand").onclick = () => setLogFull(true);
 $("logfull-back").onclick = () => setLogFull(false);
+const saveLogView = () => { try { localStorage.setItem(LOGV_KEY, JSON.stringify(LOG.view)); } catch (_) {} renderLog(); };
+$("log-view").onclick = e => { e.stopPropagation(); LOG.view.mini = LOG.view.mini === "item" ? "time" : "item"; saveLogView(); };
+document.querySelectorAll("[data-lview]").forEach(b => b.onclick = () => { LOG.view.full = b.dataset.lview; saveLogView(); });
+document.addEventListener("click", e => {
+  const h = e.target.closest(".log .eh:not(.static)"); if (!h || e.target.closest("[data-show]")) return;
+  const id = +h.parentElement.dataset.ev; LOG.ev.has(id) ? LOG.ev.delete(id) : LOG.ev.add(id);
+  h.parentElement.classList.toggle("open"); h.setAttribute("aria-expanded", LOG.ev.has(id));
+});
+document.addEventListener("keydown", e => {
+  if ((e.key === "Enter" || e.key === " ") && e.target.matches?.(".log .eh:not(.static)")) { e.preventDefault(); e.target.click(); }
+});
 document.querySelectorAll("[data-lfilter]").forEach(b => b.onclick = () => { LOG.filter = b.dataset.lfilter; renderLog(); });
 const copyLog = async () => { const r = await call("log_copy", logText()); toast(r?.ok ? "Log copied" : "Couldn't copy the log.", !r?.ok); };
 $("log-copy").onclick = copyLog; $("logfull-copy").onclick = copyLog;
@@ -144,5 +204,4 @@ $("clear-log").onclick = clearLogs; $("logfull-clear").onclick = clearLogs;
 $("log-head").addEventListener("click", e => { if (narrowLayout() && !e.target.closest("button")) setLogOpen(!LOG.open); });
 document.addEventListener("click", e => { const a = e.target.closest("[data-show]"); if (a) showJob(+a.dataset.show); });
 document.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.matches?.("[data-show]")) showJob(+e.target.dataset.show); });
-document.addEventListener("keydown", e => { if (e.key === "Escape" && LOG.full && !document.querySelector(".backdrop") && !e.target.matches?.("input,select,textarea")) setLogFull(false); });
 addEventListener("resize", () => { if (!narrowLayout() && LOG.open) setLogOpen(false); });

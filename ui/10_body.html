@@ -51,6 +51,7 @@
         <span class="eyebrow grow">Log<span class="log-newest"> · newest first</span></span>
         <span class="log-note hidden" id="log-note"></span>
         <div class="seg sm lseg" role="group" aria-label="Which lines"><button data-lfilter="all" class="on">All</button><button data-lfilter="problems">Problems</button></div>
+        <button class="btn lbtn icon-btn" id="log-view" aria-label="Switch log view"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg></button>
         <button class="btn lbtn" id="log-copy">Copy</button>
         <button class="btn lbtn icon-btn" id="log-expand" aria-label="Expand the log" title="Expand the log"></button>
         <button class="btn lbtn" id="clear-log">Clear</button>
@@ -63,7 +64,8 @@
   <section class="panel logfull hidden" id="logfull">
     <div class="log-head">
       <button class="btn lbtn" id="logfull-back">&#8592; Back to queue</button>
-      <span class="eyebrow grow">Log · full view</span>
+      <span class="eyebrow grow">Log</span>
+      <div class="seg sm lseg" role="group" aria-label="Log layout"><button data-lview="time">Timeline</button><button data-lview="item">By item</button></div>
       <div class="seg sm lseg" role="group" aria-label="Which lines"><button data-lfilter="all" class="on">All</button><button data-lfilter="problems">Problems</button></div>
       <button class="btn lbtn" id="logfull-copy">Copy</button>
       <button class="btn lbtn" id="logfull-save">Save log</button>

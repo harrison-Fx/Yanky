@@ -11,8 +11,8 @@
   .left>.panel{order:0}
   .queue{flex:none;order:2}
   .log-panel{order:3}
-  #log-expand,.log-newest,.lseg,#log-copy,#clear-log{display:none}
-  .log-panel.open #log-copy,.log-panel.open #clear-log,.log-panel.open .lseg{display:inline-flex}
+  #log-expand,#log-view,.log-newest,.lseg,#log-copy,#clear-log{display:none}
+  .log-panel.open #log-copy,.log-panel.open #log-view,.log-panel.open #clear-log,.log-panel.open .lseg{display:inline-flex}
   .log-head{cursor:pointer;min-height:44px}
   .log-chev{display:inline-block}
   .log-panel.open .log-chev{transform:rotate(90deg)}
