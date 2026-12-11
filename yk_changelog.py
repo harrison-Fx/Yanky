@@ -4,6 +4,17 @@
 
 CHANGELOG: list[dict] = [
     {
+        "version": "1.15.0",
+        "date": "2026-12-11",
+        "notes": [
+            "A new look: quieter colours for information (quality, type and site chips, sizes, finished items) and brighter ones only where something needs you (the active download, warnings, errors, the main buttons). Panels and dialogs have rounder corners, and Settings sits on a darker page.",
+            "Queue cards: the picture now sits inside the card at a fixed widescreen shape instead of stretching with it. Comfy is gone; Compact and Default remain, and a saved Comfy choice becomes Default.",
+            "The Library is now a gallery of picture cards grouped under a band for each day, with Open, Show in folder and More over the picture. The list view is gone, and there is an S, M, L switch for the card size.",
+            "Narrow windows: in the queue and the Library, the item near the top opens up into a big card while the others stay compact. A counter shows where you are and a Top button appears after scrolling.",
+            "Settings > Requirements rows are slimmer, and passing checks are muted so only problems stand out.",
+        ],
+    },
+    {
         "version": "1.14.6",
         "date": "2026-12-06",
         "notes": [

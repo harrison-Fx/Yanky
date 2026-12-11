@@ -1,11 +1,15 @@
 {
-  "version": "1.14.6",
-  "date": "2026-12-06",
+  "version": "1.15.0",
+  "date": "2026-12-11",
   "notes": [
-    "Small fixes from a UI check: warning lines in the log no longer show two warning signs, the Customize link in Quick options is easier to hit, and a few error messages now say what to do instead of just 'Invalid'."
+    "A new look: quieter colours for information (quality, type and site chips, sizes, finished items) and brighter ones only where something needs you (the active download, warnings, errors, the main buttons). Panels and dialogs have rounder corners, and Settings sits on a darker page.",
+    "Queue cards: the picture now sits inside the card at a fixed widescreen shape instead of stretching with it. Comfy is gone; Compact and Default remain, and a saved Comfy choice becomes Default.",
+    "The Library is now a gallery of picture cards grouped under a band for each day, with Open, Show in folder and More over the picture. The list view is gone, and there is an S, M, L switch for the card size.",
+    "Narrow windows: in the queue and the Library, the item near the top opens up into a big card while the others stay compact. A counter shows where you are and a Top button appears after scrolling.",
+    "Settings > Requirements rows are slimmer, and passing checks are muted so only problems stand out."
   ],
   "files": {
-    "yanky_web.py": "75e434b7516d12bdd12e1a3deb28ac244ac2ee73f31f28da23d25cdfed8b8c80",
+    "yanky_web.py": "07c861ed521c51938490a67b6e55fcb06a59c4cb4cdde0e576cc9220d68f021e",
     "yanky_ui.html": "c908ed6bd10b74805dfb922c62fb234db9585a329cb1fd64b1676692a65714db",
     "yk_api_archive.py": "661f64c7c0194562ce07e48a9e1829530f9d021e342f7e022582801c1ea6def9",
     "yk_api_cookies.py": "379ee6ff91afaba5223140841ec397763e46b5eb39c680641459ee9eea25742a",
@@ -18,7 +22,7 @@
     "yk_api_window.py": "80727d4a3684681544dbcfc5ebeb37c97426aa2dfad11765b1b80589ba26d48c",
     "yk_archive.py": "2e7642a7f351cf02e1e13ca159567fd7c0f9bc973e124a1208dfd27fc4152ea4",
     "yk_base.py": "a38ae3c3b73c2878076bc8777794d3aeb008ea22562ac97df9d9daf4de264281",
-    "yk_changelog.py": "d587b3dc7cb28b1577668ca05731c8cdf0e0bb12699ebb36b7f218527113e9a2",
+    "yk_changelog.py": "0fd94f636180e08e1db48e1ec09fdbae3b85e516e11a62c4258eccd02db1fbe2",
     "yk_cookies.py": "cc1778b45a79a8dea78fa5b0b2a5852cb7445677549c93441f91f1c234746d0c",
     "yk_jobs.py": "4147767e90eddd383609583957038e17b1d3716a47671f209a74f8f1defde515",
     "yk_output.py": "b88cc7962981093d87279501ed8cea28bdd1b867611d742fcac8b99186b4ca7f",
@@ -26,7 +30,7 @@
     "yk_winutil.py": "2d227d937c2c96660138062abaf7161a1bd84047c7373e30c3d7c4ccc2740af8"
   },
   "bundle": {
-    "yanky_web.py": "75e434b7516d12bdd12e1a3deb28ac244ac2ee73f31f28da23d25cdfed8b8c80",
+    "yanky_web.py": "07c861ed521c51938490a67b6e55fcb06a59c4cb4cdde0e576cc9220d68f021e",
     "yanky_ui.html": "c908ed6bd10b74805dfb922c62fb234db9585a329cb1fd64b1676692a65714db",
     "yk_api_archive.py": "661f64c7c0194562ce07e48a9e1829530f9d021e342f7e022582801c1ea6def9",
     "yk_api_cookies.py": "379ee6ff91afaba5223140841ec397763e46b5eb39c680641459ee9eea25742a",
@@ -39,7 +43,7 @@
     "yk_api_window.py": "80727d4a3684681544dbcfc5ebeb37c97426aa2dfad11765b1b80589ba26d48c",
     "yk_archive.py": "2e7642a7f351cf02e1e13ca159567fd7c0f9bc973e124a1208dfd27fc4152ea4",
     "yk_base.py": "a38ae3c3b73c2878076bc8777794d3aeb008ea22562ac97df9d9daf4de264281",
-    "yk_changelog.py": "d587b3dc7cb28b1577668ca05731c8cdf0e0bb12699ebb36b7f218527113e9a2",
+    "yk_changelog.py": "0fd94f636180e08e1db48e1ec09fdbae3b85e516e11a62c4258eccd02db1fbe2",
     "yk_cookies.py": "cc1778b45a79a8dea78fa5b0b2a5852cb7445677549c93441f91f1c234746d0c",
     "yk_jobs.py": "4147767e90eddd383609583957038e17b1d3716a47671f209a74f8f1defde515",
     "yk_output.py": "b88cc7962981093d87279501ed8cea28bdd1b867611d742fcac8b99186b4ca7f",
