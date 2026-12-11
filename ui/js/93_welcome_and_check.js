@@ -76,7 +76,7 @@ function reqGroups(r) {
       if (t?.running) actions = `<span class="spin"></span><span class="small muted">${t.key === "ffmpeg" || t.key === "deno" ? "Installing… (can take a minute)" : "Working…"}</span>`;
       else actions = it.actions.map(a => `<button class="btn ${a.primary ? "primary" : it.level === "error" ? "bad" : ""}" data-action="req" data-req="${esc(a.id)}">${esc(a.label)}</button>`).join("")
         + (it.dismissable ? `<button class="btn" data-dismiss="${esc(it.id)}" data-on="1" title="Hide this until it changes">Ignore</button>` : "");
-      body += `<div class="req-row ${it.level === "error" || it.level === "warn" ? it.level : ""}">${icon}<span class="req-name">${esc(it.name)}</span><span class="req-detail selectable">${esc(it.detail)}</span>${actions}</div>`;
+      body += `<div class="req-row ${it.level === "error" || it.level === "warn" ? it.level : ""}">${icon}<span class="req-name">${esc(it.name)}</span><span class="req-detail selectable" title="${esc(it.detail)}">${esc(it.detail)}</span>${actions}</div>`;
       if (t && (t.running || t.ok === false)) body += `<div class="task-out selectable">${esc(t.tail.join("\n") || "Starting pip…")}</div>`;
       if (it.id === "ffmpeg" && it.level !== "ok" && !r.winget) body += `<div class="small muted" style="margin:2px 0 6px 28px">Quickest fix on Windows 10/11: run <span class="selectable" style="font-family:var(--mono);color:var(--text2)">winget install Gyan.FFmpeg</span> in a terminal, then Check again. Or use Locate… to point Yanky at an ffmpeg.exe you already have.</div>`;
     }
