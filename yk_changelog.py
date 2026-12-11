@@ -4,6 +4,13 @@
 
 CHANGELOG: list[dict] = [
     {
+        "version": "1.15.7",
+        "date": "2026-12-11",
+        "notes": [
+            "Log: an item that is downloading now shows \"now\" in the time column, as in the design.",
+        ],
+    },
+    {
         "version": "1.15.6",
         "date": "2026-12-11",
         "notes": [
