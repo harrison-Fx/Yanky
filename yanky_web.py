@@ -113,7 +113,7 @@ from yk_api_window import (
     WindowMixin,
 )
 
-VERSION = "1.15.1"    # keep this exact line: the updater of installed copies looks for it
+VERSION = "1.15.2"    # keep this exact line: the updater of installed copies looks for it
 
 # Everything the engine modules define is also reachable as yanky_web.<name> (the tests and old code use it).
 from yk_output import OutputParser
@@ -720,6 +720,32 @@ class Api(UpdaterMixin, CookiesMixin, RequirementsMixin, StateMixin, ReviewMixin
             parser.feed(line)
 
 
+def _drop_stale_page_cache(storage_dir: str, ui_path: str) -> bool:
+    """The window's browser (WebView2) keeps an HTTP cache of the page in webdata\\, and after an update it can
+    keep showing the OLD yanky_ui.html even though the new file is on disk. So: remember which page file (version,
+    size, time) the cache was filled for, and when it changes, delete the page caches. Sign-in cookies and the
+    rest of the profile are not touched. Returns True when the caches were cleared."""
+    import shutil
+    try:
+        st = os.stat(ui_path)
+        stamp = f"{VERSION}|{st.st_size}|{int(st.st_mtime)}"
+        mark = os.path.join(storage_dir, "ui_stamp.txt")
+        try:
+            with open(mark, encoding="utf-8") as f:
+                if f.read().strip() == stamp:
+                    return False
+        except OSError:
+            pass
+        for sub in ("Cache", "Code Cache", "GPUCache"):
+            shutil.rmtree(os.path.join(storage_dir, "EBWebView", "Default", sub), ignore_errors=True)
+        os.makedirs(storage_dir, exist_ok=True)
+        with open(mark, "w", encoding="utf-8") as f:
+            f.write(stamp)
+        return True
+    except OSError:
+        return False
+
+
 def main() -> None:
     webview = _bootstrap_webview()
     ui_path = _resource_path("yanky_ui.html")
@@ -728,6 +754,7 @@ def main() -> None:
                 "Yanky can't start")
         raise SystemExit(1)
 
+    _drop_stale_page_cache(os.path.join(_APP_DIR, "webdata"), ui_path)
     _set_app_id()
     api = Api()
     geom = dict(width=1180, height=760)

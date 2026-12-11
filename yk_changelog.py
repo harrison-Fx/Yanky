@@ -4,6 +4,13 @@
 
 CHANGELOG: list[dict] = [
     {
+        "version": "1.15.2",
+        "date": "2026-12-11",
+        "notes": [
+            "Fixed: after an update the window could keep showing the old screen (old buttons and layout) even though the new one was installed. Yanky now clears the window's saved copy of the page whenever the page changes. Your sign-ins and settings are not touched.",
+        ],
+    },
+    {
         "version": "1.15.1",
         "date": "2026-12-11",
         "notes": [

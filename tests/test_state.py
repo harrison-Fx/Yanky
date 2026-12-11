@@ -179,4 +179,23 @@ def t_ytdlp_version():
     check(api.check_ytdlp_update()["update_available"] is False, "the manual check says up to date")
 
 
-TESTS = (t_ytdlp_version, t_network, t_settings_page, t_log_panel, t_log, t_corrupt, t_persist,)
+def t_page_cache():
+    print("19. a changed page file clears the browser's page cache (and only that)")
+    import tempfile
+    tmp = tempfile.mkdtemp(prefix="yk_pc_")
+    mod = load_engine(tmp)
+    store = os.path.join(tmp, "webdata"); ui = os.path.join(tmp, "yanky_ui.html")
+    open(ui, "w").write("v1")
+    prof = os.path.join(store, "EBWebView", "Default")
+    os.makedirs(os.path.join(prof, "Cache", "Cache_Data")); os.makedirs(os.path.join(prof, "Network"))
+    open(os.path.join(prof, "Cache", "Cache_Data", "f_1"), "w").write("old page")
+    open(os.path.join(prof, "Network", "Cookies"), "w").write("keep")
+    check(mod._drop_stale_page_cache(store, ui) is True and not os.path.exists(os.path.join(prof, "Cache")), "first run clears the page cache")
+    check(os.path.exists(os.path.join(prof, "Network", "Cookies")), "sign-in cookies are kept")
+    os.makedirs(os.path.join(prof, "Cache")); open(os.path.join(prof, "Cache", "x"), "w").write("y")
+    check(mod._drop_stale_page_cache(store, ui) is False and os.path.exists(os.path.join(prof, "Cache", "x")), "same page: cache left alone")
+    open(ui, "w").write("v2 is longer")
+    check(mod._drop_stale_page_cache(store, ui) is True and not os.path.exists(os.path.join(prof, "Cache")), "a changed page clears it again")
+
+
+TESTS = (t_page_cache, t_ytdlp_version, t_network, t_settings_page, t_log_panel, t_log, t_corrupt, t_persist,)
