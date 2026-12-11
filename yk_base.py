@@ -164,6 +164,7 @@ SETTINGS_DEFAULTS: dict = {
     "name_template":         "%(title)s [%(quality)s]",   # file names of single videos
     "clip_watch":            False,       # collect links as they are copied, to review together
     "library_size":          "default",   # row size everywhere: "compact" | "default"
+    "library_cards":         "m",         # Library card size: "s" | "m" | "l"
     "show_thumbs":           True,        # pictures on queue and Library rows
 }
 

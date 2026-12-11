@@ -14,13 +14,14 @@ function chipsHtml(c, small = false) {
   return small ? out.replace(/class="ch /g, 'class="ch sm ') : out;
 }
 
-const libSize = () => window.innerWidth <= 760 ? "default" : (LB?.size || "default");
+const LB_CARDS = [["s", "S"], ["m", "M"], ["l", "L"]];
+const libCards = () => LB?.cards || "m";
 
 async function openLibrary() {
   if (!api || LB) return;
   const r = await call("library_list");
   if (!r?.ok) { toast("Couldn't open the Library.", true); return; }
-  LB = {rows: r.rows, missing: r.missing, size: ((S.settings.library_size || r.size) === "compact" ? "compact" : "default"), info: r.thumbs || {count: 0, bytes: 0},
+  LB = {rows: r.rows, missing: r.missing, cards: ["s", "m", "l"].includes(S.settings.library_cards) ? S.settings.library_cards : "m", info: r.thumbs || {count: 0, bytes: 0},
     q: "", kind: "all", site: "", sort: "new", limit: LIB_PAGE, menu: null, thumbs: {}, asked: new Set(), loading: false, confirmClear: false};
   renderLibrary();
 }
@@ -43,28 +44,31 @@ function dayLabel(ts) {
   return d.toLocaleDateString(undefined, {day: "numeric", month: "short", year: d.getFullYear() === n.getFullYear() ? undefined : "numeric"});
 }
 
-function libRow(r, size) {
-  const chips = chipsHtml({site: r.site, q: r.q, fmt: r.fmt, audio: r.audio, size: r.here ? fmtBytes(r.size) : ""}, size === "compact") + (r.here ? "" : chip("bad", "File not found"));
-  const th = `<div class="lb-th" data-k="${esc(r.key)}">${LB.thumbs[r.key] ? `<img src="${LB.thumbs[r.key]}" alt="">` : (r.audio ? ICON.music : ICON.film)}</div>`;
-  const more = `<button class="btn icon-btn" data-lb="menu" data-k="${esc(r.key)}" aria-label="More" title="More">${ICON.more}</button>`;
-  const act = !r.here ? `<button class="btn" data-lb="forget" data-k="${esc(r.key)}">Forget</button>`
-    : `<span class="lb-hov row g6"><button class="btn" data-lb="open" data-k="${esc(r.key)}">Open</button><button class="btn icon-btn lb-wide" data-lb="show" data-k="${esc(r.key)}" aria-label="Show in folder" title="Show in folder">${ICON.folder}</button></span>${more}`;
-  const main = size === "compact"
-    ? `<div class="lb-main"><span class="lb-t" title="${esc(r.title)}">${esc(r.title)}</span><div class="chips">${chips}</div></div>`
-    : `<div class="lb-main"><span class="lb-t" title="${esc(r.title)}">${esc(r.title)}</span><div class="chips">${chips}</div></div>`;
-  return `<div class="lb-row ${size} ${r.here ? "" : "gone"}" data-k="${esc(r.key)}">${size === "compact" || S.settings.show_thumbs === false ? "" : th}${main}<div class="lb-act">${act}</div></div>`;
+function libRow(r) {
+  const chips = chipsHtml({site: r.site, q: r.q, fmt: r.fmt, audio: r.audio, size: r.here ? fmtBytes(r.size) : ""}, true);
+  const pic = LB.thumbs[r.key] ? `<img src="${LB.thumbs[r.key]}" alt="">` : (r.audio ? ICON.music : ICON.film);
+  const th = r.here
+    ? `<div class="lb-th ${r.audio ? "aud" : ""}" data-k="${esc(r.key)}">${S.settings.show_thumbs === false ? (r.audio ? ICON.music : ICON.film) : pic}
+        <div class="lb-hov"><button class="btn primary" data-lb="open" data-k="${esc(r.key)}">Open</button><button class="btn icon-btn" data-lb="show" data-k="${esc(r.key)}" aria-label="Show in folder" title="Show in folder">${ICON.folder}</button><button class="btn icon-btn" data-lb="menu" data-k="${esc(r.key)}" aria-label="More" title="More">${ICON.more}</button></div></div>`
+    : `<div class="lb-th gone" data-k="${esc(r.key)}">${chip("bad", "File not found")}</div>`;
+  const tail = r.here ? "" : `<div><button class="btn" data-lb="forget" data-k="${esc(r.key)}">Forget</button></div>`;
+  return `<div class="lb-row ${r.here ? "" : "gone"}" data-k="${esc(r.key)}" tabindex="0">${th}<div class="lb-main"><span class="lb-t" title="${esc(r.title)}">${esc(r.title)}</span><div class="chips">${chips}</div>${tail}</div></div>`;
 }
 
 function libListHtml() {
-  const size = libSize(), rows = libFiltered();
+  const rows = libFiltered();
   if (!LB.rows.length) return `<div class="lb-empty"><b>Nothing saved yet</b><span>Finished downloads show up here, so you can find them again.</span></div>`;
   if (!rows.length) return `<div class="lb-empty"><b>No matches</b><span>Nothing in the Library fits that. Try fewer words or another filter.</span></div>`;
   const shown = rows.slice(0, LB.limit);
-  let html = "", day = null;
+  // one grid; a day's band spans every column, so the cards under it line up from the left
+  let html = `<div class="lb-grid">`, day = null;
+  const counts = {};
+  if (LB.sort === "new") for (const r of rows) { const d = dayLabel(r.at); counts[d] = (counts[d] || 0) + 1; }
   for (const r of shown) {
-    if (LB.sort === "new") { const d = dayLabel(r.at); if (d !== day) { day = d; html += `<div class="lb-day">${esc(d)}</div>`; } }
-    html += libRow(r, size);
+    if (LB.sort === "new") { const d = dayLabel(r.at); if (d !== day) { day = d; html += `<div class="lb-day"><b>${esc(d)}</b><span>${counts[d]} ${counts[d] === 1 ? "item" : "items"}</span></div>`; } }
+    html += libRow(r);
   }
+  html += `</div>`;
   if (rows.length > shown.length) html += `<div class="lb-more"><button class="btn" data-lb="more">Show ${Math.min(LB_PAGE_N(), rows.length - shown.length)} more</button> <span class="small muted">${rows.length - shown.length} not shown</span></div>`;
   return html;
 }
@@ -92,8 +96,8 @@ function renderLibrary() {
   if (!LB) { root.innerHTML = ""; return; }
   const wasEmpty = !root.firstElementChild;
   const sites = [...LB.rows.reduce((m, r) => (r.site && m.set(r.site, (m.get(r.site) || 0) + 1), m), new Map())].sort((a, b) => b[1] - a[1]);
-  const sz = LB.size, narrow = window.innerWidth <= 760;
-  root.innerHTML = `<div class="backdrop"><div class="modal lb-modal" role="dialog" aria-label="Library">
+  const sz = LB.cards;
+  root.innerHTML = `<div class="backdrop"><div class="modal lb-modal" data-cards="${sz}" role="dialog" aria-label="Library">
     <div class="modal-head"><div class="grow"><div class="h15">Library</div><div class="small muted">What Yanky has saved. Removing a row never deletes the file.</div></div>
       <button class="btn icon-btn" data-lb="close" aria-label="Close">${ICON.x}</button></div>
     <div class="lb-bar">
@@ -102,7 +106,7 @@ function renderLibrary() {
       ${sites.length > 1 ? `<select id="lb-site" class="select" aria-label="Site"><option value="">All sites</option>${sites.map(([s, n]) => `<option value="${esc(s)}" ${LB.site === s ? "selected" : ""}>${esc(s)} (${n})</option>`).join("")}</select>` : ""}
       <select id="lb-sort" class="select" aria-label="Sort">${[["new", "Newest first"], ["old", "Oldest first"], ["big", "Largest first"], ["name", "Name"]].map(([k, l]) => `<option value="${k}" ${LB.sort === k ? "selected" : ""}>${l}</option>`).join("")}</select>
       <div class="grow"></div>
-      ${narrow ? "" : `<div class="seg sm" role="group" aria-label="Row size">${[["compact", "Compact"], ["default", "Default"]].map(([k, l]) => `<button data-lbsize="${k}" class="${sz === k ? "on" : ""}">${l}</button>`).join("")}</div>`}
+      <div class="seg sm" role="group" aria-label="Card size">${LB_CARDS.map(([k, l]) => `<button data-lbsize="${k}" class="${sz === k ? "on" : ""}" aria-pressed="${sz === k}">${l}</button>`).join("")}</div>
     </div>
     <div class="lb-list" id="lb-list"></div>
     <div class="lb-foot" id="lb-foot"></div>
@@ -140,7 +144,7 @@ async function onLibClick(e) {
   const kind = e.target.closest("[data-lbkind]"), size = e.target.closest("[data-lbsize]"), t = e.target.closest("[data-lb]");
   if (kind) { LB.kind = kind.dataset.lbkind; LB.limit = LIB_PAGE; return renderLibrary(); }
   if (size) {
-    LB.size = size.dataset.lbsize; S.settings.library_size = LB.size; call("set_setting", "library_size", LB.size);
+    LB.cards = size.dataset.lbsize; S.settings.library_cards = LB.cards; call("set_setting", "library_cards", LB.cards);
     return renderLibrary();
   }
   if (!t) {
@@ -178,7 +182,7 @@ async function onLibClick(e) {
 
 /* pictures for the rows on screen: asked for in batches, patched in without redrawing */
 async function loadLibThumbs() {
-  if (!LB || LB.loading || libSize() === "compact") return;
+  if (!LB || LB.loading || S.settings.show_thumbs === false) return;
   const visible = [...document.querySelectorAll("#lb-list .lb-row")].map(el => el.dataset.k);
   const byKey = new Map(LB.rows.map(r => [r.key, r]));
   const want = visible.filter(k => !(k in LB.thumbs) && !LB.asked.has(k) && byKey.get(k)?.can_thumb && byKey.get(k)?.here);

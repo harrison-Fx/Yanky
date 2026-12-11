@@ -101,10 +101,9 @@ async def main():
             await pg.click("#lib-btn"); await pg.wait_for_timeout(500)
             if await pg.locator(".lb-row").count() != 2: bad.append(f"{w}x{h}: the Library did not list the two saved files")
             else:
-                for sz in ("compact", "default"):
-                    if await pg.locator(f"[data-lbsize={sz}]").count():
-                        await pg.click(f"[data-lbsize={sz}]"); await pg.wait_for_timeout(200)
-                        if not await pg.locator(f".lb-row.{sz}").count(): bad.append(f"{w}x{h}: Library row size {sz} did not apply")
+                for sz in ("s", "l", "m"):
+                    await pg.click(f"[data-lbsize={sz}]"); await pg.wait_for_timeout(200)
+                    if not await pg.locator(f".lb-modal[data-cards={sz}]").count(): bad.append(f"{w}x{h}: Library card size {sz} did not apply")
                 if await pg.evaluate("document.documentElement.scrollWidth > innerWidth + 2"): bad.append(f"{w}x{h}: Library scrolls sideways")
                 if os.environ.get("YK_SHOTS"): await pg.screenshot(path=f"{os.environ['YK_SHOTS']}/library_{w}.png")
                 await pg.fill("#lb-q", "song"); await pg.wait_for_timeout(150)
