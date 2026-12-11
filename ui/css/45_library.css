@@ -19,9 +19,8 @@
 .lb-list{flex:1;min-height:0;overflow:auto;background:var(--sunken);padding:0 24px 24px}
 /* Gallery: cards in a grid, the day's band spans every column. Card size is S / M / L. */
 .lb-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(var(--lb-card,200px),1fr));gap:20px 16px;align-items:start}
-.lb-modal[data-cards=s]{--lb-card:150px}
-.lb-modal[data-cards=m]{--lb-card:200px}
-.lb-modal[data-cards=l]{--lb-card:270px}
+.lb-modal[data-cards=compact]{--lb-card:150px}
+.lb-modal[data-cards=default]{--lb-card:210px}
 .lb-day{grid-column:1/-1;margin-bottom:-6px;position:sticky;top:0;z-index:2;display:flex;justify-content:space-between;align-items:center;margin-left:-24px;margin-right:-24px;padding:7px 24px;background:var(--panel);border-top:1px solid var(--line2);border-bottom:1px solid var(--line);font-size:12px;color:var(--muted)}
 .lb-day b{font-weight:600;color:var(--text2);letter-spacing:.06em;text-transform:uppercase;font-size:11px;display:flex;align-items:center;gap:8px}
 .lb-day b:before{content:"";width:4px;height:12px;border-radius:2px;background:var(--gold)}
@@ -68,6 +67,6 @@
   .lb-hov{opacity:1;transform:none}
   .lb-hov .btn{height:40px;min-width:40px;font-size:13px}
   .lb-hov .icon-btn{width:40px}
-  .lb-bar .seg[aria-label="Card size"]{display:none}
+  .lb-bar .seg[aria-label="Library size"]{display:none}
 }
 #lib-btn{order:1}

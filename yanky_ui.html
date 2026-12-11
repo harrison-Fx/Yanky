@@ -332,9 +332,8 @@ body.dragging::after{content:"Drop a cookies.txt to import it, or a link to down
 .lb-list{flex:1;min-height:0;overflow:auto;background:var(--sunken);padding:0 24px 24px}
 /* Gallery: cards in a grid, the day's band spans every column. Card size is S / M / L. */
 .lb-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(var(--lb-card,200px),1fr));gap:20px 16px;align-items:start}
-.lb-modal[data-cards=s]{--lb-card:150px}
-.lb-modal[data-cards=m]{--lb-card:200px}
-.lb-modal[data-cards=l]{--lb-card:270px}
+.lb-modal[data-cards=compact]{--lb-card:150px}
+.lb-modal[data-cards=default]{--lb-card:210px}
 .lb-day{grid-column:1/-1;margin-bottom:-6px;position:sticky;top:0;z-index:2;display:flex;justify-content:space-between;align-items:center;margin-left:-24px;margin-right:-24px;padding:7px 24px;background:var(--panel);border-top:1px solid var(--line2);border-bottom:1px solid var(--line);font-size:12px;color:var(--muted)}
 .lb-day b{font-weight:600;color:var(--text2);letter-spacing:.06em;text-transform:uppercase;font-size:11px;display:flex;align-items:center;gap:8px}
 .lb-day b:before{content:"";width:4px;height:12px;border-radius:2px;background:var(--gold)}
@@ -381,7 +380,7 @@ body.dragging::after{content:"Drop a cookies.txt to import it, or a link to down
   .lb-hov{opacity:1;transform:none}
   .lb-hov .btn{height:40px;min-width:40px;font-size:13px}
   .lb-hov .icon-btn{width:40px}
-  .lb-bar .seg[aria-label="Card size"]{display:none}
+  .lb-bar .seg[aria-label="Library size"]{display:none}
 }
 #lib-btn{order:1}
 /* Settings: search, section list with icons, results, changed dots */
@@ -1550,14 +1549,13 @@ function chipsHtml(c, small = false) {
   return small ? out.replace(/class="ch /g, 'class="ch sm ') : out;
 }
 
-const LB_CARDS = [["s", "S"], ["m", "M"], ["l", "L"]];
-const libCards = () => LB?.cards || "m";
+const LB_CARDS = [["compact", "Compact"], ["default", "Default"]];   // same two sizes as the queue
 
 async function openLibrary() {
   if (!api || LB) return;
   const r = await call("library_list");
   if (!r?.ok) { toast("Couldn't open the Library.", true); return; }
-  LB = {rows: r.rows, missing: r.missing, cards: ["s", "m", "l"].includes(S.settings.library_cards) ? S.settings.library_cards : "m", info: r.thumbs || {count: 0, bytes: 0},
+  LB = {rows: r.rows, missing: r.missing, size: S.settings.library_size === "compact" ? "compact" : "default", info: r.thumbs || {count: 0, bytes: 0},
     q: "", kind: "all", site: "", sort: "new", limit: LIB_PAGE, menu: null, thumbs: {}, asked: new Set(), loading: false, confirmClear: false};
   renderLibrary();
 }
@@ -1632,7 +1630,7 @@ function renderLibrary() {
   if (!LB) { root.innerHTML = ""; return; }
   const wasEmpty = !root.firstElementChild;
   const sites = [...LB.rows.reduce((m, r) => (r.site && m.set(r.site, (m.get(r.site) || 0) + 1), m), new Map())].sort((a, b) => b[1] - a[1]);
-  const sz = LB.cards;
+  const sz = LB.size;
   root.innerHTML = `<div class="backdrop"><div class="modal lb-modal" data-cards="${sz}" role="dialog" aria-label="Library">
     <div class="modal-head"><div class="grow"><div class="h15">Library</div><div class="small muted">What Yanky has saved. Removing a row never deletes the file.</div></div><span class="pos mono" id="lb-pos"></span>
       <button class="btn icon-btn" data-lb="close" aria-label="Close">${ICON.x}</button></div>
@@ -1642,7 +1640,7 @@ function renderLibrary() {
       ${sites.length > 1 ? `<select id="lb-site" class="select" aria-label="Site"><option value="">All sites</option>${sites.map(([s, n]) => `<option value="${esc(s)}" ${LB.site === s ? "selected" : ""}>${esc(s)} (${n})</option>`).join("")}</select>` : ""}
       <select id="lb-sort" class="select" aria-label="Sort">${[["new", "Newest first"], ["old", "Oldest first"], ["big", "Largest first"], ["name", "Name"]].map(([k, l]) => `<option value="${k}" ${LB.sort === k ? "selected" : ""}>${l}</option>`).join("")}</select>
       <div class="grow"></div>
-      <div class="seg sm" role="group" aria-label="Card size">${LB_CARDS.map(([k, l]) => `<button data-lbsize="${k}" class="${sz === k ? "on" : ""}" aria-pressed="${sz === k}">${l}</button>`).join("")}</div>
+      <div class="seg sm" role="group" aria-label="Library size">${LB_CARDS.map(([k, l]) => `<button data-lbsize="${k}" class="${sz === k ? "on" : ""}" aria-pressed="${sz === k}">${l}</button>`).join("")}</div>
     </div>
     <div class="lb-list" id="lb-list"></div>
     <div class="lb-foot" id="lb-foot"></div>
@@ -1681,7 +1679,7 @@ async function onLibClick(e) {
   const kind = e.target.closest("[data-lbkind]"), size = e.target.closest("[data-lbsize]"), t = e.target.closest("[data-lb]");
   if (kind) { LB.kind = kind.dataset.lbkind; LB.limit = LIB_PAGE; return renderLibrary(); }
   if (size) {
-    LB.cards = size.dataset.lbsize; S.settings.library_cards = LB.cards; call("set_setting", "library_cards", LB.cards);
+    LB.size = size.dataset.lbsize; S.settings.library_size = LB.size; call("set_setting", "library_size", LB.size); renderQuick();
     return renderLibrary();
   }
   if (!t) {
@@ -1887,7 +1885,7 @@ const REG = [
   {id: "ytdlp", sec: "ytdlp", label: "yt-dlp updates", d: "Check or update yt-dlp", kw: "update version install broken", keys: []},
   {id: "show_thumbs", sec: "appearance", label: "Thumbnails", d: "Pictures on queue items and Library cards", kw: "pictures images preview covers", keys: ["show_thumbs"], pin: false},
   {id: "legend", sec: "appearance", label: "Colour guide", d: "What the colours mean", kw: "blue yellow orange green purple meaning legend chips", keys: [], pin: false},
-  {id: "library_size", sec: "appearance", label: "Row size", d: "Compact or default queue items", kw: "density compact library thumbnails size", keys: ["library_size"]},
+  {id: "library_size", sec: "appearance", label: "Row size", d: "Compact or default queue items and Library cards", kw: "density compact library thumbnails size", keys: ["library_size"]},
 ];
 const regItem = id => REG.find(r => r.id === id);
 const itemBody = it => it.body ? it.body() : controls(it.id, false);
@@ -2010,7 +2008,7 @@ function singleControls(key, compact) {
     case "archive": return archiveControls(s, compact);
     case "show_thumbs": return `<label class="check"><input type="checkbox" data-setting="show_thumbs" ${s.show_thumbs ? "checked" : ""}>Show pictures on queue items and Library cards</label>${compact ? "" : `<div class="small muted">Turn off to save space.</div>`}`;
     case "legend": return `<div class="row wrap g8">${chip("vid", "Video", ICON.film)}${chip("aud", "Audio", ICON.music)}${chip("site", "Site")}${chip("q", "1080p")}${chip("sz", "48 MB")}${chip("bad", "Problem")}</div><div class="small muted lh15">Blue is video and yellow is audio. Orange only ever means something went wrong. Purple is a merge in progress, and green is done.</div>`;
-    case "library_size": return `<div class="stack g8"><div class="seg" role="group" aria-label="Row size">${[["compact", "Compact"], ["default", "Default"]].map(([k, l]) => `<button data-sizeset="${k}" class="${s.library_size === k ? "on" : ""}">${l}</button>`).join("")}</div>${compact ? "" : `<div class="small muted">Applies to the queue and to long lists like playlist items.</div>`}</div>`;
+    case "library_size": return `<div class="stack g8"><div class="seg" role="group" aria-label="Row size">${[["compact", "Compact"], ["default", "Default"]].map(([k, l]) => `<button data-sizeset="${k}" class="${s.library_size === k ? "on" : ""}">${l}</button>`).join("")}</div>${compact ? "" : `<div class="small muted">Applies to the queue and the Library.</div>`}</div>`;
   }
   return "";
 }

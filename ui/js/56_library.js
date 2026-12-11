@@ -14,14 +14,13 @@ function chipsHtml(c, small = false) {
   return small ? out.replace(/class="ch /g, 'class="ch sm ') : out;
 }
 
-const LB_CARDS = [["s", "S"], ["m", "M"], ["l", "L"]];
-const libCards = () => LB?.cards || "m";
+const LB_CARDS = [["compact", "Compact"], ["default", "Default"]];   // same two sizes as the queue
 
 async function openLibrary() {
   if (!api || LB) return;
   const r = await call("library_list");
   if (!r?.ok) { toast("Couldn't open the Library.", true); return; }
-  LB = {rows: r.rows, missing: r.missing, cards: ["s", "m", "l"].includes(S.settings.library_cards) ? S.settings.library_cards : "m", info: r.thumbs || {count: 0, bytes: 0},
+  LB = {rows: r.rows, missing: r.missing, size: S.settings.library_size === "compact" ? "compact" : "default", info: r.thumbs || {count: 0, bytes: 0},
     q: "", kind: "all", site: "", sort: "new", limit: LIB_PAGE, menu: null, thumbs: {}, asked: new Set(), loading: false, confirmClear: false};
   renderLibrary();
 }
@@ -96,7 +95,7 @@ function renderLibrary() {
   if (!LB) { root.innerHTML = ""; return; }
   const wasEmpty = !root.firstElementChild;
   const sites = [...LB.rows.reduce((m, r) => (r.site && m.set(r.site, (m.get(r.site) || 0) + 1), m), new Map())].sort((a, b) => b[1] - a[1]);
-  const sz = LB.cards;
+  const sz = LB.size;
   root.innerHTML = `<div class="backdrop"><div class="modal lb-modal" data-cards="${sz}" role="dialog" aria-label="Library">
     <div class="modal-head"><div class="grow"><div class="h15">Library</div><div class="small muted">What Yanky has saved. Removing a row never deletes the file.</div></div><span class="pos mono" id="lb-pos"></span>
       <button class="btn icon-btn" data-lb="close" aria-label="Close">${ICON.x}</button></div>
@@ -106,7 +105,7 @@ function renderLibrary() {
       ${sites.length > 1 ? `<select id="lb-site" class="select" aria-label="Site"><option value="">All sites</option>${sites.map(([s, n]) => `<option value="${esc(s)}" ${LB.site === s ? "selected" : ""}>${esc(s)} (${n})</option>`).join("")}</select>` : ""}
       <select id="lb-sort" class="select" aria-label="Sort">${[["new", "Newest first"], ["old", "Oldest first"], ["big", "Largest first"], ["name", "Name"]].map(([k, l]) => `<option value="${k}" ${LB.sort === k ? "selected" : ""}>${l}</option>`).join("")}</select>
       <div class="grow"></div>
-      <div class="seg sm" role="group" aria-label="Card size">${LB_CARDS.map(([k, l]) => `<button data-lbsize="${k}" class="${sz === k ? "on" : ""}" aria-pressed="${sz === k}">${l}</button>`).join("")}</div>
+      <div class="seg sm" role="group" aria-label="Library size">${LB_CARDS.map(([k, l]) => `<button data-lbsize="${k}" class="${sz === k ? "on" : ""}" aria-pressed="${sz === k}">${l}</button>`).join("")}</div>
     </div>
     <div class="lb-list" id="lb-list"></div>
     <div class="lb-foot" id="lb-foot"></div>
@@ -145,7 +144,7 @@ async function onLibClick(e) {
   const kind = e.target.closest("[data-lbkind]"), size = e.target.closest("[data-lbsize]"), t = e.target.closest("[data-lb]");
   if (kind) { LB.kind = kind.dataset.lbkind; LB.limit = LIB_PAGE; return renderLibrary(); }
   if (size) {
-    LB.cards = size.dataset.lbsize; S.settings.library_cards = LB.cards; call("set_setting", "library_cards", LB.cards);
+    LB.size = size.dataset.lbsize; S.settings.library_size = LB.size; call("set_setting", "library_size", LB.size); renderQuick();
     return renderLibrary();
   }
   if (!t) {

@@ -4,6 +4,13 @@
 
 CHANGELOG: list[dict] = [
     {
+        "version": "1.15.1",
+        "date": "2026-12-11",
+        "notes": [
+            "The Library now has the same two sizes as the queue, Compact and Default, instead of S, M and L. The Row size setting in Settings > Appearance sets both.",
+        ],
+    },
+    {
         "version": "1.15.0",
         "date": "2026-12-11",
         "notes": [
