@@ -1,12 +1,14 @@
 {
-  "version": "1.15.7",
+  "version": "1.15.6.1",
   "date": "2026-12-11",
   "notes": [
-    "Log: an item that is downloading now shows \"now\" in the time column, as in the design."
+    "Log: an item that is downloading now shows \"now\" in the time column.",
+    "Log: slimmer rows, and the problem count in the small log is just a dot and a number so the header stays on one line.",
+    "Log: small fix so the open/close arrow of an item never takes on the look of a Library chip."
   ],
   "files": {
-    "yanky_web.py": "85b951157cf9f1d70f07aa38f15fa0413afb574d25a567fc33b472fb2a9d7230",
-    "yanky_ui.html": "65ec7a4c2ea1d0c8559b94f7dcfe0db42ff8554a710bcb851de02b6aa8fa1d71",
+    "yanky_web.py": "3dfb1eb6d02e2da8aa02be89873133ae973ace72879bdf560592655aac242755",
+    "yanky_ui.html": "67fb98d80a85eafb9c71b98e0b4913685648bfa689e9e6e426636971972b6704",
     "yk_api_archive.py": "661f64c7c0194562ce07e48a9e1829530f9d021e342f7e022582801c1ea6def9",
     "yk_api_cookies.py": "379ee6ff91afaba5223140841ec397763e46b5eb39c680641459ee9eea25742a",
     "yk_api_library.py": "fe5cf24d227c02412a39b57a858435316e2b7ab86f81a635fe98d084abe4bdac",
@@ -18,7 +20,7 @@
     "yk_api_window.py": "80727d4a3684681544dbcfc5ebeb37c97426aa2dfad11765b1b80589ba26d48c",
     "yk_archive.py": "2e7642a7f351cf02e1e13ca159567fd7c0f9bc973e124a1208dfd27fc4152ea4",
     "yk_base.py": "1ffd33440ea7dbb31cf55ecda91ac0d535600afa4fc37b7845a1a0846f35f809",
-    "yk_changelog.py": "a6360205259d0e83bd01d7f33299f031cd59e7b982dbde358314b6df436801ed",
+    "yk_changelog.py": "fee397d68be6ed1debb5646dada77ea640f06195af71bd45e79f32984987ae26",
     "yk_cookies.py": "cc1778b45a79a8dea78fa5b0b2a5852cb7445677549c93441f91f1c234746d0c",
     "yk_jobs.py": "4147767e90eddd383609583957038e17b1d3716a47671f209a74f8f1defde515",
     "yk_output.py": "b88cc7962981093d87279501ed8cea28bdd1b867611d742fcac8b99186b4ca7f",
@@ -26,8 +28,8 @@
     "yk_winutil.py": "2d227d937c2c96660138062abaf7161a1bd84047c7373e30c3d7c4ccc2740af8"
   },
   "bundle": {
-    "yanky_web.py": "85b951157cf9f1d70f07aa38f15fa0413afb574d25a567fc33b472fb2a9d7230",
-    "yanky_ui.html": "65ec7a4c2ea1d0c8559b94f7dcfe0db42ff8554a710bcb851de02b6aa8fa1d71",
+    "yanky_web.py": "3dfb1eb6d02e2da8aa02be89873133ae973ace72879bdf560592655aac242755",
+    "yanky_ui.html": "67fb98d80a85eafb9c71b98e0b4913685648bfa689e9e6e426636971972b6704",
     "yk_api_archive.py": "661f64c7c0194562ce07e48a9e1829530f9d021e342f7e022582801c1ea6def9",
     "yk_api_cookies.py": "379ee6ff91afaba5223140841ec397763e46b5eb39c680641459ee9eea25742a",
     "yk_api_library.py": "fe5cf24d227c02412a39b57a858435316e2b7ab86f81a635fe98d084abe4bdac",
@@ -39,7 +41,7 @@
     "yk_api_window.py": "80727d4a3684681544dbcfc5ebeb37c97426aa2dfad11765b1b80589ba26d48c",
     "yk_archive.py": "2e7642a7f351cf02e1e13ca159567fd7c0f9bc973e124a1208dfd27fc4152ea4",
     "yk_base.py": "1ffd33440ea7dbb31cf55ecda91ac0d535600afa4fc37b7845a1a0846f35f809",
-    "yk_changelog.py": "a6360205259d0e83bd01d7f33299f031cd59e7b982dbde358314b6df436801ed",
+    "yk_changelog.py": "fee397d68be6ed1debb5646dada77ea640f06195af71bd45e79f32984987ae26",
     "yk_cookies.py": "cc1778b45a79a8dea78fa5b0b2a5852cb7445677549c93441f91f1c234746d0c",
     "yk_jobs.py": "4147767e90eddd383609583957038e17b1d3716a47671f209a74f8f1defde515",
     "yk_output.py": "b88cc7962981093d87279501ed8cea28bdd1b867611d742fcac8b99186b4ca7f",

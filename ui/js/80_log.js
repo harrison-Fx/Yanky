@@ -141,7 +141,7 @@ function renderLogNote() {
   const n = LOG.entries.filter(e => e.kind === "error" && !e.history && e.seq > LOG.seen).length;
   const note = $("log-note");
   note.classList.toggle("hidden", !n);
-  note.innerHTML = n ? `<span class="pdot"></span>${n} problem${n === 1 ? "" : "s"}` : "";
+  note.innerHTML = n ? `<span class="pdot"></span>${n}` : ""; note.title = n ? `${n} problem${n === 1 ? "" : "s"}` : "";
   $("log-panel")?.classList.toggle("has-problem", !!n);
 }
 

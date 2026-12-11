@@ -27,11 +27,12 @@ def newest_version() -> str:
 
 
 def bump(version: str, notes: list) -> None:
-    if not re.fullmatch(r"\d+\.\d+\.\d+", version):
-        sys.exit("version must look like 1.9.1")
+    if not re.fullmatch(r"\d+\.\d+\.\d+(\.\d+)?", version):
+        sys.exit("version must look like 1.9.1 or 1.9.1.2")
     if not notes:
         sys.exit("give at least one release note (quoted) after the version")
-    if tuple(map(int, version.split("."))) <= tuple(map(int, newest_version().split("."))):
+    pad = lambda v: tuple(map(int, v.split("."))) + (0,) * (4 - len(v.split(".")))
+    if pad(version) <= pad(newest_version()):
         sys.exit(f"{version} is not newer than {newest_version()}")
     web = os.path.join(ROOT, "yanky_web.py")
     text = open(web, encoding="utf-8").read()

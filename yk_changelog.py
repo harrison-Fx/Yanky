@@ -4,10 +4,12 @@
 
 CHANGELOG: list[dict] = [
     {
-        "version": "1.15.7",
+        "version": "1.15.6.1",
         "date": "2026-12-11",
         "notes": [
-            "Log: an item that is downloading now shows \"now\" in the time column, as in the design.",
+            "Log: an item that is downloading now shows \"now\" in the time column.",
+            "Log: slimmer rows, and the problem count in the small log is just a dot and a number so the header stays on one line.",
+            "Log: small fix so the open/close arrow of an item never takes on the look of a Library chip.",
         ],
     },
     {

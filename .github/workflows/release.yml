@@ -1,5 +1,5 @@
 # Builds the Windows installer (Inno Setup) from this repository.
-#   - Push a tag such as v1.15.7 (the version in yanky_web.py): builds Yanky-Setup-1.15.7.exe and
+#   - Push a tag such as v1.15.6 (the version in yanky_web.py): builds Yanky-Setup-1.15.6.exe and
 #     attaches it to a GitHub release, with the release notes from update.json.
 #   - Run it by hand from the Actions tab: builds the installer and keeps it as a download on the run page.
 #     Tick "publish" there to also create the tag and the GitHub release, without using git on your PC.

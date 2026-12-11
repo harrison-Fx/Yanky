@@ -88,6 +88,7 @@ def t_update():
     sys.modules["yk_api_updater"].UPDATE_BASE = "http://127.0.0.1:9/"
     check(not api.check_update()["ok"], "unreachable network is reported, not raised")
     check(api._vtuple("1.10.0") > api._vtuple("1.9.2") and api._vtuple("1.5.0") == api._vtuple("v1.5.0"), "versions compare numerically")
+    check(api._vtuple("1.15.6.1") > api._vtuple("1.15.6") and api._vtuple("1.15.6.23") > api._vtuple("1.15.6.9") and api._vtuple("1.16.0") > api._vtuple("1.15.6.23"), "four-part patch versions compare in order")
     api._settings["auto_update_check"] = False
     check(not api._update_due(), "automatic check respects the setting")
     srv.shutdown()
