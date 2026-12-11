@@ -240,7 +240,7 @@ def t_folders():
         while j.state not in ("done", "error") and time.time() - t0 < 30:
             time.sleep(0.05)
     finally:
-        del sys.modules["yt_dlp"]
+        sys.modules.pop("yt_dlp", None)
     folder = os.path.join(c2.out, "Road Trip 2026")
     check(j.sub == "Road Trip 2026" and os.path.isdir(folder), f"resolve names the folder after the playlist (sub={j.sub!r})")
     check(j.state == "done" and len([f for f in os.listdir(folder) if f.endswith(".mp4")]) == 3, f"and the files land there (state={j.state})")
