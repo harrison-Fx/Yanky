@@ -69,10 +69,9 @@ function libListHtml() {
     html += libRow(r);
   }
   html += `</div>`;
-  if (rows.length > shown.length) html += `<div class="lb-more"><button class="btn" data-lb="more">Show ${Math.min(LB_PAGE_N(), rows.length - shown.length)} more</button> <span class="small muted">${rows.length - shown.length} not shown</span></div>`;
+  if (rows.length > shown.length) html += `<div class="lb-more"><button class="btn" data-lb="more">Show ${Math.min(LIB_PAGE, rows.length - shown.length)} more</button> <span class="small muted">${rows.length - shown.length} not shown</span></div>`;
   return html;
 }
-const LB_PAGE_N = () => LIB_PAGE;
 
 function libFootHtml() {
   const t = LB.info, bits = [`<span>${LB.rows.length} ${LB.rows.length === 1 ? "item" : "items"}</span>`];

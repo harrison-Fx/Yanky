@@ -53,9 +53,9 @@ const REG = [
   {id: "notifications", sec: "notifications", label: "Notifications and tray", d: "Toasts and the tray icon", kw: "toast winotify tray minimize close hide done", keys: ["notifications_enabled", "minimize_to_tray"]},
   {id: "logging", sec: "logging", label: "Log detail", d: "What the log shows", kw: "verbose command debug states cookies output", keys: ["log_ytdlp_verbose", "log_show_command", "log_show_cookies", "log_show_states"]},
   {id: "ytdlp", sec: "ytdlp", label: "yt-dlp updates", d: "Check or update yt-dlp", kw: "update version install broken", keys: []},
-  {id: "show_thumbs", sec: "appearance", label: "Thumbnails", d: "Pictures on queue and Library rows", kw: "pictures images preview covers", keys: ["show_thumbs"], pin: false},
+  {id: "show_thumbs", sec: "appearance", label: "Thumbnails", d: "Pictures on queue items and Library cards", kw: "pictures images preview covers", keys: ["show_thumbs"], pin: false},
   {id: "legend", sec: "appearance", label: "Colour guide", d: "What the colours mean", kw: "blue yellow orange green purple meaning legend chips", keys: [], pin: false},
-  {id: "library_size", sec: "appearance", label: "Row size", d: "Compact or default lists", kw: "density compact library thumbnails size", keys: ["library_size"]},
+  {id: "library_size", sec: "appearance", label: "Row size", d: "Compact or default queue items", kw: "density compact library thumbnails size", keys: ["library_size"]},
 ];
 const regItem = id => REG.find(r => r.id === id);
 const itemBody = it => it.body ? it.body() : controls(it.id, false);

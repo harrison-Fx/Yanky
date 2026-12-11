@@ -37,7 +37,7 @@ function focusUpdate(key) {
   });
   items.forEach(el => el.classList.toggle("focus", el === best));
   if (st.posEl) st.posEl.textContent = items.length ? `${idx + 1} / ${items.length}` : "";
-  if (!st.pill) {
+  if (!st.pill?.isConnected) {
     st.pill = document.createElement("button");
     st.pill.className = "top-pill"; st.pill.type = "button"; st.pill.textContent = "Top";
     st.pill.onclick = () => st.scroller.scrollTo({top: 0, behavior: "smooth"});
@@ -54,4 +54,4 @@ document.addEventListener("click", (e) => {
   const rs = sc.getBoundingClientRect();
   sc.scrollTo({top: sc.scrollTop + row.getBoundingClientRect().top - rs.top - 70, behavior: "smooth"});
 });
-window.addEventListener("resize", () => { for (const k in FL) focusUpdate(k); renderQuick?.(); });
+window.addEventListener("resize", () => { for (const k in FL) focusUpdate(k); if (S.settings?.pinned_categories) renderQuick(); });

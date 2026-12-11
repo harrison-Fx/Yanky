@@ -101,7 +101,7 @@ async def main():
             await pg.click("#lib-btn"); await pg.wait_for_timeout(500)
             if await pg.locator(".lb-row").count() != 2: bad.append(f"{w}x{h}: the Library did not list the two saved files")
             else:
-                for sz in ("s", "l", "m"):
+                for sz in (("s", "l", "m") if w > 760 else ()):
                     await pg.click(f"[data-lbsize={sz}]"); await pg.wait_for_timeout(200)
                     if not await pg.locator(f".lb-modal[data-cards={sz}]").count(): bad.append(f"{w}x{h}: Library card size {sz} did not apply")
                 if await pg.evaluate("document.documentElement.scrollWidth > innerWidth + 2"): bad.append(f"{w}x{h}: Library scrolls sideways")

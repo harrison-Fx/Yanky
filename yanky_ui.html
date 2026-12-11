@@ -453,6 +453,7 @@ body[data-size=compact] .rv-row{height:26px;font-size:12px}
   body[data-size] .qrow.focus .qth{width:100%;height:auto;aspect-ratio:16/9;align-self:stretch;border-radius:10px}
   body[data-size] .qrow.focus .job-title{-webkit-line-clamp:2}
   .top-pill{position:fixed;right:16px;bottom:16px;z-index:30;height:36px;padding:0 16px;border-radius:18px;border:1px solid var(--line2);background:var(--card);color:var(--text);font-size:13px;box-shadow:0 6px 20px #0008;opacity:0;pointer-events:none;transform:translateY(6px);transition:opacity .15s,transform .15s}
+  body:has(.backdrop) > .top-pill{display:none!important}
   .top-pill.show{display:block;opacity:1;pointer-events:auto;transform:none}
   .lb-modal .top-pill{position:absolute;bottom:56px}
 }
@@ -1604,10 +1605,9 @@ function libListHtml() {
     html += libRow(r);
   }
   html += `</div>`;
-  if (rows.length > shown.length) html += `<div class="lb-more"><button class="btn" data-lb="more">Show ${Math.min(LB_PAGE_N(), rows.length - shown.length)} more</button> <span class="small muted">${rows.length - shown.length} not shown</span></div>`;
+  if (rows.length > shown.length) html += `<div class="lb-more"><button class="btn" data-lb="more">Show ${Math.min(LIB_PAGE, rows.length - shown.length)} more</button> <span class="small muted">${rows.length - shown.length} not shown</span></div>`;
   return html;
 }
-const LB_PAGE_N = () => LIB_PAGE;
 
 function libFootHtml() {
   const t = LB.info, bits = [`<span>${LB.rows.length} ${LB.rows.length === 1 ? "item" : "items"}</span>`];
@@ -1885,9 +1885,9 @@ const REG = [
   {id: "notifications", sec: "notifications", label: "Notifications and tray", d: "Toasts and the tray icon", kw: "toast winotify tray minimize close hide done", keys: ["notifications_enabled", "minimize_to_tray"]},
   {id: "logging", sec: "logging", label: "Log detail", d: "What the log shows", kw: "verbose command debug states cookies output", keys: ["log_ytdlp_verbose", "log_show_command", "log_show_cookies", "log_show_states"]},
   {id: "ytdlp", sec: "ytdlp", label: "yt-dlp updates", d: "Check or update yt-dlp", kw: "update version install broken", keys: []},
-  {id: "show_thumbs", sec: "appearance", label: "Thumbnails", d: "Pictures on queue and Library rows", kw: "pictures images preview covers", keys: ["show_thumbs"], pin: false},
+  {id: "show_thumbs", sec: "appearance", label: "Thumbnails", d: "Pictures on queue items and Library cards", kw: "pictures images preview covers", keys: ["show_thumbs"], pin: false},
   {id: "legend", sec: "appearance", label: "Colour guide", d: "What the colours mean", kw: "blue yellow orange green purple meaning legend chips", keys: [], pin: false},
-  {id: "library_size", sec: "appearance", label: "Row size", d: "Compact or default lists", kw: "density compact library thumbnails size", keys: ["library_size"]},
+  {id: "library_size", sec: "appearance", label: "Row size", d: "Compact or default queue items", kw: "density compact library thumbnails size", keys: ["library_size"]},
 ];
 const regItem = id => REG.find(r => r.id === id);
 const itemBody = it => it.body ? it.body() : controls(it.id, false);
@@ -2008,9 +2008,9 @@ function singleControls(key, compact) {
     case "name_template": return lean(netNames(s), compact);
     case "clip_watch": return `<label class="check"><input type="checkbox" data-setting="clip_watch" ${s.clip_watch ? "checked" : ""}>Collect links as I copy them</label>${compact ? "" : `<div class="small muted lh15">While Yanky is open, links you copy gather in a note above the queue so you can review and add them together. Nothing downloads on its own, and Yanky only looks at clipboard text that contains web links.</div>`}`;
     case "archive": return archiveControls(s, compact);
-    case "show_thumbs": return `<label class="check"><input type="checkbox" data-setting="show_thumbs" ${s.show_thumbs ? "checked" : ""}>Show pictures on queue and Library rows</label>${compact ? "" : `<div class="small muted">Turn off to save space. Compact rows never show pictures.</div>`}`;
+    case "show_thumbs": return `<label class="check"><input type="checkbox" data-setting="show_thumbs" ${s.show_thumbs ? "checked" : ""}>Show pictures on queue items and Library cards</label>${compact ? "" : `<div class="small muted">Turn off to save space.</div>`}`;
     case "legend": return `<div class="row wrap g8">${chip("vid", "Video", ICON.film)}${chip("aud", "Audio", ICON.music)}${chip("site", "Site")}${chip("q", "1080p")}${chip("sz", "48 MB")}${chip("bad", "Problem")}</div><div class="small muted lh15">Blue is video and yellow is audio. Orange only ever means something went wrong. Purple is a merge in progress, and green is done.</div>`;
-    case "library_size": return `<div class="stack g8"><div class="seg" role="group" aria-label="Row size">${[["compact", "Compact"], ["default", "Default"]].map(([k, l]) => `<button data-sizeset="${k}" class="${s.library_size === k ? "on" : ""}">${l}</button>`).join("")}</div>${compact ? "" : `<div class="small muted">Applies to the queue, the Library and long lists like playlist items.</div>`}</div>`;
+    case "library_size": return `<div class="stack g8"><div class="seg" role="group" aria-label="Row size">${[["compact", "Compact"], ["default", "Default"]].map(([k, l]) => `<button data-sizeset="${k}" class="${s.library_size === k ? "on" : ""}">${l}</button>`).join("")}</div>${compact ? "" : `<div class="small muted">Applies to the queue and to long lists like playlist items.</div>`}</div>`;
   }
   return "";
 }
@@ -2714,7 +2714,7 @@ function focusUpdate(key) {
   });
   items.forEach(el => el.classList.toggle("focus", el === best));
   if (st.posEl) st.posEl.textContent = items.length ? `${idx + 1} / ${items.length}` : "";
-  if (!st.pill) {
+  if (!st.pill?.isConnected) {
     st.pill = document.createElement("button");
     st.pill.className = "top-pill"; st.pill.type = "button"; st.pill.textContent = "Top";
     st.pill.onclick = () => st.scroller.scrollTo({top: 0, behavior: "smooth"});
@@ -2731,7 +2731,7 @@ document.addEventListener("click", (e) => {
   const rs = sc.getBoundingClientRect();
   sc.scrollTo({top: sc.scrollTop + row.getBoundingClientRect().top - rs.top - 70, behavior: "smooth"});
 });
-window.addEventListener("resize", () => { for (const k in FL) focusUpdate(k); renderQuick?.(); });
+window.addEventListener("resize", () => { for (const k in FL) focusUpdate(k); if (S.settings?.pinned_categories) renderQuick(); });
 /* ------------------------------------------------------------------ */
 /* Log: coloured lines, All / Problems, Copy, Show, expanded view      */
 /* ------------------------------------------------------------------ */

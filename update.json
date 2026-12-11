@@ -6,7 +6,7 @@
   ],
   "files": {
     "yanky_web.py": "75e434b7516d12bdd12e1a3deb28ac244ac2ee73f31f28da23d25cdfed8b8c80",
-    "yanky_ui.html": "36ff048af6d022e4c3dd91e88910fa1af7ac90ef324352b451554c4b4b85dcb6",
+    "yanky_ui.html": "c908ed6bd10b74805dfb922c62fb234db9585a329cb1fd64b1676692a65714db",
     "yk_api_archive.py": "661f64c7c0194562ce07e48a9e1829530f9d021e342f7e022582801c1ea6def9",
     "yk_api_cookies.py": "379ee6ff91afaba5223140841ec397763e46b5eb39c680641459ee9eea25742a",
     "yk_api_library.py": "fe5cf24d227c02412a39b57a858435316e2b7ab86f81a635fe98d084abe4bdac",
@@ -27,7 +27,7 @@
   },
   "bundle": {
     "yanky_web.py": "75e434b7516d12bdd12e1a3deb28ac244ac2ee73f31f28da23d25cdfed8b8c80",
-    "yanky_ui.html": "36ff048af6d022e4c3dd91e88910fa1af7ac90ef324352b451554c4b4b85dcb6",
+    "yanky_ui.html": "c908ed6bd10b74805dfb922c62fb234db9585a329cb1fd64b1676692a65714db",
     "yk_api_archive.py": "661f64c7c0194562ce07e48a9e1829530f9d021e342f7e022582801c1ea6def9",
     "yk_api_cookies.py": "379ee6ff91afaba5223140841ec397763e46b5eb39c680641459ee9eea25742a",
     "yk_api_library.py": "fe5cf24d227c02412a39b57a858435316e2b7ab86f81a635fe98d084abe4bdac",

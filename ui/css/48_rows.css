@@ -36,6 +36,7 @@ body[data-size=compact] .rv-row{height:26px;font-size:12px}
   body[data-size] .qrow.focus .qth{width:100%;height:auto;aspect-ratio:16/9;align-self:stretch;border-radius:10px}
   body[data-size] .qrow.focus .job-title{-webkit-line-clamp:2}
   .top-pill{position:fixed;right:16px;bottom:16px;z-index:30;height:36px;padding:0 16px;border-radius:18px;border:1px solid var(--line2);background:var(--card);color:var(--text);font-size:13px;box-shadow:0 6px 20px #0008;opacity:0;pointer-events:none;transform:translateY(6px);transition:opacity .15s,transform .15s}
+  body:has(.backdrop) > .top-pill{display:none!important}
   .top-pill.show{display:block;opacity:1;pointer-events:auto;transform:none}
   .lb-modal .top-pill{position:absolute;bottom:56px}
 }
