@@ -364,24 +364,21 @@ body.dragging::after{content:"Drop a cookies.txt to import it, or a link to down
   .lb-modal{height:92%!important}
   .lb-bar{padding:10px 14px}
   .lb-bar .input{flex:1 1 100%;width:auto}
-  .lb-list{padding:0 14px 16px}
+  .lb-list{padding:0 14px 16px;overflow-x:hidden}
   .lb-day{margin:0 -14px;padding:7px 14px}
-  .lb-grid,.lb-modal[data-cards] .lb-grid{grid-template-columns:1fr;gap:8px}
-  .lb-row{flex-direction:row;align-items:center;gap:10px;padding:6px;border-radius:12px}
-  .lb-row .lb-th{width:64px;flex:none;border-radius:6px}
-  .lb-row .lb-main{flex:1}
-  .lb-row .lb-t{-webkit-line-clamp:1}
-  .lb-row:not(.focus) .chips{display:none}
-  .lb-row:not(.focus) .lb-hov{display:none}
-  .lb-row.focus{flex-direction:column;align-items:stretch;gap:8px;padding:8px;background:var(--card);border:1px solid var(--line2)}
-  .lb-row.focus .lb-th{width:100%;border-radius:10px}
-  .lb-row.focus .lb-t{-webkit-line-clamp:2}
-  .lb-hov{opacity:1;transform:none}
-  .lb-hov .btn{height:40px;min-width:40px;font-size:13px}
-  .lb-hov .icon-btn{width:40px}
+  /* Narrow: a gallery of small cards, two across (one across in the thinnest window); a hovered card lifts and grows */
+  .lb-grid,.lb-modal[data-cards] .lb-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 10px}
+  .lb-row{padding:0;transition:transform .14s ease-out,box-shadow .14s}
+  .lb-row:hover,.lb-row:focus-within{transform:scale(1.06);z-index:3}
+  .lb-row:hover .lb-th,.lb-row:focus-within .lb-th{box-shadow:0 8px 24px #000b}
+  .lb-row .lb-t{font-size:12.5px}
+  .lb-hov .btn{height:32px;min-width:32px;font-size:12px}
+  .lb-hov .icon-btn{width:32px}
   .lb-bar .seg[aria-label="Library size"]{display:none}
 }
 #lib-btn{order:1}
+@media (max-width:430px){.lb-grid,.lb-modal[data-cards] .lb-grid{grid-template-columns:1fr}}
+@media (hover:none){.lb-hov{opacity:1;transform:none}}
 /* Settings: search, section list with icons, results, changed dots */
 .settings .nav{width:224px;overflow-y:auto}
 .sq{position:relative;margin-bottom:8px}
@@ -436,11 +433,9 @@ body[data-size=compact] .job:not(.error):not(.held)>.jrow2{display:contents}
 body[data-size=compact] .job:not(.error):not(.held) .jchips{flex:none;flex-wrap:nowrap;justify-content:flex-end}
 body[data-size=compact] .job:not(.error):not(.held)>:not(.jt):not(.jrow2){grid-column:1/-1}
 body[data-size=compact] .rv-row{height:26px;font-size:12px}
-.pos{font-size:12px;color:var(--text2);display:none}
 .top-pill{display:none}
 @media (max-width:760px){
-  .pos{display:inline}
-  /* Narrow: every card is a compact row, and the one near the top third opens up */
+  /* Narrow: every card is a compact row; tap one to open it into the big card. Hovering the picture shows it larger. */
   body[data-size] .qrow{padding:8px;gap:10px;align-items:center}
   body[data-size] .qrow .job:not(.error):not(.held){display:flex;flex-direction:column;gap:4px}
   body[data-size] .qrow .job:not(.error):not(.held)>.jrow2{display:flex}
@@ -449,6 +444,9 @@ body[data-size=compact] .rv-row{height:26px;font-size:12px}
   main{overflow-anchor:none;scroll-snap-type:none}
   body[data-size] .qrow .job:not(.error):not(.held){align-items:stretch}
   .queue-head{position:sticky;top:-10px;z-index:5;background:var(--panel);border-radius:14px 14px 0 0}
+  .qth{transition:transform .14s ease-out,box-shadow .14s}
+  .qrow:not(.focus) .qth:hover{transform:scale(2.6);transform-origin:left center;z-index:6;box-shadow:0 8px 24px #000c}
+  body[data-size] .qrow{cursor:pointer}
   body[data-size] .qrow.focus{flex-direction:column;align-items:stretch;padding:10px;gap:10px;border-color:var(--line2)}
   body[data-size] .qrow.focus .qth{width:100%;height:auto;aspect-ratio:16/9;align-self:stretch;border-radius:10px}
   body[data-size] .qrow.focus .job-title{-webkit-line-clamp:2}
@@ -700,7 +698,7 @@ a[data-custom]{display:inline-flex;align-items:center;min-height:28px;padding:0 
   <section class="panel queue" id="queue-panel">
     <div class="queue-head">
       <span style="font-weight:600;font-size:14px">Queue</span>
-      <span class="muted small" id="queue-count"></span><span class="pos mono" id="queue-pos"></span>
+      <span class="muted small" id="queue-count"></span>
       <div class="grow"></div>
       <div class="seg sm" id="qsize" role="group" aria-label="Row size"></div>
       <button class="btn primary hidden" id="start-held">Start held</button>
@@ -1623,7 +1621,7 @@ function renderLibList() {
   $("lb-foot").innerHTML = libFootHtml();
   renderLibMenu();
   loadLibThumbs();
-  focusList("lib", list, "#lb-list .lb-row", $("lb-pos"), document.querySelector(".lb-modal"));
+  topPill("lib", list, document.querySelector(".lb-modal"));
 }
 
 function renderLibrary() {
@@ -1633,7 +1631,7 @@ function renderLibrary() {
   const sites = [...LB.rows.reduce((m, r) => (r.site && m.set(r.site, (m.get(r.site) || 0) + 1), m), new Map())].sort((a, b) => b[1] - a[1]);
   const sz = LB.size;
   root.innerHTML = `<div class="backdrop"><div class="modal lb-modal" data-cards="${sz}" role="dialog" aria-label="Library">
-    <div class="modal-head"><div class="grow"><div class="h15">Library</div><div class="small muted">What Yanky has saved. Removing a row never deletes the file.</div></div><span class="pos mono" id="lb-pos"></span>
+    <div class="modal-head"><div class="grow"><div class="h15">Library</div><div class="small muted">What Yanky has saved. Removing a row never deletes the file.</div></div>
       <button class="btn icon-btn" data-lb="close" aria-label="Close">${ICON.x}</button></div>
     <div class="lb-bar">
       <input id="lb-q" class="input" placeholder="Search titles and sites…" value="${esc(LB.q)}" autocomplete="off" spellcheck="false" aria-label="Search the Library">
@@ -1661,7 +1659,7 @@ function renderLibrary() {
   $("lb-list").onscroll = () => { if (LB.menu) { LB.menu = null; renderLibMenu(); } };
   if (prevQ && LB.q) { /* focus stays where the user left it */ }
   loadLibThumbs();
-  focusList("lib", $("lb-list"), "#lb-list .lb-row", $("lb-pos"), document.querySelector(".lb-modal"));
+  topPill("lib", $("lb-list"), document.querySelector(".lb-modal"));
 }
 
 function renderLibMenu() {
@@ -2641,7 +2639,7 @@ function renderQueue() {
     if (el !== want) q.insertBefore(el, want);
     prev = el;
   }
-  focusList("queue", document.querySelector("main"), "#queue .qrow", $("queue-pos"));
+  topPill("queue", document.querySelector("main"));
 }
 
 async function onQueueClick(e) {
@@ -2675,79 +2673,38 @@ $("qsize").addEventListener("click", async e => {
   if (r?.ok) { S.settings = r.settings; rerender(); } else if (r) toast(r.error, true);
 });
 /* ------------------------------------------------------------------ */
-/* Narrow windows: the item near the top third of the list grows into   */
-/* a big card and the rest stay compact. Also a position counter and a  */
-/* "Top" pill. Wide windows are untouched.                              */
+/* Narrow windows: a "Top" button after scrolling, and tap-to-open on   */
+/* queue rows (one open card at a time). Nothing changes size while the */
+/* list is scrolling, so the page never jumps.                          */
 /* ------------------------------------------------------------------ */
-const FL = {};   // one entry per list: {scroller, items, pos, pill}
-function focusList(key, scroller, itemsSel, posEl, host) {
+const FL = {};   // one entry per scrolling list: {scroller, host, pill}
+function topPill(key, scroller, host) {
   const st = FL[key] || (FL[key] = {});
-  Object.assign(st, {scroller, itemsSel, posEl, host});
-  if (!st.bound) {
-    st.bound = true;
-    // The focus only moves once scrolling pauses: resizing cards mid-scroll makes the list jump under the finger
-    st.run = () => {
-      if (st.quiet) return;           // a scroll we made ourselves to hold the card in place
-      st.lastScroll = performance.now();
-      clearTimeout(st.timer); st.timer = setTimeout(() => focusUpdate(key, true), 90);
-    };
+  st.scroller = scroller; st.host = host || document.body;
+  if (st.bound !== scroller) {
+    st.bound = scroller;
+    scroller.addEventListener("scroll", () => {
+      if (!st.pill?.isConnected) {
+        st.pill = document.createElement("button");
+        st.pill.className = "top-pill"; st.pill.type = "button"; st.pill.textContent = "Top";
+        st.pill.onclick = () => st.scroller.scrollTo({top: 0, behavior: "smooth"});
+        st.host.appendChild(st.pill);
+      }
+      st.pill.classList.toggle("show", narrowLayout() && st.scroller.scrollTop > 400);
+    }, {passive: true});
   }
-  if (st.bound !== scroller) { st.bound = scroller; scroller.addEventListener("scroll", st.run, {passive: true}); }
-  focusUpdate(key);
 }
-function focusUpdate(key, force = false) {
-  const st = FL[key]; if (!st || !st.scroller?.isConnected) return;
-  if (!force && performance.now() - (st.lastScroll || 0) < 150) return;   // mid-scroll: the pause timer will do it
-  const items = [...document.querySelectorAll(st.itemsSel)];
-  const narrow = narrowLayout();
-  if (!narrow) {
-    items.forEach(el => el.classList.remove("focus"));
-    if (st.posEl) st.posEl.textContent = "";
-    st.pill?.classList.remove("show");
-    return;
-  }
-  const rs = st.scroller.getBoundingClientRect();
-  const top = Math.max(rs.top, 0), bottom = Math.min(rs.bottom, innerHeight);
-  // the line sits a third of the way down what is visible, below the sticky bits
-  const line = top + Math.max(60, (bottom - top) * 0.33);
-  let best = null, bd = Infinity, idx = 0;
-  const sc = st.scroller, left = sc.scrollHeight - sc.clientHeight - sc.scrollTop;
-  // near the end the last card takes the focus, and keeps it while we are still close (it grows, which moves the end away)
-  const atEnd = sc.scrollTop > 0 && (left <= 4 || (items[items.length - 1]?.classList.contains("focus") && left <= 320));
-  if (atEnd && items.length) { best = items[items.length - 1]; idx = items.length - 1; }   // the last cards can never reach the line
-  else items.forEach((el, i) => {
-    const b = el.getBoundingClientRect();
-    const d = line < b.top ? b.top - line : line > b.bottom ? line - b.bottom : 0;
-    if (d < bd) { bd = d; best = el; idx = i; }
-  });
-  // When the focus moves, the old big card shrinks and the new one grows. Hold the new one where it was on
-  // screen, or the whole list jumps under the finger (and the jump moves the focus again: "stuck").
-  const was = items.find(el => el.classList.contains("focus"));
-  if (best && best !== was) {
-    const before = best.getBoundingClientRect().top;
-    items.forEach(el => el.classList.toggle("focus", el === best));
-    const shift = best.getBoundingClientRect().top - before;
-    if (shift) { st.quiet = true; st.scroller.scrollTop += shift; setTimeout(() => { st.quiet = false; }, 200); }
-  }
-  if (st.posEl) st.posEl.textContent = items.length ? `${idx + 1} / ${items.length}` : "";
-  if (!st.pill?.isConnected) {
-    st.pill = document.createElement("button");
-    st.pill.className = "top-pill"; st.pill.type = "button"; st.pill.textContent = "Top";
-    st.pill.onclick = () => st.scroller.scrollTo({top: 0, behavior: "smooth"});
-    (st.host || document.body).appendChild(st.pill);
-  }
-  st.pill.classList.toggle("show", st.scroller.scrollTop > 400);
-}
-// tapping a compact card brings it into focus (and so opens it up)
+// tapping a compact queue row opens it into the big card; tapping it again, or another row, closes it
 document.addEventListener("click", (e) => {
-  if (!narrowLayout() || e.target.closest("button,a,input,select,[data-act],[data-lb]")) return;
-  const row = e.target.closest("#queue .qrow:not(.focus), #lb-list .lb-row:not(.focus)");
+  if (!narrowLayout() || e.target.closest("button,a,input,select,[data-act]")) return;
+  const row = e.target.closest("#queue .qrow");
   if (!row) return;
-  const sc = row.closest("#lb-list") || document.querySelector("main");
-  const rs = sc.getBoundingClientRect();
-  sc.scrollTo({top: sc.scrollTop + row.getBoundingClientRect().top - rs.top - 70, behavior: "smooth"});
+  const open = row.classList.contains("focus");
+  document.querySelectorAll("#queue .qrow.focus").forEach(el => el.classList.remove("focus"));
+  if (!open) row.classList.add("focus");
 });
-window.addEventListener("resize", () => { for (const k in FL) focusUpdate(k); if (S.settings?.pinned_categories) renderQuick(); });
+// crossing the narrow breakpoint changes the density the queue uses
+window.addEventListener("resize", () => { if (S.settings?.pinned_categories) renderQuick(); });
 /* ------------------------------------------------------------------ */
 /* Log: coloured lines, All / Problems, Copy, Show, expanded view      */
 /* ------------------------------------------------------------------ */

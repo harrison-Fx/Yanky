@@ -1,13 +1,12 @@
 {
-  "version": "1.15.3",
+  "version": "1.15.4",
   "date": "2026-12-11",
   "notes": [
-    "Settings: every section now opens at its top. Downloads and Cookies & sign-in used to open with their heading scrolled out of sight.",
-    "Narrow window: scrolling the queue and the Library no longer jumps back toward the top or gets stuck. The open card now changes only when you pause scrolling, it stays put on screen when it does, and the last items can be opened too. The stray gold outline on a Library card is gone."
+    "Narrow window, new behaviour: the Library is a gallery of small cards, two across (one across in the thinnest window), and a card you point at lifts and grows. In the queue every item is a compact row: tap one to open it into the big card, and point at its picture to see it larger. Nothing resizes while you scroll any more, so the list no longer jumps back to the top."
   ],
   "files": {
-    "yanky_web.py": "e9977c095214d900ecb0f1646a175891e23ef8859d59ad21866224f13c486d57",
-    "yanky_ui.html": "e693da8ccb6bf8092962c5379ec84813e7473e0d7391dc3f56b7fd0346269930",
+    "yanky_web.py": "c9fa23afd1b1724ef940daff032e5082bb25361b14f1b65557d78ab5b624a2ba",
+    "yanky_ui.html": "3226e45e8512d1c512a26fea9215447cb10666cfc1b3b119681f38f47c15d176",
     "yk_api_archive.py": "661f64c7c0194562ce07e48a9e1829530f9d021e342f7e022582801c1ea6def9",
     "yk_api_cookies.py": "379ee6ff91afaba5223140841ec397763e46b5eb39c680641459ee9eea25742a",
     "yk_api_library.py": "fe5cf24d227c02412a39b57a858435316e2b7ab86f81a635fe98d084abe4bdac",
@@ -19,7 +18,7 @@
     "yk_api_window.py": "80727d4a3684681544dbcfc5ebeb37c97426aa2dfad11765b1b80589ba26d48c",
     "yk_archive.py": "2e7642a7f351cf02e1e13ca159567fd7c0f9bc973e124a1208dfd27fc4152ea4",
     "yk_base.py": "1ffd33440ea7dbb31cf55ecda91ac0d535600afa4fc37b7845a1a0846f35f809",
-    "yk_changelog.py": "8b7ce2dfe9e824ef8ce8c1a42fb3955c6b72bc2da32c8bea3e3f909de69430c4",
+    "yk_changelog.py": "8406bf09cfa05e722c46bef2b820c98de326027ba9379c25782cd9a5a942b3b0",
     "yk_cookies.py": "cc1778b45a79a8dea78fa5b0b2a5852cb7445677549c93441f91f1c234746d0c",
     "yk_jobs.py": "4147767e90eddd383609583957038e17b1d3716a47671f209a74f8f1defde515",
     "yk_output.py": "b88cc7962981093d87279501ed8cea28bdd1b867611d742fcac8b99186b4ca7f",
@@ -27,8 +26,8 @@
     "yk_winutil.py": "2d227d937c2c96660138062abaf7161a1bd84047c7373e30c3d7c4ccc2740af8"
   },
   "bundle": {
-    "yanky_web.py": "e9977c095214d900ecb0f1646a175891e23ef8859d59ad21866224f13c486d57",
-    "yanky_ui.html": "e693da8ccb6bf8092962c5379ec84813e7473e0d7391dc3f56b7fd0346269930",
+    "yanky_web.py": "c9fa23afd1b1724ef940daff032e5082bb25361b14f1b65557d78ab5b624a2ba",
+    "yanky_ui.html": "3226e45e8512d1c512a26fea9215447cb10666cfc1b3b119681f38f47c15d176",
     "yk_api_archive.py": "661f64c7c0194562ce07e48a9e1829530f9d021e342f7e022582801c1ea6def9",
     "yk_api_cookies.py": "379ee6ff91afaba5223140841ec397763e46b5eb39c680641459ee9eea25742a",
     "yk_api_library.py": "fe5cf24d227c02412a39b57a858435316e2b7ab86f81a635fe98d084abe4bdac",
@@ -40,7 +39,7 @@
     "yk_api_window.py": "80727d4a3684681544dbcfc5ebeb37c97426aa2dfad11765b1b80589ba26d48c",
     "yk_archive.py": "2e7642a7f351cf02e1e13ca159567fd7c0f9bc973e124a1208dfd27fc4152ea4",
     "yk_base.py": "1ffd33440ea7dbb31cf55ecda91ac0d535600afa4fc37b7845a1a0846f35f809",
-    "yk_changelog.py": "8b7ce2dfe9e824ef8ce8c1a42fb3955c6b72bc2da32c8bea3e3f909de69430c4",
+    "yk_changelog.py": "8406bf09cfa05e722c46bef2b820c98de326027ba9379c25782cd9a5a942b3b0",
     "yk_cookies.py": "cc1778b45a79a8dea78fa5b0b2a5852cb7445677549c93441f91f1c234746d0c",
     "yk_jobs.py": "4147767e90eddd383609583957038e17b1d3716a47671f209a74f8f1defde515",
     "yk_output.py": "b88cc7962981093d87279501ed8cea28bdd1b867611d742fcac8b99186b4ca7f",

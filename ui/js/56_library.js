@@ -87,7 +87,7 @@ function renderLibList() {
   $("lb-foot").innerHTML = libFootHtml();
   renderLibMenu();
   loadLibThumbs();
-  focusList("lib", list, "#lb-list .lb-row", $("lb-pos"), document.querySelector(".lb-modal"));
+  topPill("lib", list, document.querySelector(".lb-modal"));
 }
 
 function renderLibrary() {
@@ -97,7 +97,7 @@ function renderLibrary() {
   const sites = [...LB.rows.reduce((m, r) => (r.site && m.set(r.site, (m.get(r.site) || 0) + 1), m), new Map())].sort((a, b) => b[1] - a[1]);
   const sz = LB.size;
   root.innerHTML = `<div class="backdrop"><div class="modal lb-modal" data-cards="${sz}" role="dialog" aria-label="Library">
-    <div class="modal-head"><div class="grow"><div class="h15">Library</div><div class="small muted">What Yanky has saved. Removing a row never deletes the file.</div></div><span class="pos mono" id="lb-pos"></span>
+    <div class="modal-head"><div class="grow"><div class="h15">Library</div><div class="small muted">What Yanky has saved. Removing a row never deletes the file.</div></div>
       <button class="btn icon-btn" data-lb="close" aria-label="Close">${ICON.x}</button></div>
     <div class="lb-bar">
       <input id="lb-q" class="input" placeholder="Search titles and sites…" value="${esc(LB.q)}" autocomplete="off" spellcheck="false" aria-label="Search the Library">
@@ -125,7 +125,7 @@ function renderLibrary() {
   $("lb-list").onscroll = () => { if (LB.menu) { LB.menu = null; renderLibMenu(); } };
   if (prevQ && LB.q) { /* focus stays where the user left it */ }
   loadLibThumbs();
-  focusList("lib", $("lb-list"), "#lb-list .lb-row", $("lb-pos"), document.querySelector(".lb-modal"));
+  topPill("lib", $("lb-list"), document.querySelector(".lb-modal"));
 }
 
 function renderLibMenu() {

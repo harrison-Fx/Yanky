@@ -51,21 +51,18 @@
   .lb-modal{height:92%!important}
   .lb-bar{padding:10px 14px}
   .lb-bar .input{flex:1 1 100%;width:auto}
-  .lb-list{padding:0 14px 16px}
+  .lb-list{padding:0 14px 16px;overflow-x:hidden}
   .lb-day{margin:0 -14px;padding:7px 14px}
-  .lb-grid,.lb-modal[data-cards] .lb-grid{grid-template-columns:1fr;gap:8px}
-  .lb-row{flex-direction:row;align-items:center;gap:10px;padding:6px;border-radius:12px}
-  .lb-row .lb-th{width:64px;flex:none;border-radius:6px}
-  .lb-row .lb-main{flex:1}
-  .lb-row .lb-t{-webkit-line-clamp:1}
-  .lb-row:not(.focus) .chips{display:none}
-  .lb-row:not(.focus) .lb-hov{display:none}
-  .lb-row.focus{flex-direction:column;align-items:stretch;gap:8px;padding:8px;background:var(--card);border:1px solid var(--line2)}
-  .lb-row.focus .lb-th{width:100%;border-radius:10px}
-  .lb-row.focus .lb-t{-webkit-line-clamp:2}
-  .lb-hov{opacity:1;transform:none}
-  .lb-hov .btn{height:40px;min-width:40px;font-size:13px}
-  .lb-hov .icon-btn{width:40px}
+  /* Narrow: a gallery of small cards, two across (one across in the thinnest window); a hovered card lifts and grows */
+  .lb-grid,.lb-modal[data-cards] .lb-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 10px}
+  .lb-row{padding:0;transition:transform .14s ease-out,box-shadow .14s}
+  .lb-row:hover,.lb-row:focus-within{transform:scale(1.06);z-index:3}
+  .lb-row:hover .lb-th,.lb-row:focus-within .lb-th{box-shadow:0 8px 24px #000b}
+  .lb-row .lb-t{font-size:12.5px}
+  .lb-hov .btn{height:32px;min-width:32px;font-size:12px}
+  .lb-hov .icon-btn{width:32px}
   .lb-bar .seg[aria-label="Library size"]{display:none}
 }
 #lib-btn{order:1}
+@media (max-width:430px){.lb-grid,.lb-modal[data-cards] .lb-grid{grid-template-columns:1fr}}
+@media (hover:none){.lb-hov{opacity:1;transform:none}}
