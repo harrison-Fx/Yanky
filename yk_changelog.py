@@ -4,17 +4,11 @@
 
 CHANGELOG: list[dict] = [
     {
-        "version": "1.15.4",
-        "date": "2026-12-11",
-        "notes": [
-            "Narrow window: scrolling the queue and the Library no longer jumps back toward the top or gets stuck. The open card now changes only when you pause scrolling, it stays put on screen when it does, and the last items can be opened too. The stray gold outline on a Library card is gone.",
-        ],
-    },
-    {
         "version": "1.15.3",
         "date": "2026-12-11",
         "notes": [
             "Settings: every section now opens at its top. Downloads and Cookies & sign-in used to open with their heading scrolled out of sight.",
+            "Narrow window: scrolling the queue and the Library no longer jumps back toward the top or gets stuck. The open card now changes only when you pause scrolling, it stays put on screen when it does, and the last items can be opened too. The stray gold outline on a Library card is gone.",
         ],
     },
     {
