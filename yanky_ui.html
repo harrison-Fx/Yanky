@@ -338,9 +338,6 @@ body.dragging::after{content:"Drop a cookies.txt to import it, or a link to down
 .lb-th{flex:none;border-radius:5px;background:#2B2F38;color:var(--faint);display:flex;align-items:center;justify-content:center;overflow:hidden}
 .lb-th img{width:100%;height:100%;object-fit:cover;display:block}
 .lb-row.default .lb-th{width:64px;height:36px}
-.lb-row.comfy{padding:10px 18px;gap:14px}
-.lb-row.comfy .lb-th{width:112px;height:63px;border-radius:7px}
-.lb-row.comfy .lb-t{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .lb-row.compact{padding:0 18px;height:30px;gap:10px}
 .lb-row.compact .lb-main{flex-direction:row;align-items:center;gap:10px}
 .lb-row.compact .lb-t{flex:1;min-width:0;font-size:12.5px}
@@ -401,26 +398,29 @@ body.dragging::after{content:"Drop a cookies.txt to import it, or a link to down
 /* The page behind the cards is the darkest layer, so each section reads as a card */
 .settings .content{background:var(--bg)}
 .settings .content .section{background:var(--panel);border-radius:12px}
-/* One row size (Settings > Appearance) for the queue and the long lists */
-.qrow{display:flex;gap:12px;align-items:stretch}
-.qrow>.job{flex:1;min-width:0}
-.qth{position:relative;flex:none;width:88px;min-height:56px;border-radius:8px;overflow:hidden;background:var(--card);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;color:var(--vid)}
-.qth.aud{color:var(--aud)}
+/* Queue rows (Settings > Appearance: Compact or Default).
+   The card is the row: the picture sits inside it, always 16:9, so a taller card never stretches it. */
+.qrow{display:flex;gap:12px;align-items:stretch;padding:10px;border-radius:12px;background:var(--card);border:1px solid var(--line)}
+.qrow>.job{flex:1;min-width:0;padding:0;background:transparent;border:0;border-radius:0}
+.qrow:has(>.job.active){border-color:var(--line2)}
+.qrow:has(>.job.error){background:var(--bad-bg);border-color:var(--bad-line)}
+.qth{position:relative;flex:none;align-self:flex-start;width:112px;height:63px;border-radius:8px;overflow:hidden;background:var(--chip-vid-bg);display:flex;align-items:center;justify-content:center;color:var(--chip-vid)}
+.qth.aud{color:var(--chip-aud);background:var(--chip-aud-bg)}
 .qth img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;background:var(--card)}
-body[data-size=comfy] .qth{width:144px;min-height:88px}
-/* The picture fills the card's height, so the two share a top and a bottom edge; buttons sit on the bottom line */
 .qrow>.job .jrow2{margin-top:auto}
-body[data-size=compact] .qth,body[data-thumbs=off] .qth{display:none}
-body[data-size=compact] .job{padding:6px 10px;gap:4px}
-body[data-size=compact] .job-meta{font-size:11.5px}
-body[data-size=comfy] .job{padding:12px 16px;gap:8px;min-height:88px}
-body[data-size=comfy] .job-title{font-size:14.5px}
+body[data-thumbs=off] .qth{display:none}
+/* Compact: a small picture and one line per item. The chips and the buttons move up beside the title. */
+body[data-size=compact] .qrow{padding:6px 10px;align-items:center}
+body[data-size=compact] .qth{width:64px;height:36px;border-radius:6px;align-self:center}
 body[data-size=compact] .queue-list{gap:4px}
-body[data-size=compact] .rv-row{height:26px;font-size:12px}
-body[data-size=comfy] .rv-row{height:40px}
-#qsize button{width:28px;padding:0;justify-content:center}
-@media (max-width:760px){body[data-size=default] .qth{display:none}body[data-size=comfy] .qth{width:96px}}
 body[data-size=compact] .job-title{-webkit-line-clamp:1}
+body[data-size=compact] .job-meta{font-size:11.5px}
+body[data-size=compact] .job:not(.error):not(.held){display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:2px 10px}
+body[data-size=compact] .job:not(.error):not(.held)>.jrow2{display:contents}
+body[data-size=compact] .job:not(.error):not(.held) .jchips{flex:none;flex-wrap:nowrap;justify-content:flex-end}
+body[data-size=compact] .job:not(.error):not(.held)>:not(.jt):not(.jrow2){grid-column:1/-1}
+body[data-size=compact] .rv-row{height:26px;font-size:12px}
+@media (max-width:760px){body[data-size=default] .qth{display:none}}
 /* Log panel: line markers, filter, expanded view */
 .log-head{gap:8px;flex-wrap:wrap}
 .log-head .eyebrow.grow{flex:1;min-width:0}
@@ -440,7 +440,7 @@ body[data-size=compact] .job-title{-webkit-line-clamp:1}
 .logfull{flex:1;min-width:0;display:flex;flex-direction:column}
 .logfull .log{background:var(--sunken);border-radius:0 0 10px 10px;padding:10px 16px}
 .logfull .log-head{background:var(--panel);border-radius:10px 10px 0 0;padding:10px 14px}
-.job.flash-row{animation:rowflash 1.6s ease-out}
+.qrow.flash-row{animation:rowflash 1.6s ease-out}
 @keyframes rowflash{0%,35%{border-color:var(--gold);box-shadow:0 0 0 3px var(--gold-bg)}100%{box-shadow:none}}
 .log-newest{display:none}
 /* --- polish: states, checkboxes, scrolling, motion (v1.7.3) --- */
@@ -473,8 +473,8 @@ input[type=checkbox]:disabled,input[type=radio]:disabled{opacity:.4;cursor:defau
 .seg button:hover:not(.on):not(:disabled){background:#25282E;color:var(--text)}
 .seg button:active:not(:disabled){background:#202228}
 .find:active:not(:disabled){background:#2E2515}
-.job{transition:background .12s ease-out,border-color .12s ease-out}
-.job:not(.error):hover{background:#24272D;border-color:var(--line2)}
+.qrow{transition:background .12s ease-out,border-color .12s ease-out}
+.qrow:not(:has(>.job.error)):hover{background:#24272D;border-color:var(--line2)}
 .opt{transition:border-color .12s ease-out,background .12s ease-out}
 .opt:hover:not(.on){border-color:var(--gold-line)}
 .rv-row{transition:background .12s ease-out}
@@ -493,7 +493,7 @@ input[type=checkbox]:disabled,input[type=radio]:disabled{opacity:.4;cursor:defau
 .content{scroll-snap-type:y proximity;scroll-padding-top:12px}
 .content>.section,.content>section{scroll-snap-align:start}
 .queue-list{scroll-snap-type:y proximity;scroll-padding-top:8px}
-.queue-list>.job{scroll-snap-align:start}
+.queue-list>.qrow{scroll-snap-align:start}
 /* sheets and popovers arrive with a short fade and rise (only when they open, not on every redraw) */
 .backdrop.enter{animation:fade-in .15s ease-out}
 .backdrop.enter>.modal{animation:sheet-in .18s ease-out}
@@ -1519,7 +1519,7 @@ async function openLibrary() {
   if (!api || LB) return;
   const r = await call("library_list");
   if (!r?.ok) { toast("Couldn't open the Library.", true); return; }
-  LB = {rows: r.rows, missing: r.missing, size: S.settings.library_size || r.size || "default", info: r.thumbs || {count: 0, bytes: 0},
+  LB = {rows: r.rows, missing: r.missing, size: ((S.settings.library_size || r.size) === "compact" ? "compact" : "default"), info: r.thumbs || {count: 0, bytes: 0},
     q: "", kind: "all", site: "", sort: "new", limit: LIB_PAGE, menu: null, thumbs: {}, asked: new Set(), loading: false, confirmClear: false};
   renderLibrary();
 }
@@ -1541,18 +1541,16 @@ function dayLabel(ts) {
   if (diff < 7) return d.toLocaleDateString(undefined, {weekday: "long"});
   return d.toLocaleDateString(undefined, {day: "numeric", month: "short", year: d.getFullYear() === n.getFullYear() ? undefined : "numeric"});
 }
-const libTime = (ts) => new Date(ts * 1000).toLocaleTimeString(undefined, {hour: "numeric", minute: "2-digit"});
 
 function libRow(r, size) {
   const chips = chipsHtml({site: r.site, q: r.q, fmt: r.fmt, audio: r.audio, size: r.here ? fmtBytes(r.size) : ""}, size === "compact") + (r.here ? "" : chip("bad", "File not found"));
   const th = `<div class="lb-th" data-k="${esc(r.key)}">${LB.thumbs[r.key] ? `<img src="${LB.thumbs[r.key]}" alt="">` : (r.audio ? ICON.music : ICON.film)}</div>`;
   const more = `<button class="btn icon-btn" data-lb="menu" data-k="${esc(r.key)}" aria-label="More" title="More">${ICON.more}</button>`;
   const act = !r.here ? `<button class="btn" data-lb="forget" data-k="${esc(r.key)}">Forget</button>`
-    : size === "comfy" ? `<button class="btn" data-lb="open" data-k="${esc(r.key)}">Open</button><button class="btn lb-wide" data-lb="show" data-k="${esc(r.key)}">Show in folder</button>${more}`
     : `<span class="lb-hov row g6"><button class="btn" data-lb="open" data-k="${esc(r.key)}">Open</button><button class="btn icon-btn lb-wide" data-lb="show" data-k="${esc(r.key)}" aria-label="Show in folder" title="Show in folder">${ICON.folder}</button></span>${more}`;
   const main = size === "compact"
     ? `<div class="lb-main"><span class="lb-t" title="${esc(r.title)}">${esc(r.title)}</span><div class="chips">${chips}</div></div>`
-    : `<div class="lb-main"><span class="lb-t" title="${esc(r.title)}">${esc(r.title)}</span><div class="chips">${chips}</div>${size === "comfy" ? `<span class="lb-meta">${esc(libTime(r.at))}${r.here ? "" : ""}</span>` : ""}</div>`;
+    : `<div class="lb-main"><span class="lb-t" title="${esc(r.title)}">${esc(r.title)}</span><div class="chips">${chips}</div></div>`;
   return `<div class="lb-row ${size} ${r.here ? "" : "gone"}" data-k="${esc(r.key)}">${size === "compact" || S.settings.show_thumbs === false ? "" : th}${main}<div class="lb-act">${act}</div></div>`;
 }
 
@@ -1603,7 +1601,7 @@ function renderLibrary() {
       ${sites.length > 1 ? `<select id="lb-site" class="select" aria-label="Site"><option value="">All sites</option>${sites.map(([s, n]) => `<option value="${esc(s)}" ${LB.site === s ? "selected" : ""}>${esc(s)} (${n})</option>`).join("")}</select>` : ""}
       <select id="lb-sort" class="select" aria-label="Sort">${[["new", "Newest first"], ["old", "Oldest first"], ["big", "Largest first"], ["name", "Name"]].map(([k, l]) => `<option value="${k}" ${LB.sort === k ? "selected" : ""}>${l}</option>`).join("")}</select>
       <div class="grow"></div>
-      ${narrow ? "" : `<div class="seg sm" role="group" aria-label="Row size">${[["compact", "Compact"], ["default", "Default"], ["comfy", "Comfy"]].map(([k, l]) => `<button data-lbsize="${k}" class="${sz === k ? "on" : ""}">${l}</button>`).join("")}</div>`}
+      ${narrow ? "" : `<div class="seg sm" role="group" aria-label="Row size">${[["compact", "Compact"], ["default", "Default"]].map(([k, l]) => `<button data-lbsize="${k}" class="${sz === k ? "on" : ""}">${l}</button>`).join("")}</div>`}
     </div>
     <div class="lb-list" id="lb-list"></div>
     <div class="lb-foot" id="lb-foot"></div>
@@ -1847,7 +1845,7 @@ const REG = [
   {id: "ytdlp", sec: "ytdlp", label: "yt-dlp updates", d: "Check or update yt-dlp", kw: "update version install broken", keys: []},
   {id: "show_thumbs", sec: "appearance", label: "Thumbnails", d: "Pictures on queue and Library rows", kw: "pictures images preview covers", keys: ["show_thumbs"], pin: false},
   {id: "legend", sec: "appearance", label: "Colour guide", d: "What the colours mean", kw: "blue yellow orange green purple meaning legend chips", keys: [], pin: false},
-  {id: "library_size", sec: "appearance", label: "Row size", d: "Compact, default or comfy lists", kw: "density compact comfy library thumbnails size", keys: ["library_size"]},
+  {id: "library_size", sec: "appearance", label: "Row size", d: "Compact or default lists", kw: "density compact library thumbnails size", keys: ["library_size"]},
 ];
 const regItem = id => REG.find(r => r.id === id);
 const itemBody = it => it.body ? it.body() : controls(it.id, false);
@@ -1970,7 +1968,7 @@ function singleControls(key, compact) {
     case "archive": return archiveControls(s, compact);
     case "show_thumbs": return `<label class="check"><input type="checkbox" data-setting="show_thumbs" ${s.show_thumbs ? "checked" : ""}>Show pictures on queue and Library rows</label>${compact ? "" : `<div class="small muted">Turn off to save space. Compact rows never show pictures.</div>`}`;
     case "legend": return `<div class="row wrap g8">${chip("vid", "Video", ICON.film)}${chip("aud", "Audio", ICON.music)}${chip("site", "Site")}${chip("q", "1080p")}${chip("sz", "48 MB")}${chip("bad", "Problem")}</div><div class="small muted lh15">Blue is video and yellow is audio. Orange only ever means something went wrong. Purple is a merge in progress, and green is done.</div>`;
-    case "library_size": return `<div class="stack g8"><div class="seg" role="group" aria-label="Row size">${[["compact", "Compact"], ["default", "Default"], ["comfy", "Comfy"]].map(([k, l]) => `<button data-sizeset="${k}" class="${s.library_size === k ? "on" : ""}">${l}</button>`).join("")}</div>${compact ? "" : `<div class="small muted">Applies to the queue, the Library and long lists like playlist items.</div>`}</div>`;
+    case "library_size": return `<div class="stack g8"><div class="seg" role="group" aria-label="Row size">${[["compact", "Compact"], ["default", "Default"]].map(([k, l]) => `<button data-sizeset="${k}" class="${s.library_size === k ? "on" : ""}">${l}</button>`).join("")}</div>${compact ? "" : `<div class="small muted">Applies to the queue, the Library and long lists like playlist items.</div>`}</div>`;
   }
   return "";
 }
@@ -2061,7 +2059,7 @@ function controls(key, compact) {
 
 function renderQuick() {
   syncAddBtn();
-  const size = S.settings.library_size || "default";
+  const size = S.settings.library_size === "compact" ? "compact" : "default";
   document.body.dataset.size = size; document.body.dataset.thumbs = S.settings.show_thumbs === false ? "off" : "on";
   document.querySelectorAll("#qsize [data-qsize]").forEach(b => b.classList.toggle("on", b.dataset.qsize === size));
   const pins = S.settings.pinned_categories;
@@ -2554,7 +2552,6 @@ function queueThumb(j) {
 const DENSITY = {
   compact: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 5h16M4 9.7h16M4 14.3h16M4 19h16"/></svg>',
   default: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>',
-  comfy: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 8h16M4 16h16"/></svg>',
 };
 function renderQueue() {
   const q = $("queue");
@@ -2629,7 +2626,7 @@ async function onQueueClick(e) {
 }
 
 
-$("qsize").innerHTML = ["compact", "default", "comfy"].map(k => `<button data-qsize="${k}" aria-label="${k[0].toUpperCase() + k.slice(1)} rows" title="${k[0].toUpperCase() + k.slice(1)} rows">${DENSITY[k]}</button>`).join("");
+$("qsize").innerHTML = ["compact", "default"].map(k => `<button data-qsize="${k}" aria-label="${k[0].toUpperCase() + k.slice(1)} rows" title="${k[0].toUpperCase() + k.slice(1)} rows">${DENSITY[k]}</button>`).join("");
 $("qsize").addEventListener("click", async e => {
   const b = e.target.closest("[data-qsize]"); if (!b) return;
   const r = await call("set_setting", "library_size", b.dataset.qsize);
@@ -2720,7 +2717,7 @@ function showJob(id) {
   const el = document.querySelector(`#queue [data-id="${id}"]`);
   if (!el) { toast("That item is no longer in the queue."); return; }
   el.scrollIntoView({block: "center", behavior: "smooth"});
-  const card = el.querySelector(".job"); card?.classList.remove("flash-row"); void card?.offsetWidth; card?.classList.add("flash-row");
+  el.classList.remove("flash-row"); void el.offsetWidth; el.classList.add("flash-row");
 }
 
 $("log-expand").innerHTML = LI.expand;

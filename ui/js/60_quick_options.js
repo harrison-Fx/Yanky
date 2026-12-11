@@ -27,7 +27,7 @@ function singleControls(key, compact) {
     case "archive": return archiveControls(s, compact);
     case "show_thumbs": return `<label class="check"><input type="checkbox" data-setting="show_thumbs" ${s.show_thumbs ? "checked" : ""}>Show pictures on queue and Library rows</label>${compact ? "" : `<div class="small muted">Turn off to save space. Compact rows never show pictures.</div>`}`;
     case "legend": return `<div class="row wrap g8">${chip("vid", "Video", ICON.film)}${chip("aud", "Audio", ICON.music)}${chip("site", "Site")}${chip("q", "1080p")}${chip("sz", "48 MB")}${chip("bad", "Problem")}</div><div class="small muted lh15">Blue is video and yellow is audio. Orange only ever means something went wrong. Purple is a merge in progress, and green is done.</div>`;
-    case "library_size": return `<div class="stack g8"><div class="seg" role="group" aria-label="Row size">${[["compact", "Compact"], ["default", "Default"], ["comfy", "Comfy"]].map(([k, l]) => `<button data-sizeset="${k}" class="${s.library_size === k ? "on" : ""}">${l}</button>`).join("")}</div>${compact ? "" : `<div class="small muted">Applies to the queue, the Library and long lists like playlist items.</div>`}</div>`;
+    case "library_size": return `<div class="stack g8"><div class="seg" role="group" aria-label="Row size">${[["compact", "Compact"], ["default", "Default"]].map(([k, l]) => `<button data-sizeset="${k}" class="${s.library_size === k ? "on" : ""}">${l}</button>`).join("")}</div>${compact ? "" : `<div class="small muted">Applies to the queue, the Library and long lists like playlist items.</div>`}</div>`;
   }
   return "";
 }
@@ -118,7 +118,7 @@ function controls(key, compact) {
 
 function renderQuick() {
   syncAddBtn();
-  const size = S.settings.library_size || "default";
+  const size = S.settings.library_size === "compact" ? "compact" : "default";
   document.body.dataset.size = size; document.body.dataset.thumbs = S.settings.show_thumbs === false ? "off" : "on";
   document.querySelectorAll("#qsize [data-qsize]").forEach(b => b.classList.toggle("on", b.dataset.qsize === size));
   const pins = S.settings.pinned_categories;

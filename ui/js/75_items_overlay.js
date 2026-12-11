@@ -243,7 +243,6 @@ function queueThumb(j) {
 const DENSITY = {
   compact: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 5h16M4 9.7h16M4 14.3h16M4 19h16"/></svg>',
   default: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>',
-  comfy: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 8h16M4 16h16"/></svg>',
 };
 function renderQueue() {
   const q = $("queue");
@@ -318,7 +317,7 @@ async function onQueueClick(e) {
 }
 
 
-$("qsize").innerHTML = ["compact", "default", "comfy"].map(k => `<button data-qsize="${k}" aria-label="${k[0].toUpperCase() + k.slice(1)} rows" title="${k[0].toUpperCase() + k.slice(1)} rows">${DENSITY[k]}</button>`).join("");
+$("qsize").innerHTML = ["compact", "default"].map(k => `<button data-qsize="${k}" aria-label="${k[0].toUpperCase() + k.slice(1)} rows" title="${k[0].toUpperCase() + k.slice(1)} rows">${DENSITY[k]}</button>`).join("");
 $("qsize").addEventListener("click", async e => {
   const b = e.target.closest("[data-qsize]"); if (!b) return;
   const r = await call("set_setting", "library_size", b.dataset.qsize);

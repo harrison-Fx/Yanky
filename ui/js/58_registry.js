@@ -55,7 +55,7 @@ const REG = [
   {id: "ytdlp", sec: "ytdlp", label: "yt-dlp updates", d: "Check or update yt-dlp", kw: "update version install broken", keys: []},
   {id: "show_thumbs", sec: "appearance", label: "Thumbnails", d: "Pictures on queue and Library rows", kw: "pictures images preview covers", keys: ["show_thumbs"], pin: false},
   {id: "legend", sec: "appearance", label: "Colour guide", d: "What the colours mean", kw: "blue yellow orange green purple meaning legend chips", keys: [], pin: false},
-  {id: "library_size", sec: "appearance", label: "Row size", d: "Compact, default or comfy lists", kw: "density compact comfy library thumbnails size", keys: ["library_size"]},
+  {id: "library_size", sec: "appearance", label: "Row size", d: "Compact or default lists", kw: "density compact library thumbnails size", keys: ["library_size"]},
 ];
 const regItem = id => REG.find(r => r.id === id);
 const itemBody = it => it.body ? it.body() : controls(it.id, false);

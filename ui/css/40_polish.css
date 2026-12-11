@@ -28,8 +28,8 @@ input[type=checkbox]:disabled,input[type=radio]:disabled{opacity:.4;cursor:defau
 .seg button:hover:not(.on):not(:disabled){background:#25282E;color:var(--text)}
 .seg button:active:not(:disabled){background:#202228}
 .find:active:not(:disabled){background:#2E2515}
-.job{transition:background .12s ease-out,border-color .12s ease-out}
-.job:not(.error):hover{background:#24272D;border-color:var(--line2)}
+.qrow{transition:background .12s ease-out,border-color .12s ease-out}
+.qrow:not(:has(>.job.error)):hover{background:#24272D;border-color:var(--line2)}
 .opt{transition:border-color .12s ease-out,background .12s ease-out}
 .opt:hover:not(.on){border-color:var(--gold-line)}
 .rv-row{transition:background .12s ease-out}
@@ -48,7 +48,7 @@ input[type=checkbox]:disabled,input[type=radio]:disabled{opacity:.4;cursor:defau
 .content{scroll-snap-type:y proximity;scroll-padding-top:12px}
 .content>.section,.content>section{scroll-snap-align:start}
 .queue-list{scroll-snap-type:y proximity;scroll-padding-top:8px}
-.queue-list>.job{scroll-snap-align:start}
+.queue-list>.qrow{scroll-snap-align:start}
 /* sheets and popovers arrive with a short fade and rise (only when they open, not on every redraw) */
 .backdrop.enter{animation:fade-in .15s ease-out}
 .backdrop.enter>.modal{animation:sheet-in .18s ease-out}

@@ -36,7 +36,7 @@ Ticks off:
 ## 3. Library (right after sitting 2, so it has real files)
 - [ ] The button next to Settings opens it; Escape closes it.
 - [ ] YouTube rows show thumbnails (new downloads straight away, older ones after a moment). A Vimeo or X row gets a thumbnail or the film/music icon; note which.
-- [ ] Compact, Default and Comfy all look right, and the choice survives a restart.
+- [ ] Compact and Default both look right, and the choice survives a restart.
 - [ ] Open plays the file in your player; Show in folder selects it in Explorer.
 - [ ] Move one downloaded file elsewhere: the row greys out as "File not found". Forget removes the row, "Clean up" removes all such rows. The file itself is never deleted.
 - [ ] ⋯ → Download again… opens the Review sheet and really downloads a second copy.

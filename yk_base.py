@@ -163,7 +163,7 @@ SETTINGS_DEFAULTS: dict = {
     "proxy_url":             "",          # used when proxy_mode is "custom"
     "name_template":         "%(title)s [%(quality)s]",   # file names of single videos
     "clip_watch":            False,       # collect links as they are copied, to review together
-    "library_size":          "default",   # row size everywhere: "compact" | "default" | "comfy"
+    "library_size":          "default",   # row size everywhere: "compact" | "default"
     "show_thumbs":           True,        # pictures on queue and Library rows
 }
 

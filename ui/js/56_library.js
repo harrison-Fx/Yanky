@@ -20,7 +20,7 @@ async function openLibrary() {
   if (!api || LB) return;
   const r = await call("library_list");
   if (!r?.ok) { toast("Couldn't open the Library.", true); return; }
-  LB = {rows: r.rows, missing: r.missing, size: S.settings.library_size || r.size || "default", info: r.thumbs || {count: 0, bytes: 0},
+  LB = {rows: r.rows, missing: r.missing, size: ((S.settings.library_size || r.size) === "compact" ? "compact" : "default"), info: r.thumbs || {count: 0, bytes: 0},
     q: "", kind: "all", site: "", sort: "new", limit: LIB_PAGE, menu: null, thumbs: {}, asked: new Set(), loading: false, confirmClear: false};
   renderLibrary();
 }
@@ -42,18 +42,16 @@ function dayLabel(ts) {
   if (diff < 7) return d.toLocaleDateString(undefined, {weekday: "long"});
   return d.toLocaleDateString(undefined, {day: "numeric", month: "short", year: d.getFullYear() === n.getFullYear() ? undefined : "numeric"});
 }
-const libTime = (ts) => new Date(ts * 1000).toLocaleTimeString(undefined, {hour: "numeric", minute: "2-digit"});
 
 function libRow(r, size) {
   const chips = chipsHtml({site: r.site, q: r.q, fmt: r.fmt, audio: r.audio, size: r.here ? fmtBytes(r.size) : ""}, size === "compact") + (r.here ? "" : chip("bad", "File not found"));
   const th = `<div class="lb-th" data-k="${esc(r.key)}">${LB.thumbs[r.key] ? `<img src="${LB.thumbs[r.key]}" alt="">` : (r.audio ? ICON.music : ICON.film)}</div>`;
   const more = `<button class="btn icon-btn" data-lb="menu" data-k="${esc(r.key)}" aria-label="More" title="More">${ICON.more}</button>`;
   const act = !r.here ? `<button class="btn" data-lb="forget" data-k="${esc(r.key)}">Forget</button>`
-    : size === "comfy" ? `<button class="btn" data-lb="open" data-k="${esc(r.key)}">Open</button><button class="btn lb-wide" data-lb="show" data-k="${esc(r.key)}">Show in folder</button>${more}`
     : `<span class="lb-hov row g6"><button class="btn" data-lb="open" data-k="${esc(r.key)}">Open</button><button class="btn icon-btn lb-wide" data-lb="show" data-k="${esc(r.key)}" aria-label="Show in folder" title="Show in folder">${ICON.folder}</button></span>${more}`;
   const main = size === "compact"
     ? `<div class="lb-main"><span class="lb-t" title="${esc(r.title)}">${esc(r.title)}</span><div class="chips">${chips}</div></div>`
-    : `<div class="lb-main"><span class="lb-t" title="${esc(r.title)}">${esc(r.title)}</span><div class="chips">${chips}</div>${size === "comfy" ? `<span class="lb-meta">${esc(libTime(r.at))}${r.here ? "" : ""}</span>` : ""}</div>`;
+    : `<div class="lb-main"><span class="lb-t" title="${esc(r.title)}">${esc(r.title)}</span><div class="chips">${chips}</div></div>`;
   return `<div class="lb-row ${size} ${r.here ? "" : "gone"}" data-k="${esc(r.key)}">${size === "compact" || S.settings.show_thumbs === false ? "" : th}${main}<div class="lb-act">${act}</div></div>`;
 }
 
@@ -104,7 +102,7 @@ function renderLibrary() {
       ${sites.length > 1 ? `<select id="lb-site" class="select" aria-label="Site"><option value="">All sites</option>${sites.map(([s, n]) => `<option value="${esc(s)}" ${LB.site === s ? "selected" : ""}>${esc(s)} (${n})</option>`).join("")}</select>` : ""}
       <select id="lb-sort" class="select" aria-label="Sort">${[["new", "Newest first"], ["old", "Oldest first"], ["big", "Largest first"], ["name", "Name"]].map(([k, l]) => `<option value="${k}" ${LB.sort === k ? "selected" : ""}>${l}</option>`).join("")}</select>
       <div class="grow"></div>
-      ${narrow ? "" : `<div class="seg sm" role="group" aria-label="Row size">${[["compact", "Compact"], ["default", "Default"], ["comfy", "Comfy"]].map(([k, l]) => `<button data-lbsize="${k}" class="${sz === k ? "on" : ""}">${l}</button>`).join("")}</div>`}
+      ${narrow ? "" : `<div class="seg sm" role="group" aria-label="Row size">${[["compact", "Compact"], ["default", "Default"]].map(([k, l]) => `<button data-lbsize="${k}" class="${sz === k ? "on" : ""}">${l}</button>`).join("")}</div>`}
     </div>
     <div class="lb-list" id="lb-list"></div>
     <div class="lb-foot" id="lb-foot"></div>

@@ -74,7 +74,7 @@ class StateMixin:
             return {"ok": False, "error": "Pick one of the listed audio formats."}
         if key == "audio_quality" and value not in AUDIO_QUALITIES:
             return {"ok": False, "error": "Pick one of the listed audio qualities."}
-        if key == "library_size" and value not in ("compact", "default", "comfy"):
+        if key == "library_size" and value not in ("compact", "default"):
             return {"ok": False, "error": "Pick one of the listed choices."}
         if key == "speed_limit_kbps":
             try:
@@ -351,6 +351,8 @@ class StateMixin:
             self._settings["quick_parts"] = ["mode", "quality", "audio_format"]
         if self._settings["paste_flow"] not in ("now", "review"):
             self._settings["paste_flow"] = "now"
+        if self._settings["library_size"] not in ("compact", "default"):
+            self._settings["library_size"] = "default"   # Comfy was removed; old saves fall back to Default
         self._settings["playlist_workers"] = max(1, min(PLAYLIST_WORKERS_MAX, self._settings["playlist_workers"]))
         if self._settings["audio_format"] not in AUDIO_FORMATS:
             self._settings["audio_format"] = "mp3"

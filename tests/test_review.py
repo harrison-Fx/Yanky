@@ -481,7 +481,7 @@ def t_library():
     # persistence and the settings
     api2 = load_engine(tmp).Api()
     check(len(api2.library_list()["rows"]) == 1, "the list survives a restart")
-    check(api.set_setting("library_size", "comfy")["ok"] and not api.set_setting("library_size", "huge")["ok"], "row size: compact, default or comfy")
+    check(api.set_setting("library_size", "compact")["ok"] and not api.set_setting("library_size", "comfy")["ok"] and not api.set_setting("library_size", "huge")["ok"], "row size: compact or default")
     # download again: same quality is normally refused as 'already downloaded'; 'again' downloads anyway
     api._session.update({"quality": "Best", "audio_only": True, "playlist": False}); api._check_url = lambda u: ""
     r1 = api.add_url("https://www.youtube.com/watch?v=abcdefghijk", {"audio_only": True, "audio_format": "mp3"})

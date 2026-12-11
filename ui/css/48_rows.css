@@ -1,20 +1,23 @@
-/* One row size (Settings > Appearance) for the queue and the long lists */
-.qrow{display:flex;gap:12px;align-items:stretch}
-.qrow>.job{flex:1;min-width:0}
-.qth{position:relative;flex:none;width:88px;min-height:56px;border-radius:8px;overflow:hidden;background:var(--card);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;color:var(--vid)}
-.qth.aud{color:var(--aud)}
+/* Queue rows (Settings > Appearance: Compact or Default).
+   The card is the row: the picture sits inside it, always 16:9, so a taller card never stretches it. */
+.qrow{display:flex;gap:12px;align-items:stretch;padding:10px;border-radius:12px;background:var(--card);border:1px solid var(--line)}
+.qrow>.job{flex:1;min-width:0;padding:0;background:transparent;border:0;border-radius:0}
+.qrow:has(>.job.active){border-color:var(--line2)}
+.qrow:has(>.job.error){background:var(--bad-bg);border-color:var(--bad-line)}
+.qth{position:relative;flex:none;align-self:flex-start;width:112px;height:63px;border-radius:8px;overflow:hidden;background:var(--chip-vid-bg);display:flex;align-items:center;justify-content:center;color:var(--chip-vid)}
+.qth.aud{color:var(--chip-aud);background:var(--chip-aud-bg)}
 .qth img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;background:var(--card)}
-body[data-size=comfy] .qth{width:144px;min-height:88px}
-/* The picture fills the card's height, so the two share a top and a bottom edge; buttons sit on the bottom line */
 .qrow>.job .jrow2{margin-top:auto}
-body[data-size=compact] .qth,body[data-thumbs=off] .qth{display:none}
-body[data-size=compact] .job{padding:6px 10px;gap:4px}
-body[data-size=compact] .job-meta{font-size:11.5px}
-body[data-size=comfy] .job{padding:12px 16px;gap:8px;min-height:88px}
-body[data-size=comfy] .job-title{font-size:14.5px}
+body[data-thumbs=off] .qth{display:none}
+/* Compact: a small picture and one line per item. The chips and the buttons move up beside the title. */
+body[data-size=compact] .qrow{padding:6px 10px;align-items:center}
+body[data-size=compact] .qth{width:64px;height:36px;border-radius:6px;align-self:center}
 body[data-size=compact] .queue-list{gap:4px}
-body[data-size=compact] .rv-row{height:26px;font-size:12px}
-body[data-size=comfy] .rv-row{height:40px}
-#qsize button{width:28px;padding:0;justify-content:center}
-@media (max-width:760px){body[data-size=default] .qth{display:none}body[data-size=comfy] .qth{width:96px}}
 body[data-size=compact] .job-title{-webkit-line-clamp:1}
+body[data-size=compact] .job-meta{font-size:11.5px}
+body[data-size=compact] .job:not(.error):not(.held){display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:2px 10px}
+body[data-size=compact] .job:not(.error):not(.held)>.jrow2{display:contents}
+body[data-size=compact] .job:not(.error):not(.held) .jchips{flex:none;flex-wrap:nowrap;justify-content:flex-end}
+body[data-size=compact] .job:not(.error):not(.held)>:not(.jt):not(.jrow2){grid-column:1/-1}
+body[data-size=compact] .rv-row{height:26px;font-size:12px}
+@media (max-width:760px){body[data-size=default] .qth{display:none}}

@@ -83,7 +83,7 @@ function showJob(id) {
   const el = document.querySelector(`#queue [data-id="${id}"]`);
   if (!el) { toast("That item is no longer in the queue."); return; }
   el.scrollIntoView({block: "center", behavior: "smooth"});
-  const card = el.querySelector(".job"); card?.classList.remove("flash-row"); void card?.offsetWidth; card?.classList.add("flash-row");
+  el.classList.remove("flash-row"); void el.offsetWidth; el.classList.add("flash-row");
 }
 
 $("log-expand").innerHTML = LI.expand;
