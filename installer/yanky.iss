@@ -5,7 +5,7 @@
 ; repository's own files. It is the same installer as the one built on the PC
 ; from the "Yanky (share)" folder; only SrcDir differs. Keep the two in step.
 ;
-; Build by hand: ISCC /DMyAppVersion=1.15.2 installer\yanky.iss
+; Build by hand: ISCC /DMyAppVersion=1.15.3 installer\yanky.iss
 ; The setup file lands in installer\Output\.
 ; ---------------------------------------------------------------------------
 

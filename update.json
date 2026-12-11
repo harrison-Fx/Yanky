@@ -1,12 +1,12 @@
 {
-  "version": "1.15.2",
+  "version": "1.15.3",
   "date": "2026-12-11",
   "notes": [
-    "Fixed: after an update the window could keep showing the old screen (old buttons and layout) even though the new one was installed. Yanky now clears the window's saved copy of the page whenever the page changes. Your sign-ins and settings are not touched."
+    "Settings: every section now opens at its top. Downloads and Cookies & sign-in used to open with their heading scrolled out of sight."
   ],
   "files": {
-    "yanky_web.py": "c53223ff82246a79dded51197b7d0392de69316c38d9509753f4bff8422c4906",
-    "yanky_ui.html": "bca299bb71f9c6059ce67d0762382b52c9ca460e6c21612c91c7b6a54b74ecac",
+    "yanky_web.py": "e9977c095214d900ecb0f1646a175891e23ef8859d59ad21866224f13c486d57",
+    "yanky_ui.html": "8b566a0d32bacac88e024afe20dc49643ecc323e9bfc0e4267133edff596210b",
     "yk_api_archive.py": "661f64c7c0194562ce07e48a9e1829530f9d021e342f7e022582801c1ea6def9",
     "yk_api_cookies.py": "379ee6ff91afaba5223140841ec397763e46b5eb39c680641459ee9eea25742a",
     "yk_api_library.py": "fe5cf24d227c02412a39b57a858435316e2b7ab86f81a635fe98d084abe4bdac",
@@ -18,7 +18,7 @@
     "yk_api_window.py": "80727d4a3684681544dbcfc5ebeb37c97426aa2dfad11765b1b80589ba26d48c",
     "yk_archive.py": "2e7642a7f351cf02e1e13ca159567fd7c0f9bc973e124a1208dfd27fc4152ea4",
     "yk_base.py": "1ffd33440ea7dbb31cf55ecda91ac0d535600afa4fc37b7845a1a0846f35f809",
-    "yk_changelog.py": "fbe70f59c5dc992ef1b5ff469db591a4b4fe82813a3bf3834596fe4f7d156414",
+    "yk_changelog.py": "85842f1056b9a4b9b99f6b463a1b75ac4f19d92c0d66f197267fad3308b0fa18",
     "yk_cookies.py": "cc1778b45a79a8dea78fa5b0b2a5852cb7445677549c93441f91f1c234746d0c",
     "yk_jobs.py": "4147767e90eddd383609583957038e17b1d3716a47671f209a74f8f1defde515",
     "yk_output.py": "b88cc7962981093d87279501ed8cea28bdd1b867611d742fcac8b99186b4ca7f",
@@ -26,8 +26,8 @@
     "yk_winutil.py": "2d227d937c2c96660138062abaf7161a1bd84047c7373e30c3d7c4ccc2740af8"
   },
   "bundle": {
-    "yanky_web.py": "c53223ff82246a79dded51197b7d0392de69316c38d9509753f4bff8422c4906",
-    "yanky_ui.html": "bca299bb71f9c6059ce67d0762382b52c9ca460e6c21612c91c7b6a54b74ecac",
+    "yanky_web.py": "e9977c095214d900ecb0f1646a175891e23ef8859d59ad21866224f13c486d57",
+    "yanky_ui.html": "8b566a0d32bacac88e024afe20dc49643ecc323e9bfc0e4267133edff596210b",
     "yk_api_archive.py": "661f64c7c0194562ce07e48a9e1829530f9d021e342f7e022582801c1ea6def9",
     "yk_api_cookies.py": "379ee6ff91afaba5223140841ec397763e46b5eb39c680641459ee9eea25742a",
     "yk_api_library.py": "fe5cf24d227c02412a39b57a858435316e2b7ab86f81a635fe98d084abe4bdac",
@@ -39,7 +39,7 @@
     "yk_api_window.py": "80727d4a3684681544dbcfc5ebeb37c97426aa2dfad11765b1b80589ba26d48c",
     "yk_archive.py": "2e7642a7f351cf02e1e13ca159567fd7c0f9bc973e124a1208dfd27fc4152ea4",
     "yk_base.py": "1ffd33440ea7dbb31cf55ecda91ac0d535600afa4fc37b7845a1a0846f35f809",
-    "yk_changelog.py": "fbe70f59c5dc992ef1b5ff469db591a4b4fe82813a3bf3834596fe4f7d156414",
+    "yk_changelog.py": "85842f1056b9a4b9b99f6b463a1b75ac4f19d92c0d66f197267fad3308b0fa18",
     "yk_cookies.py": "cc1778b45a79a8dea78fa5b0b2a5852cb7445677549c93441f91f1c234746d0c",
     "yk_jobs.py": "4147767e90eddd383609583957038e17b1d3716a47671f209a74f8f1defde515",
     "yk_output.py": "b88cc7962981093d87279501ed8cea28bdd1b867611d742fcac8b99186b4ca7f",

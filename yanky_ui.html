@@ -414,6 +414,7 @@ body.dragging::after{content:"Drop a cookies.txt to import it, or a link to down
 /* The page behind the cards is the darkest layer, so each section reads as a card */
 .settings .content{background:var(--bg)}
 .settings .content .section{background:var(--panel);border-radius:12px}
+.settings .content{scroll-padding-top:18px}
 /* Queue rows (Settings > Appearance: Compact or Default).
    The card is the row: the picture sits inside it, always 16:9, so a taller card never stretches it. */
 .qrow{display:flex;gap:12px;align-items:stretch;padding:10px;border-radius:12px;background:var(--card);border:1px solid var(--line)}
@@ -526,7 +527,7 @@ input[type=checkbox]:disabled,input[type=radio]:disabled{opacity:.4;cursor:defau
 ::-webkit-scrollbar-corner{background:transparent}
 .content,.queue-list,.rv-list,.ov,.ov-list,.ar-body,.log,.wel-body,.left{overscroll-behavior:contain}
 .content{scroll-snap-type:y proximity;scroll-padding-top:12px}
-.content>.section,.content>section{scroll-snap-align:start}
+.content>.section,.content>section,.content>.shead{scroll-snap-align:start}
 .queue-list{scroll-snap-type:y proximity;scroll-padding-top:8px}
 .queue-list>.qrow{scroll-snap-align:start}
 /* sheets and popovers arrive with a short fade and rise (only when they open, not on every redraw) */

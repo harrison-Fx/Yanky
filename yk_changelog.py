@@ -4,6 +4,13 @@
 
 CHANGELOG: list[dict] = [
     {
+        "version": "1.15.3",
+        "date": "2026-12-11",
+        "notes": [
+            "Settings: every section now opens at its top. Downloads and Cookies & sign-in used to open with their heading scrolled out of sight.",
+        ],
+    },
+    {
         "version": "1.15.2",
         "date": "2026-12-11",
         "notes": [

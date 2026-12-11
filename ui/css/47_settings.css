@@ -29,3 +29,4 @@
 /* The page behind the cards is the darkest layer, so each section reads as a card */
 .settings .content{background:var(--bg)}
 .settings .content .section{background:var(--panel);border-radius:12px}
+.settings .content{scroll-padding-top:18px}
