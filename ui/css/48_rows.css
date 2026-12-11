@@ -20,4 +20,22 @@ body[data-size=compact] .job:not(.error):not(.held)>.jrow2{display:contents}
 body[data-size=compact] .job:not(.error):not(.held) .jchips{flex:none;flex-wrap:nowrap;justify-content:flex-end}
 body[data-size=compact] .job:not(.error):not(.held)>:not(.jt):not(.jrow2){grid-column:1/-1}
 body[data-size=compact] .rv-row{height:26px;font-size:12px}
-@media (max-width:760px){body[data-size=default] .qth{display:none}}
+.pos{font-size:12px;color:var(--text2);display:none}
+.top-pill{display:none}
+@media (max-width:760px){
+  .pos{display:inline}
+  /* Narrow: every card is a compact row, and the one near the top third opens up */
+  body[data-size] .qrow{padding:8px;gap:10px;align-items:center}
+  body[data-size] .qrow .job:not(.error):not(.held){display:flex;flex-direction:column;gap:4px}
+  body[data-size] .qrow .job:not(.error):not(.held)>.jrow2{display:flex}
+  body[data-size] .qrow:not(.focus) .job:not(.x)>.jrow2,body[data-size] .qrow:not(.focus) .jsub{display:none!important}
+  #qsize{display:none}
+  body[data-size] .qrow .job:not(.error):not(.held){align-items:stretch}
+  .queue-head{position:sticky;top:-10px;z-index:5;background:var(--panel);border-radius:14px 14px 0 0}
+  body[data-size] .qrow.focus{flex-direction:column;align-items:stretch;padding:10px;gap:10px;border-color:var(--line2)}
+  body[data-size] .qrow.focus .qth{width:100%;height:auto;aspect-ratio:16/9;align-self:stretch;border-radius:10px}
+  body[data-size] .qrow.focus .job-title{-webkit-line-clamp:2}
+  .top-pill{position:fixed;right:16px;bottom:16px;z-index:30;height:36px;padding:0 16px;border-radius:18px;border:1px solid var(--line2);background:var(--card);color:var(--text);font-size:13px;box-shadow:0 6px 20px #0008;opacity:0;pointer-events:none;transform:translateY(6px);transition:opacity .15s,transform .15s}
+  .top-pill.show{display:block;opacity:1;pointer-events:auto;transform:none}
+  .lb-modal .top-pill{position:absolute;bottom:56px}
+}

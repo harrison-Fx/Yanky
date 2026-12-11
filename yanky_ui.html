@@ -367,8 +367,19 @@ body.dragging::after{content:"Drop a cookies.txt to import it, or a link to down
   .lb-bar .input{flex:1 1 100%;width:auto}
   .lb-list{padding:0 14px 16px}
   .lb-day{margin:0 -14px;padding:7px 14px}
-  .lb-modal[data-cards]{--lb-card:150px}
+  .lb-grid,.lb-modal[data-cards] .lb-grid{grid-template-columns:1fr;gap:8px}
+  .lb-row{flex-direction:row;align-items:center;gap:10px;padding:6px;border-radius:12px}
+  .lb-row .lb-th{width:64px;flex:none;border-radius:6px}
+  .lb-row .lb-main{flex:1}
+  .lb-row .lb-t{-webkit-line-clamp:1}
+  .lb-row:not(.focus) .chips{display:none}
+  .lb-row:not(.focus) .lb-hov{display:none}
+  .lb-row.focus{flex-direction:column;align-items:stretch;gap:8px;padding:8px;background:var(--card);border:1px solid var(--line2)}
+  .lb-row.focus .lb-th{width:100%;border-radius:10px}
+  .lb-row.focus .lb-t{-webkit-line-clamp:2}
   .lb-hov{opacity:1;transform:none}
+  .lb-hov .btn{height:40px;min-width:40px;font-size:13px}
+  .lb-hov .icon-btn{width:40px}
   .lb-bar .seg[aria-label="Card size"]{display:none}
 }
 #lib-btn{order:1}
@@ -425,7 +436,25 @@ body[data-size=compact] .job:not(.error):not(.held)>.jrow2{display:contents}
 body[data-size=compact] .job:not(.error):not(.held) .jchips{flex:none;flex-wrap:nowrap;justify-content:flex-end}
 body[data-size=compact] .job:not(.error):not(.held)>:not(.jt):not(.jrow2){grid-column:1/-1}
 body[data-size=compact] .rv-row{height:26px;font-size:12px}
-@media (max-width:760px){body[data-size=default] .qth{display:none}}
+.pos{font-size:12px;color:var(--text2);display:none}
+.top-pill{display:none}
+@media (max-width:760px){
+  .pos{display:inline}
+  /* Narrow: every card is a compact row, and the one near the top third opens up */
+  body[data-size] .qrow{padding:8px;gap:10px;align-items:center}
+  body[data-size] .qrow .job:not(.error):not(.held){display:flex;flex-direction:column;gap:4px}
+  body[data-size] .qrow .job:not(.error):not(.held)>.jrow2{display:flex}
+  body[data-size] .qrow:not(.focus) .job:not(.x)>.jrow2,body[data-size] .qrow:not(.focus) .jsub{display:none!important}
+  #qsize{display:none}
+  body[data-size] .qrow .job:not(.error):not(.held){align-items:stretch}
+  .queue-head{position:sticky;top:-10px;z-index:5;background:var(--panel);border-radius:14px 14px 0 0}
+  body[data-size] .qrow.focus{flex-direction:column;align-items:stretch;padding:10px;gap:10px;border-color:var(--line2)}
+  body[data-size] .qrow.focus .qth{width:100%;height:auto;aspect-ratio:16/9;align-self:stretch;border-radius:10px}
+  body[data-size] .qrow.focus .job-title{-webkit-line-clamp:2}
+  .top-pill{position:fixed;right:16px;bottom:16px;z-index:30;height:36px;padding:0 16px;border-radius:18px;border:1px solid var(--line2);background:var(--card);color:var(--text);font-size:13px;box-shadow:0 6px 20px #0008;opacity:0;pointer-events:none;transform:translateY(6px);transition:opacity .15s,transform .15s}
+  .top-pill.show{display:block;opacity:1;pointer-events:auto;transform:none}
+  .lb-modal .top-pill{position:absolute;bottom:56px}
+}
 /* Log panel: line markers, filter, expanded view */
 .log-head{gap:8px;flex-wrap:wrap}
 .log-head .eyebrow.grow{flex:1;min-width:0}
@@ -669,7 +698,7 @@ a[data-custom]{display:inline-flex;align-items:center;min-height:28px;padding:0 
   <section class="panel queue" id="queue-panel">
     <div class="queue-head">
       <span style="font-weight:600;font-size:14px">Queue</span>
-      <span class="muted small" id="queue-count"></span>
+      <span class="muted small" id="queue-count"></span><span class="pos mono" id="queue-pos"></span>
       <div class="grow"></div>
       <div class="seg sm" id="qsize" role="group" aria-label="Row size"></div>
       <button class="btn primary hidden" id="start-held">Start held</button>
@@ -692,6 +721,7 @@ a[data-custom]{display:inline-flex;align-items:center;min-height:28px;padding:0 
 
 <script>
 "use strict";
+const narrowLayout = () => matchMedia("(max-width:760px)").matches;
 /* ------------------------------------------------------------------ */
 /* State                                                               */
 /* ------------------------------------------------------------------ */
@@ -1593,6 +1623,7 @@ function renderLibList() {
   $("lb-foot").innerHTML = libFootHtml();
   renderLibMenu();
   loadLibThumbs();
+  focusList("lib", list, "#lb-list .lb-row", $("lb-pos"), document.querySelector(".lb-modal"));
 }
 
 function renderLibrary() {
@@ -1602,7 +1633,7 @@ function renderLibrary() {
   const sites = [...LB.rows.reduce((m, r) => (r.site && m.set(r.site, (m.get(r.site) || 0) + 1), m), new Map())].sort((a, b) => b[1] - a[1]);
   const sz = LB.cards;
   root.innerHTML = `<div class="backdrop"><div class="modal lb-modal" data-cards="${sz}" role="dialog" aria-label="Library">
-    <div class="modal-head"><div class="grow"><div class="h15">Library</div><div class="small muted">What Yanky has saved. Removing a row never deletes the file.</div></div>
+    <div class="modal-head"><div class="grow"><div class="h15">Library</div><div class="small muted">What Yanky has saved. Removing a row never deletes the file.</div></div><span class="pos mono" id="lb-pos"></span>
       <button class="btn icon-btn" data-lb="close" aria-label="Close">${ICON.x}</button></div>
     <div class="lb-bar">
       <input id="lb-q" class="input" placeholder="Search titles and sites…" value="${esc(LB.q)}" autocomplete="off" spellcheck="false" aria-label="Search the Library">
@@ -1630,6 +1661,7 @@ function renderLibrary() {
   $("lb-list").onscroll = () => { if (LB.menu) { LB.menu = null; renderLibMenu(); } };
   if (prevQ && LB.q) { /* focus stays where the user left it */ }
   loadLibThumbs();
+  focusList("lib", $("lb-list"), "#lb-list .lb-row", $("lb-pos"), document.querySelector(".lb-modal"));
 }
 
 function renderLibMenu() {
@@ -2069,7 +2101,7 @@ function controls(key, compact) {
 function renderQuick() {
   syncAddBtn();
   const size = S.settings.library_size === "compact" ? "compact" : "default";
-  document.body.dataset.size = size; document.body.dataset.thumbs = S.settings.show_thumbs === false ? "off" : "on";
+  document.body.dataset.size = narrowLayout() ? "compact" : size; document.body.dataset.thumbs = S.settings.show_thumbs === false ? "off" : "on";
   document.querySelectorAll("#qsize [data-qsize]").forEach(b => b.classList.toggle("on", b.dataset.qsize === size));
   const pins = S.settings.pinned_categories;
   let html = `<div class="row" style="justify-content:space-between">
@@ -2609,6 +2641,7 @@ function renderQueue() {
     if (el !== want) q.insertBefore(el, want);
     prev = el;
   }
+  focusList("queue", document.querySelector("main"), "#queue .qrow", $("queue-pos"));
 }
 
 async function onQueueClick(e) {
@@ -2642,6 +2675,63 @@ $("qsize").addEventListener("click", async e => {
   if (r?.ok) { S.settings = r.settings; rerender(); } else if (r) toast(r.error, true);
 });
 /* ------------------------------------------------------------------ */
+/* Narrow windows: the item near the top third of the list grows into   */
+/* a big card and the rest stay compact. Also a position counter and a  */
+/* "Top" pill. Wide windows are untouched.                              */
+/* ------------------------------------------------------------------ */
+const FL = {};   // one entry per list: {scroller, items, pos, pill}
+function focusList(key, scroller, itemsSel, posEl, host) {
+  const st = FL[key] || (FL[key] = {});
+  Object.assign(st, {scroller, itemsSel, posEl, host});
+  if (!st.bound) {
+    st.bound = true;
+    const run = () => { if (!st.raf) st.raf = requestAnimationFrame(() => { st.raf = 0; focusUpdate(key); }); };
+    st.run = run;
+  }
+  if (st.bound !== scroller) { st.bound = scroller; scroller.addEventListener("scroll", st.run, {passive: true}); }
+  focusUpdate(key);
+}
+function focusUpdate(key) {
+  const st = FL[key]; if (!st || !st.scroller?.isConnected) return;
+  const items = [...document.querySelectorAll(st.itemsSel)];
+  const narrow = narrowLayout();
+  if (!narrow) {
+    items.forEach(el => el.classList.remove("focus"));
+    if (st.posEl) st.posEl.textContent = "";
+    st.pill?.classList.remove("show");
+    return;
+  }
+  const rs = st.scroller.getBoundingClientRect();
+  const top = Math.max(rs.top, 0), bottom = Math.min(rs.bottom, innerHeight);
+  // the line sits a third of the way down what is visible, below the sticky bits
+  const line = top + Math.max(60, (bottom - top) * 0.33);
+  let best = null, bd = Infinity, idx = 0;
+  items.forEach((el, i) => {
+    const b = el.getBoundingClientRect();
+    const d = line < b.top ? b.top - line : line > b.bottom ? line - b.bottom : 0;
+    if (d < bd) { bd = d; best = el; idx = i; }
+  });
+  items.forEach(el => el.classList.toggle("focus", el === best));
+  if (st.posEl) st.posEl.textContent = items.length ? `${idx + 1} / ${items.length}` : "";
+  if (!st.pill) {
+    st.pill = document.createElement("button");
+    st.pill.className = "top-pill"; st.pill.type = "button"; st.pill.textContent = "Top";
+    st.pill.onclick = () => st.scroller.scrollTo({top: 0, behavior: "smooth"});
+    (st.host || document.body).appendChild(st.pill);
+  }
+  st.pill.classList.toggle("show", st.scroller.scrollTop > 400);
+}
+// tapping a compact card brings it into focus (and so opens it up)
+document.addEventListener("click", (e) => {
+  if (!narrowLayout() || e.target.closest("button,a,input,select,[data-act],[data-lb]")) return;
+  const row = e.target.closest("#queue .qrow:not(.focus), #lb-list .lb-row:not(.focus)");
+  if (!row) return;
+  const sc = row.closest("#lb-list") || document.querySelector("main");
+  const rs = sc.getBoundingClientRect();
+  sc.scrollTo({top: sc.scrollTop + row.getBoundingClientRect().top - rs.top - 70, behavior: "smooth"});
+});
+window.addEventListener("resize", () => { for (const k in FL) focusUpdate(k); renderQuick?.(); });
+/* ------------------------------------------------------------------ */
 /* Log: coloured lines, All / Problems, Copy, Show, expanded view      */
 /* ------------------------------------------------------------------ */
 const LOG = {entries: [], filter: "all", full: false, open: false, seen: 0};   // entries: newest first
@@ -2653,7 +2743,6 @@ const LI = {
 };
 const isProblem = e => e.kind === "error" || e.kind === "warn";
 const logShown = e => LOG.filter === "all" || isProblem(e);
-const narrowLayout = () => matchMedia("(max-width:760px)").matches;
 
 function logLine(e) {
   const ic = e.kind === "done" ? LI.ok : e.kind === "warn" ? LI.warn : e.kind === "error" ? LI.err : "";

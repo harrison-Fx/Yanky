@@ -25,6 +25,7 @@ js/58_registry.js
 js/60_quick_options.js
 js/70_queue.js
 js/75_items_overlay.js
+js/76_focus_list.js
 js/80_log.js
 js/90_modals.js
 js/91_settings.js

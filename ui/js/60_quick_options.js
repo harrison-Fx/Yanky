@@ -119,7 +119,7 @@ function controls(key, compact) {
 function renderQuick() {
   syncAddBtn();
   const size = S.settings.library_size === "compact" ? "compact" : "default";
-  document.body.dataset.size = size; document.body.dataset.thumbs = S.settings.show_thumbs === false ? "off" : "on";
+  document.body.dataset.size = narrowLayout() ? "compact" : size; document.body.dataset.thumbs = S.settings.show_thumbs === false ? "off" : "on";
   document.querySelectorAll("#qsize [data-qsize]").forEach(b => b.classList.toggle("on", b.dataset.qsize === size));
   const pins = S.settings.pinned_categories;
   let html = `<div class="row" style="justify-content:space-between">

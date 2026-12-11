@@ -55,8 +55,19 @@
   .lb-bar .input{flex:1 1 100%;width:auto}
   .lb-list{padding:0 14px 16px}
   .lb-day{margin:0 -14px;padding:7px 14px}
-  .lb-modal[data-cards]{--lb-card:150px}
+  .lb-grid,.lb-modal[data-cards] .lb-grid{grid-template-columns:1fr;gap:8px}
+  .lb-row{flex-direction:row;align-items:center;gap:10px;padding:6px;border-radius:12px}
+  .lb-row .lb-th{width:64px;flex:none;border-radius:6px}
+  .lb-row .lb-main{flex:1}
+  .lb-row .lb-t{-webkit-line-clamp:1}
+  .lb-row:not(.focus) .chips{display:none}
+  .lb-row:not(.focus) .lb-hov{display:none}
+  .lb-row.focus{flex-direction:column;align-items:stretch;gap:8px;padding:8px;background:var(--card);border:1px solid var(--line2)}
+  .lb-row.focus .lb-th{width:100%;border-radius:10px}
+  .lb-row.focus .lb-t{-webkit-line-clamp:2}
   .lb-hov{opacity:1;transform:none}
+  .lb-hov .btn{height:40px;min-width:40px;font-size:13px}
+  .lb-hov .icon-btn{width:40px}
   .lb-bar .seg[aria-label="Card size"]{display:none}
 }
 #lib-btn{order:1}

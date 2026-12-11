@@ -291,6 +291,7 @@ function renderQueue() {
     if (el !== want) q.insertBefore(el, want);
     prev = el;
   }
+  focusList("queue", document.querySelector("main"), "#queue .qrow", $("queue-pos"));
 }
 
 async function onQueueClick(e) {

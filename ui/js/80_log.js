@@ -10,7 +10,6 @@ const LI = {
 };
 const isProblem = e => e.kind === "error" || e.kind === "warn";
 const logShown = e => LOG.filter === "all" || isProblem(e);
-const narrowLayout = () => matchMedia("(max-width:760px)").matches;
 
 function logLine(e) {
   const ic = e.kind === "done" ? LI.ok : e.kind === "warn" ? LI.warn : e.kind === "error" ? LI.err : "";
